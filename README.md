@@ -11,8 +11,17 @@ Needs Docker.
 docker compose up
 ```
 
-Then open http://localhost:8080. The pages, header and footer work on their own. The blog, forms and redirects also
-need the CMS running on this PC on port 8090; without it those addresses show a "back in a moment" page (503).
+Then open http://localhost:8080 (it answers on this PC only). The pages, header and footer work on their own.
+
+The blog, forms and redirects come from the CMS, as they will on the server. nginx sends everything under `/api/`,
+and every address it has no file for, to the CMS on port 8090. Start the CMS in `quickwasters-cms` with
+`go run ./tools/dev` (its README has the details); then the sample blog is at http://localhost:8080/blog/ with the
+shared header and footer. Without the CMS, those addresses show a "back in a moment" page (503).
+
+The server runs the same `nginx/site.conf`, with the CMS at 127.0.0.1:8090. Here nginx runs in Docker and reaches the
+CMS through `host.docker.internal` (`nginx/cms-upstream.dev.conf`), which Docker Desktop passes to the CMS on this PC
+(tested on Windows). On Linux, Docker reaches the PC at another address, where the CMS doesn't listen, so running the
+two together isn't set up for Linux yet.
 
 ## Folders
 | Folder | What it is |
@@ -26,6 +35,7 @@ need the CMS running on this PC on port 8090; without it those addresses show a 
 | `internal/cleanup/` | Its rules |
 | `internal/htmlscan/` | A small HTML scanner, so the script changes only what a rule touches |
 | `internal/sitecheck/` | Tests on `site/` itself |
+| `internal/nginxtest/` | Tests on `nginx/site.conf`: nginx in Docker, in front of a stand-in for the CMS |
 
 ## Shared header and footer
 Every page has two lines where its header and footer used to be:
@@ -60,12 +70,23 @@ the script can run again on a fresh export. After launch the files are edited di
 
 ## Checks
 ```
-go test ./...
+go test ./...                # the clean-up rules and site/
+go test -tags=nginx ./...    # the same, and nginx/site.conf in Docker (needs Docker)
 ```
 
-checks the rules, and checks `site/`: every page has its two include lines, nothing still calls WordPress, every form
-posts to the CMS, and every file a page names is there. CI (`.github/workflows/ci.yml`) also runs a secret scan of
-every commit (gitleaks), gofmt, go vet, staticcheck, govulncheck and `nginx -t`.
+The first checks the rules, and checks `site/`: every page has its two include lines, nothing still calls WordPress,
+every form posts to the CMS, and every file a page names is there.
+
+With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
+front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
+- that the pages and the CMS's pages get the shared parts;
+- that redirects and the CMS's own answers pass through as they are;
+- what the CMS is sent: the address, Host with its port, the visitor's address, and no compression;
+- the size limits for forms and pages;
+- the "back in a moment" page when the CMS doesn't answer.
+
+CI (`.github/workflows/ci.yml`) runs both, and also a secret scan of every commit (gitleaks), gofmt, go vet,
+staticcheck, govulncheck and `nginx -t`.
 
 This repo is public, so the clean-up script also blanks API keys that the export has in its pages' scripts. The
 home page's video strip had one, for the YouTube API. Until the CMS fetches the videos itself, the strip shows its own

@@ -31,21 +31,24 @@ jobs:
           unformatted="$(gofmt -l .)"
           if [ -n "$unformatted" ]; then echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; fi
 
+      # -tags=nginx: the tests of nginx/site.conf, which run nginx in Docker (internal/nginxtest).
       - name: Vet
-        run: go vet ./...
+        run: go vet -tags=nginx ./...
 
       - name: Staticcheck
-        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -tags=nginx ./...
 
-      - name: Tests (clean-up rules, and the checks on site/)
-        run: go test ./...
+      - name: Tests (clean-up rules, the checks on site/, and nginx in front of a stand-in CMS)
+        run: go test -tags=nginx -v ./...
 
       - name: Known vulnerabilities (govulncheck)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
+      # The development files, with the nginx image compose.yaml names (Dependabot keeps that one up to date).
       - name: nginx config
-        run: >
-          docker run --rm --add-host host.docker.internal:host-gateway
-          -v "$PWD/nginx/site.conf:/etc/nginx/conf.d/default.conf:ro"
-          -v "$PWD/nginx/cms-upstream.dev.conf:/etc/nginx/conf.d/00-cms-upstream.conf:ro"
-          nginx:1.30.8-alpine nginx -t
+        run: |
+          image="$(sed -n 's/^ *image: *\([^ #]*\).*/\1/p' compose.yaml | head -n 1)"
+          docker run --rm --add-host host.docker.internal:host-gateway \
+            -v "$PWD/nginx/site.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$PWD/nginx/cms-upstream.dev.conf:/etc/nginx/conf.d/00-cms-upstream.conf:ro" \
+            "$image" nginx -t
