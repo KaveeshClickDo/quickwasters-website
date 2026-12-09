@@ -5,7 +5,7 @@ name: quickwasters-website
 
 services:
   web:
-    image: nginx:1.30.8-alpine    # the tests and CI use this same image
+    image: nginx:1.31.0-alpine    # the tests and CI use this same image
     ports:
       - "127.0.0.1:8080:80"       # this PC only: behind it is the CMS, with its development login
     volumes:
