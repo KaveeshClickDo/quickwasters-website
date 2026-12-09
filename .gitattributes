@@ -1,0 +1,19 @@
+# Text files are stored with LF line endings on every OS.
+* text=auto eol=lf
+
+# Binary files, never changed.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.mp4 binary
+*.webm binary
+*.pdf binary

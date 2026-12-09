@@ -1,0 +1,452 @@
+package cleanup
+
+import (
+	"bytes"
+	"net/url"
+	"regexp"
+	"strings"
+
+	"quickwasters-website/internal/htmlscan"
+)
+
+// Scripts whose src contains one of these are removed, with their -extra, -before and -after companions.
+var dropScriptSrc = []string{
+	"/forminator/",                // the form plugin: it sends forms to WordPress; our forms post to the CMS
+	"recaptcha",                   // checked by WordPress; the CMS has its own spam checks
+	"cookie-law-info",             // the cookie plugin; our own banner replaces it
+	"captcha-for-contact-form-7",  // a captcha plugin that calls wp-json
+	"honeypot/includes/js/wpa.js", // a spam plugin for WordPress forms
+	"apps.elfsight.com",           // a widget platform with no widget on any page
+	"uppy",                        // an upload library from a CDN that no script uses
+	"sweetalert2",                 // an alert library from a CDN that no script uses
+	"embed.tawk.to",               // live chat, replaced by the AI chat
+	"googletagmanager.com",        // tracking: added back after consent
+	"google-analytics.com",        //
+	"connect.facebook.net",        //
+	"getclicky",                   //
+}
+
+// Inline scripts that contain one of these are removed.
+var dropInlineScript = []string{
+	"forminator",          // the form plugin's set-up, including its nonce call to admin-ajax.php
+	"wp-json/elementskit", // ElementsKit's WordPress API address
+	"Tawk_API", "fbq(", "gtag(", "clicky",
+}
+
+var dropLinkHref = []string{
+	"cookie-law-info", "captcha-for-contact-form-7", "honeypot/includes/css/wpa.css", "apps.elfsight.com",
+}
+
+// WordPress's own links in the head.
+var dropLinkRel = map[string]bool{"https://api.w.org/": true, "edituri": true, "wlwmanifest": true, "shortlink": true, "pingback": true}
+
+var dropAlternateType = map[string]bool{
+	"application/json": true, "application/rss+xml": true, "application/json+oembed": true, "text/xml+oembed": true,
+}
+
+var dropMetaName = map[string]bool{"ti-site-data": true, "generator": true}
+
+// Comments about tracking that was taken out of the export.
+var dropComment = []string{"Tawk.to", "Facebook Pixel", "google analytics", "Google tag (gtag.js)"}
+
+// removeWordPress removes what only works with WordPress or what tracks visitors before consent.
+func removeWordPress(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	drop := func(i, j int, what string) { // remove tokens i..j
+		edits = append(edits, htmlscan.Edit{Start: toks[i].Start, End: toks[j].End})
+		log.Add(what, 1)
+	}
+
+	// Scripts first: which ids are dropped, so their companions go too.
+	droppedIDs := map[string]bool{}
+	for _, t := range toks {
+		if t.Kind != htmlscan.StartTag || t.Name != "script" {
+			continue
+		}
+		s, _ := t.Attr("src")
+		if s != "" && containsAny(s, dropScriptSrc) {
+			if id, ok := t.Attr("id"); ok {
+				droppedIDs[strings.TrimSuffix(id, "-js")] = true
+			}
+		}
+	}
+
+	for i := 0; i < len(toks); i++ {
+		t := toks[i]
+		switch t.Kind {
+		case htmlscan.Comment:
+			c := string(src[t.Start:t.End])
+			if strings.HasPrefix(c, "<!--googleoff") {
+				// The cookie plugin's bar and settings sit between googleoff and googleon.
+				end := next(toks, i+1, func(u htmlscan.Token) bool {
+					return u.Kind == htmlscan.Comment && bytes.HasPrefix(src[u.Start:u.End], []byte("<!--googleon"))
+				})
+				if end > 0 && bytes.Contains(src[t.Start:toks[end].End], []byte("cookie-law-info-bar")) {
+					drop(i, end, "removed: cookie plugin bar")
+					i = end
+				}
+				continue
+			}
+			if containsAny(c, dropComment) {
+				drop(i, i, "removed: comment about old tracking")
+			}
+		case htmlscan.StartTag:
+			end := htmlscan.MatchingEnd(toks, i)
+			if end < 0 {
+				end = i
+			}
+			switch t.Name {
+			case "script":
+				s, hasSrc := t.Attr("src")
+				id, _ := t.Attr("id")
+				body := ""
+				if end > i+1 {
+					body = string(src[toks[i+1].Start:toks[end-1].End])
+				}
+				typ, _ := t.Attr("type")
+				switch {
+				case hasSrc && containsAny(s, dropScriptSrc):
+					drop(i, end, "removed: plugin or tracking script")
+				case !hasSrc && companionOf(id, droppedIDs):
+					drop(i, end, "removed: settings of a removed script")
+				case !hasSrc && typ != "application/ld+json" && containsAny(body, dropInlineScript):
+					drop(i, end, "removed: inline plugin or tracking script")
+					log.Note("removed inline script %s", describeScript(id, body))
+				case !hasSrc && strings.TrimSpace(body) == "":
+					drop(i, end, "removed: empty script")
+				}
+				i = end
+			case "link":
+				h, _ := t.Attr("href")
+				rel, _ := t.Attr("rel")
+				typ, _ := t.Attr("type")
+				rel = strings.ToLower(rel)
+				if containsAny(h, dropLinkHref) || dropLinkRel[rel] || (rel == "alternate" && dropAlternateType[strings.ToLower(typ)]) {
+					drop(i, i, "removed: WordPress or plugin link")
+				}
+			case "meta":
+				if n, _ := t.Attr("name"); dropMetaName[strings.ToLower(n)] {
+					drop(i, i, "removed: plugin meta tag")
+				}
+			case "img":
+				if s, _ := t.Attr("src"); strings.Contains(s, "facebook.com/tr") {
+					drop(i, i, "removed: Facebook pixel image")
+				}
+			case "a":
+				if h, _ := t.Attr("href"); h == "/imunify-bot-check" {
+					drop(i, end, "removed: hosting bot-check link")
+					i = end
+				}
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// companionOf reports whether an inline script's id (x-js-extra, x-js-before, x-js-after) belongs to a dropped script.
+func companionOf(id string, dropped map[string]bool) bool {
+	for _, s := range []string{"-js-extra", "-js-before", "-js-after"} {
+		if strings.HasSuffix(id, s) && dropped[strings.TrimSuffix(id, s)] {
+			return true
+		}
+	}
+	return false
+}
+
+func describeScript(id, body string) string {
+	if id != "" {
+		return "#" + id
+	}
+	b := strings.Join(strings.Fields(body), " ")
+	if len(b) > 60 {
+		b = b[:60] + "…"
+	}
+	return "«" + b + "»"
+}
+
+// Forminator forms by their WordPress id, and the CMS address each one now posts to.
+var formNames = map[string]string{"189": "quote", "270": "contact"}
+
+// Hidden fields that only WordPress used.
+var dropHidden = map[string]bool{
+	"forminator_nonce": true, "_wp_http_referer": true, "form_id": true, "page_id": true, "form_type": true,
+	"current_url": true, "render_id": true, "action": true, "referer_url": true, "forminator-multifile-hidden": true,
+}
+
+// forms points each Forminator form at the CMS: the form is shown (the plugin hid it until its script ran), posts to
+// /api/forms/<name> without JavaScript, loses the fields only WordPress used and the reCAPTCHA box, and gets fixed ids.
+func forms(src []byte, log *Log, kind string) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	uids := map[string]string{}
+	seen := map[string]int{}
+	for i := 0; i < len(toks); i++ {
+		t := toks[i]
+		if t.Kind != htmlscan.StartTag || t.Name != "form" {
+			continue
+		}
+		id, _ := t.Attr("id")
+		fid, ok := strings.CutPrefix(id, "forminator-module-")
+		if !ok {
+			continue
+		}
+		end := htmlscan.MatchingEnd(toks, i)
+		if end < 0 {
+			log.Note("form #%s has no end tag: left as it is", id)
+			continue
+		}
+		name := formNames[fid]
+		if name == "" {
+			name = "form-" + fid
+			log.Note("Forminator form %s has no name yet: it posts to /api/forms/%s", fid, name)
+		}
+		suffix := name
+		if kind == "page" {
+			suffix = name + "-page"
+		}
+		seen[suffix]++
+		if seen[suffix] > 1 {
+			suffix += strings.Repeat("x", seen[suffix]-1)
+		}
+		if uid, _ := t.Attr("data-uid"); uid != "" {
+			uids[uid] = suffix
+		}
+
+		// The form tag: no hiding style, no plugin data, an action on the CMS.
+		var tag strings.Builder
+		tag.WriteString("<form")
+		for _, a := range t.Attrs {
+			switch a.Name {
+			case "action", "data-uid", "data-forminator-render":
+				continue
+			case "style":
+				if strings.Contains(strings.ReplaceAll(a.Value, " ", ""), "display:none") {
+					continue
+				}
+			}
+			tag.WriteString(" ")
+			tag.Write(src[a.Start:a.End])
+		}
+		tag.WriteString(` action="/api/forms/` + name + `">`)
+		edits = append(edits, htmlscan.Edit{Start: t.Start, End: t.End, New: tag.String()})
+		log.Add("forms: Forminator form now posts to the CMS", 1)
+
+		for k := i + 1; k < end; k++ {
+			u := toks[k]
+			if u.Kind != htmlscan.StartTag {
+				continue
+			}
+			typ, _ := u.Attr("type")
+			nm, _ := u.Attr("name")
+			switch {
+			case u.Name == "input" && typ == "hidden" && dropHidden[nm]:
+				edits = append(edits, htmlscan.Edit{Start: u.Start, End: u.End})
+				log.Add("forms: WordPress-only hidden field removed", 1)
+			case u.Name == "div" && u.HasClass("forminator-field-captcha"):
+				e := htmlscan.MatchingEnd(toks, k)
+				if e > 0 {
+					edits = append(edits, htmlscan.Edit{Start: u.Start, End: toks[e].End})
+					log.Add("forms: reCAPTCHA box removed", 1)
+					k = e
+				}
+			case u.Name == "input" || u.Name == "select" || u.Name == "textarea":
+				ar, _ := u.Attr("aria-required")
+				_, req := u.Attr("required")
+				if ar == "true" && !req {
+					at := u.End - 1
+					if u.SelfClosing {
+						at = u.End - 2
+					}
+					edits = append(edits, htmlscan.Edit{Start: at, End: at, New: " required"})
+					log.Add("forms: required field marked for the browser", 1)
+				}
+			}
+		}
+		i = end
+	}
+	out := htmlscan.Apply(src, edits)
+	for uid, suffix := range uids {
+		out = bytes.ReplaceAll(out, []byte(uid), []byte(suffix))
+	}
+	return out
+}
+
+// The site's numbers. Links are written one way (E.164); the visible text stays as it is on the site.
+var telLinks = map[string]string{ // national digits → link
+	"02035380765": "tel:+442035380765",
+	"08005677755": "tel:+448005677755",
+}
+
+const whatsappLink = "https://wa.me/447554002511"
+
+var whatsappNumbers = map[string]bool{"447554002511": true}
+
+// Visible spellings of the numbers that differ from the usual one.
+var phoneText = map[string]string{"0203 5380765": "0203 538 0765"}
+
+var nonDigit = regexp.MustCompile(`\D`)
+
+// phones writes every phone and WhatsApp link one way. Unknown numbers are left and reported.
+func phones(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	prev := ""
+	for _, t := range toks {
+		switch t.Kind {
+		case htmlscan.StartTag:
+			prev = t.Name
+			if t.Name != "a" {
+				continue
+			}
+			for _, a := range t.Attrs {
+				if a.Name != "href" {
+					continue
+				}
+				v := a.Value
+				switch {
+				case strings.HasPrefix(strings.ToLower(v), "tel:"):
+					raw, err := url.PathUnescape(v[4:])
+					if err != nil {
+						raw = v[4:]
+					}
+					d := nationalDigits(raw)
+					link, ok := telLinks[d]
+					if !ok {
+						log.Note("unknown phone link left as it is: %s", v)
+						continue
+					}
+					if link != v {
+						edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: link})
+						log.Add("phones: phone link written one way", 1)
+					}
+				case strings.Contains(v, "api.whatsapp.com/send") || strings.Contains(v, "wa.me/"):
+					d := whatsappDigits(v)
+					if !whatsappNumbers[d] {
+						log.Note("unknown WhatsApp link left as it is: %s", v)
+						continue
+					}
+					if v != whatsappLink {
+						edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: whatsappLink})
+						log.Add("phones: WhatsApp link written one way", 1)
+					}
+				}
+			}
+		case htmlscan.EndTag:
+			prev = ""
+		case htmlscan.Text:
+			if prev == "script" || prev == "style" {
+				continue
+			}
+			s := string(src[t.Start:t.End])
+			for from, to := range phoneText {
+				if n := strings.Count(s, from); n > 0 {
+					s = strings.ReplaceAll(s, from, to)
+					log.Add("phones: number spelled the usual way", n)
+				}
+			}
+			if s != string(src[t.Start:t.End]) {
+				edits = append(edits, htmlscan.Edit{Start: t.Start, End: t.End, New: s})
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// nationalDigits turns "+44 203…", "0203 …" or "+0800 …" into "0203…".
+func nationalDigits(s string) string {
+	s = strings.TrimSpace(s)
+	plus := strings.HasPrefix(s, "+")
+	d := nonDigit.ReplaceAllString(s, "")
+	switch {
+	case plus && strings.HasPrefix(d, "44"):
+		return "0" + d[2:]
+	case strings.HasPrefix(d, "44") && len(d) == 12:
+		return "0" + d[2:]
+	}
+	return d
+}
+
+// whatsappDigits returns the international digits of a WhatsApp link. "+44 0755…" (the 0 kept after +44, which
+// WhatsApp can't open) counts as "44755…".
+func whatsappDigits(link string) string {
+	var d string
+	if i := strings.Index(link, "wa.me/"); i >= 0 {
+		p, err := url.PathUnescape(strings.SplitN(link[i+6:], "?", 2)[0])
+		if err != nil {
+			return ""
+		}
+		d = nonDigit.ReplaceAllString(p, "")
+	} else {
+		u, err := url.Parse(strings.ReplaceAll(link, "&amp;", "&"))
+		if err != nil {
+			return ""
+		}
+		d = nonDigit.ReplaceAllString(u.Query().Get("phone"), "")
+	}
+	if rest, ok := strings.CutPrefix(d, "440"); ok {
+		d = "44" + rest
+	}
+	return d
+}
+
+// WordPress's marks for the menu item of the page being shown (Max Mega Menu prefixes them with "mega-").
+var currentMarker = regexp.MustCompile(`^(mega-)?(current[-_]|page_item$|page-item-\d+$)`)
+
+// menuMarkers removes the "this is the current page" marks from the shared header; menu-current.js adds them back.
+func menuMarkers(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	for _, t := range toks {
+		if t.Kind != htmlscan.StartTag {
+			continue
+		}
+		for _, a := range t.Attrs {
+			switch a.Name {
+			case "class":
+				f := strings.Fields(a.Value)
+				keep := f[:0:0]
+				for _, c := range f {
+					if !currentMarker.MatchString(c) {
+						keep = append(keep, c)
+					}
+				}
+				if len(keep) != len(f) {
+					edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: strings.Join(keep, " ")})
+					log.Add("menu: current-page mark removed", 1)
+				}
+			case "aria-current":
+				start := a.Start
+				if start > 0 && src[start-1] == ' ' {
+					start--
+				}
+				edits = append(edits, htmlscan.Edit{Start: start, End: a.End})
+				log.Add("menu: current-page mark removed", 1)
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// googleKey is a Google API key: "AIza" and 35 more characters.
+var googleKey = regexp.MustCompile(`AIza[0-9A-Za-z_-]{35}`)
+
+// apiKeys blanks the Google API keys written into the pages. The home page's video
+// strip calls the YouTube API from the browser with one; this repo is public, so
+// the key stays out of it. Until the CMS fetches the videos itself, the strip
+// shows its own "could not load" message.
+func apiKeys(src []byte, log *Log) []byte {
+	n := 0
+	src = googleKey.ReplaceAllFunc(src, func([]byte) []byte { n++; return nil })
+	log.Add("Google API keys removed", n)
+	return src
+}
+
+func containsAny(s string, subs []string) bool {
+	for _, x := range subs {
+		if strings.Contains(s, x) {
+			return true
+		}
+	}
+	return false
+}

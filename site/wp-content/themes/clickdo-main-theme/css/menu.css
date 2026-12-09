@@ -1,0 +1,83 @@
+/* Basic styling for the menu */
+
+.xmenu {
+  width: 100%;
+}
+
+.xmenu ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.xmenu li {
+  display: inline-block;
+  position: relative;
+}
+
+.xmenu a {
+    display: block;
+    padding: 14px 20px;
+    font-family: 'century_gothic';
+    font-size: 15px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #373636;
+    text-decoration: none;
+    background-color: #fff;
+    letter-spacing: 0.3px;
+}
+
+.xmenu li:hover > a {
+    background-color: #159839;
+    color: #fff;
+}
+
+.xmenu a:hover {
+  background-color: #159839;
+  color: #fff;
+}
+
+/* Styling for the xsubmenus */
+.xsubmenu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #0E741D;
+  width: 300px;
+  z-index: 100;
+}
+.xmenu .xsubmenu li:hover > a {
+    background-color: #0E741D;
+}
+
+.xsubmenu li {
+  display: block;
+}
+
+.xsubmenu a {
+    padding: 10px;
+    background-color: #159839;
+    border: none;
+    color: white;
+    text-transform: capitalize;
+    padding-left: 18px;
+    text-align: left;
+}
+
+.xsubmenu a:hover {
+  background-color: #0E741D;
+}
+
+/* Styling for the second, third, and fourth level xsubmenus */
+.xsubmenu .xsubmenu {
+  left: 100%;
+  top: 0;
+}
+
+/* Show xsubmenu when hovering over the parent item */
+.xmenu li:hover > .xsubmenu {
+  display: block;
+}

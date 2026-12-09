@@ -1,0 +1,12 @@
+# Local output (the clean-up report and test runs)
+/out/
+*.log
+
+# Secrets and local settings never go in git
+.env
+.env.*
+!.env.example
+
+# Local editor and tool files
+.vscode/
+.idea/

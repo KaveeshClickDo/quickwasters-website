@@ -1,0 +1,183 @@
+package cleanup
+
+import (
+	"net/url"
+	"strings"
+	"testing"
+)
+
+// A page shaped like the export: the theme's header up to the menu, the page, the footer and the theme's scripts,
+// then the scripts WordPress adds.
+const samplePage = `<!DOCTYPE html><html><head>
+<link rel="canonical" href="https://www.quickwasters.co.uk/house-clearance/">
+<meta property="og:image" content="../wp-content/uploads/a.jpg">
+<meta name="ti-site-data" content="x">
+<script id="cookie-law-info-js-extra">var Cli_Data = {};</script>
+<script id="cookie-law-info-js" src="../wp-content/plugins/cookie-law-info/a.js"></script>
+</head><body class="page"><img src="https://www.facebook.com/tr?id=1">
+<!-- Facebook Pixel Code -->
+<div class="top"><a href="tel:0203 538 0765">0203 5380765</a></div>
+<form id="forminator-module-189" class="forminator-ui" method="post" style="display: none;" data-uid="abc123def4567">
+<input type="text" name="name-1" id="field-name_abc123def4567" aria-required="true">
+<div id="captcha-1" class="forminator-field-captcha"><div class="forminator-g-recaptcha" data-sitekey="k"></div></div>
+<input type="hidden" name="forminator_nonce" value="n">
+<input type="hidden" name="page_id" value="6093">
+<button>Send</button></form>
+<div id="mega-menu-wrap-primary"><ul><li class="mega-menu-item mega-current-menu-item"><a aria-current="page" href="../house-clearance/index.html">House clearance</a></li></ul></div>
+<article><h1>House clearance</h1><a href="https://www.quickwasters.co.uk/flat-clearance/">Flat</a>
+<img src="../wp-content/uploads/b.png" srcset="../wp-content/uploads/b.png 1x, ../wp-content/uploads/b2.png 2x">
+<a href="https://api.whatsapp.com/send?phone=+44 7554 002511">WhatsApp</a><a href="tel:+0800 567 7755">0800 567 7755</a>
+</article>
+<footer><p><a href="Licensed_Waste_Disposal_Company.php">Licensed</a></p></footer>
+<script src="../js/main.js"></script>
+<script type="speculationrules">{}</script>
+<script id="eael-general-js-extra">var localize = {"ajaxurl":"https:\/\/www.quickwasters.co.uk\/wp-admin\/admin-ajax.php","nonce":"081842f232"};</script>
+<script type="application/ld+json">{"url":"https://www.quickwasters.co.uk/house-clearance/"}</script>
+</body></html>`
+
+func clean(t *testing.T) *Result {
+	t.Helper()
+	r, err := Clean(Page{Path: "/house-clearance/", File: "house-clearance/index.html"}, []byte(samplePage))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestPartsAreCutOut(t *testing.T) {
+	r := clean(t)
+	page, header, footer := string(r.HTML), string(r.Header), string(r.Footer)
+	if !strings.Contains(page, `<body class="page">`+"\n"+HeaderInclude) || !strings.Contains(page, FooterInclude) {
+		t.Fatalf("include lines missing:\n%s", page)
+	}
+	if strings.Contains(page, "mega-menu-wrap-primary") || strings.Contains(page, "<footer>") {
+		t.Error("the page still has its own header or footer")
+	}
+	if !strings.Contains(header, `id="mega-menu-wrap-primary"`) || !strings.HasSuffix(header, MenuScript+"\n") {
+		t.Error("the header part is incomplete")
+	}
+	if !strings.Contains(footer, "<footer>") || !strings.Contains(footer, `<script src="/js/main.js"></script>`) {
+		t.Errorf("the footer part should hold the footer and the theme's scripts:\n%s", footer)
+	}
+	if strings.Contains(footer, "speculationrules") {
+		t.Error("scripts WordPress adds must stay in the page")
+	}
+}
+
+func TestWordPressRemoved(t *testing.T) {
+	r := clean(t)
+	all := string(r.HTML) + string(r.Header) + string(r.Footer)
+	for _, gone := range []string{"facebook.com/tr", "Facebook Pixel", "ti-site-data", "cookie-law-info", "Cli_Data",
+		"forminator_nonce", `name="page_id"`, "recaptcha", "data-sitekey", "admin-ajax.php", "081842f232", "display: none"} {
+		if strings.Contains(all, gone) {
+			t.Errorf("%q is still there", gone)
+		}
+	}
+	if left := Leftovers([]byte(all)); len(left) > 0 {
+		t.Errorf("leftovers: %v", left)
+	}
+}
+
+func TestAPIKeysRemoved(t *testing.T) {
+	key := "AIza" + strings.Repeat("0", 35) // made here, so this file holds no key for a scanner to find
+	log := NewLog()
+	got := string(apiKeys([]byte(`const API_KEY = "`+key+`"; const CHANNEL_ID = "UC1";`), log))
+	if got != `const API_KEY = ""; const CHANNEL_ID = "UC1";` || log.Counts["Google API keys removed"] != 1 {
+		t.Fatalf("got %q, log %v", got, log.Counts)
+	}
+}
+
+func TestFormPostsToCMS(t *testing.T) {
+	h := string(clean(t).Header)
+	if !strings.Contains(h, `action="/api/forms/quote"`) {
+		t.Errorf("form action missing:\n%s", h)
+	}
+	if !strings.Contains(h, `id="field-name_quote" aria-required="true" required>`) {
+		t.Errorf("fixed ids and required mark missing:\n%s", h)
+	}
+}
+
+func TestAddresses(t *testing.T) {
+	r := clean(t)
+	page := string(r.HTML)
+	for _, want := range []string{
+		`<link rel="canonical" href="https://www.quickwasters.co.uk/house-clearance/">`, // stays absolute
+		`content="https://www.quickwasters.co.uk/wp-content/uploads/a.jpg"`,             // og:image made absolute
+		`<a href="/flat-clearance/">`,
+		`src="/wp-content/uploads/b.png" srcset="/wp-content/uploads/b.png 1x, /wp-content/uploads/b2.png 2x"`,
+		`{"url":"https://www.quickwasters.co.uk/house-clearance/"}`, // schema untouched
+		`"ajaxurl":""`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if f := string(r.Footer); !strings.Contains(f, `href="/Licensed_Waste_Disposal_Company.php"`) {
+		t.Errorf("licence link should be one address for every page:\n%s", f)
+	}
+}
+
+func TestPhones(t *testing.T) {
+	r := clean(t)
+	page, header := string(r.HTML), string(r.Header)
+	if !strings.Contains(header, `<a href="tel:+442035380765">0203 538 0765</a>`) {
+		t.Errorf("phone link or text not written one way:\n%s", header)
+	}
+	if !strings.Contains(page, `href="https://wa.me/447554002511"`) || !strings.Contains(page, `href="tel:+448005677755"`) {
+		t.Errorf("WhatsApp or broken 0800 link not fixed")
+	}
+	for in, want := range map[string]string{"+44 20 3538 0765": "02035380765", "+0800 567 7755": "08005677755", "0203 538 0765": "02035380765"} {
+		if got := nationalDigits(in); got != want {
+			t.Errorf("nationalDigits(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if whatsappDigits("https://wa.me/+440755%20400%202511") != "447554002511" {
+		t.Error("a WhatsApp link with +44 0… should be read as +44 7…")
+	}
+}
+
+func TestMenuMarksRemoved(t *testing.T) {
+	h := string(clean(t).Header)
+	if strings.Contains(h, "current-menu") || strings.Contains(h, "aria-current") {
+		t.Errorf("current-page marks left in the shared header:\n%s", h)
+	}
+	if !strings.Contains(h, `<li class="mega-menu-item"><a href="/house-clearance/">`) {
+		t.Errorf("menu item damaged:\n%s", h)
+	}
+}
+
+func TestLocalURL(t *testing.T) {
+	base, _ := url.Parse(LiveSite + "/house-clearance/index.html")
+	cases := map[string]string{
+		"../index.html":                   "/",
+		"../index.html#top":               "/#top",
+		"../quote-price.html":             "/quote-price/",
+		"htts://www.quickwasters.co.uk/":  "/",
+		"https://quickwasters.co.uk/a/b/": "/a/b/",
+		"../wp-content/x.css?ver=1&amp;b": "/wp-content/x.css?ver=1&amp;b",
+		"https://example.com/x":           "https://example.com/x",
+		"mailto:info@quickwasters.co.uk":  "mailto:info@quickwasters.co.uk",
+		"#":                               "#",
+		"../wp-content/uploads/a%20b.png": "/wp-content/uploads/a%20b.png",
+		"//fonts.googleapis.com/css?x=1":  "//fonts.googleapis.com/css?x=1",
+		"/commercial-cleaning/Licensed_Waste_Disposal_Company.php": "/Licensed_Waste_Disposal_Company.php",
+	}
+	for in, want := range cases {
+		if got, _ := localURL(base, in); got != want {
+			t.Errorf("localURL(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestRefsAndFilePath(t *testing.T) {
+	refs := Refs([]byte(`<link href="/wp-content/a.css?ver=2"><img src="/wp-content/uploads/a%20b.png" srcset="/x/1.png 1x, /x/2.png 2x">` +
+		`<div style="background:url('/img/bg.jpg')"></div><a href="/house-clearance/">page</a>` +
+		`<script>var c = {"assets":"\/wp-content\/plugins\/elementor\/assets\/js\/frontend.min.js"};</script>`))
+	want := "/img/bg.jpg /wp-content/a.css /wp-content/plugins/elementor/assets/js/frontend.min.js /wp-content/uploads/a b.png /x/1.png /x/2.png"
+	if got := strings.Join(refs, " "); got != want {
+		t.Errorf("Refs = %s\nwant   %s", got, want)
+	}
+	if got := cssRefs([]byte(`@import "b.css"; .a{background:url(../img/c.png)} .b{src:url(data:x)}`), "/css/a.css"); strings.Join(got, " ") != "/css/b.css /img/c.png" {
+		t.Errorf("cssRefs = %v", got)
+	}
+}

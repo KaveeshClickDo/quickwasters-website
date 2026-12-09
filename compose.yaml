@@ -1,0 +1,17 @@
+# Development: nginx serves site/ with the server's own config, shared parts included.
+#   docker compose up        then open http://localhost:8080
+# The blog, forms and redirects also need the CMS running on this PC (quickwasters-cms, port 8090).
+name: quickwasters-website
+
+services:
+  web:
+    image: nginx:1.30.8-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./site:/srv/site:ro
+      - ./nginx/site.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/cms-upstream.dev.conf:/etc/nginx/conf.d/00-cms-upstream.conf:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # Linux; Docker Desktop has it already
+    restart: unless-stopped
