@@ -27,7 +27,7 @@ two together isn't set up for Linux yet.
 | Folder | What it is |
 |---|---|
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages use, at their old addresses (`/wp-content/…`) |
-| `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up) and `footer.html` (footer and the theme's scripts) |
+| `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data) |
 | `site/assets/` | Our own CSS and JavaScript |
 | `site/errors/` | Pages nginx shows itself (the CMS isn't answering) |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
@@ -51,19 +51,35 @@ engines get the whole page. Change the menu, a phone number or the footer once i
 blog post has it. `/parts/` can't be opened directly. The menu highlight for the current page is added by
 `site/assets/js/menu-current.js`.
 
+A third line in each page's `<head>` includes `parts/schema.html`: the business and the website as structured data
+(JSON-LD), described once. Each page's own structured data (the page, its breadcrumbs, its FAQs, and the service it
+offers) points to them by their ids, `https://www.quickwasters.co.uk/#organization` and `…/#website`. The
+clean-up script doesn't write this part: edit it by hand.
+
 ## The clean-up script
 The pages come from the static export of the old WordPress site. The script cuts each page's own header and footer
 out and puts the include lines in, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
-without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/`, writes
-phone and WhatsApp links one way, and copies the files the pages use.
+without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
+old addresses go straight to where they redirect), writes phone and WhatsApp links one way, and copies the files the
+pages use.
+
+It also fixes what search engines and share previews read wrong, and leaves the titles, descriptions and text as
+they are:
+- `lang="en-GB"`, and share tags for a website's page (`og:type` website, `og:locale` en_GB), not an article;
+- one H1 on every page: where a page had none, its main heading (most often its first H2) becomes the H1, and a
+  repeated H1 becomes an H2;
+- the structured data: each page's graph loses the business and the website (the schema part has them), its
+  addresses become the live ones, its language is en-GB, and a page that offers a service gets a Service node.
 
 ```
-go run ./cmd/cleanup -from EXPORT_FOLDER -extra EXTRA_FOLDER -pages home,house-clearance,contact-us -report out/cleanup-report.md
+go run ./cmd/cleanup -from EXPORT_FOLDER -saved SAVED_PAGES -extra EXTRA_FOLDER -report out/cleanup-report.md
 ```
 
-`-from` is the folder of the static export, and `-extra` names folders with files the export lacks (both are kept
-outside this repo). Leave out `-pages` to do every page. The report lists what each
-rule did and anything left to fix by hand.
+`-from` is the folder of the static export. `-saved` is a folder of pages saved from the live site, for the 12 pages
+the export lacks (`camden.html`, … listed in `internal/cleanup/files.go`); they are the live HTML, and the same rules
+clean them. `-extra` names folders with files the export lacks. All three are kept outside this repo. Add
+`-pages home,house-clearance` to write only some pages. The report lists what each rule did and anything left to
+fix by hand.
 
 Until the content freeze, change pages by adding a rule to `internal/cleanup`, not by editing `site/` by hand, so
 the script can run again on a fresh export. After launch the files are edited directly.
@@ -74,8 +90,11 @@ go test ./...                # the clean-up rules and site/
 go test -tags=nginx ./...    # the same, and nginx/site.conf in Docker (needs Docker)
 ```
 
-The first checks the rules, and checks `site/`: every page has its two include lines, nothing still calls WordPress,
-every form posts to the CMS, and every file a page names is there.
+The first checks the rules, and checks `site/`: every page has its include lines, nothing still calls WordPress,
+every form posts to the CMS, and every file a page names is there. It also checks each page's search tags: one H1,
+`lang="en-GB"`, the share tags, and structured data that parses, has no business or website node of its own (only
+the part has them), points only to nodes on the page or in the part, uses live addresses and en-GB, and has no
+ratings, products or WordPress author pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

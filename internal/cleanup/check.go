@@ -28,7 +28,7 @@ var Checks = []Check{
 	{"tracking (Facebook, Google tag, Clicky)", regexp.MustCompile(`facebook\.com/tr|fbq\(|googletagmanager\.com|google-analytics\.com|gtag\(|getclicky`), ""},
 	{"Google Fonts", regexp.MustCompile(`fonts\.googleapis\.com|fonts\.gstatic\.com`), "self-hosted fonts"},
 	{"other font service (fonts.bunny.net)", regexp.MustCompile(`fonts\.bunny\.net`), "self-hosted fonts"},
-	{"files from public CDNs", regexp.MustCompile(`cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com`), "self-hosted copies"},
+	{"files from public CDNs", regexp.MustCompile(`cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|ajax\.googleapis\.com`), "self-hosted copies"},
 }
 
 var liveHost = regexp.MustCompile(`(?i)quickwasters\.co\.uk`)
@@ -54,10 +54,12 @@ func Leftovers(src []byte) map[string]int {
 // Names of the checks that aren't simple patterns.
 const (
 	LiveAddressCheck = "live-site addresses (outside canonical, og and schema)"
-	FormCheck        = "forms that post anywhere but the CMS or a page of the site"
+	FormCheck        = "forms that send anywhere but the CMS or a page of the site, or POST to a page"
 )
 
-// formsNotToCMS counts forms that would still send to WordPress: no action, or an action outside the site.
+// formsNotToCMS counts forms that would still send to WordPress or fail: no action, an action outside the site, one
+// that isn't the CMS's form address (/api/…) or a page of the site ("/quote-price/"; WordPress took "/index.php"), or
+// a POST to a page, which nginx answers with 405 because pages are files.
 func formsNotToCMS(src []byte) int {
 	n := 0
 	for _, t := range htmlscan.Scan(src) {
@@ -65,7 +67,13 @@ func formsNotToCMS(src []byte) int {
 			continue
 		}
 		a, _ := t.Attr("action")
-		if !strings.HasPrefix(a, "/") || strings.HasPrefix(a, "//") || strings.Contains(a, "wp-") {
+		if i := strings.IndexAny(a, "?#"); i >= 0 {
+			a = a[:i]
+		}
+		method, _ := t.Attr("method")
+		api := strings.HasPrefix(a, "/api/")
+		page := !api && strings.HasPrefix(a, "/") && !strings.HasPrefix(a, "//") && strings.HasSuffix(a, "/")
+		if !(api || page) || strings.Contains(a, "wp-") || page && strings.EqualFold(method, "post") {
 			n++
 		}
 	}

@@ -49,6 +49,9 @@ func TestSiteConf(t *testing.T) {
 			t.Fatalf("/ = %d (from the CMS: %v), want 200 from the page file", r.status, fromCMS(r))
 		}
 		whole(t, "/", r)
+		if schema := read(t, "site/parts/schema.html"); !strings.Contains(r.body, schema) {
+			t.Error("/: the schema part is missing")
+		}
 	})
 
 	t.Run("the CMS's pages get the parts too", func(t *testing.T) {
@@ -90,6 +93,7 @@ func TestSiteConf(t *testing.T) {
 	t.Run("parts, nginx's own pages and dot files can't be opened", func(t *testing.T) {
 		for path, want := range map[string]int{
 			"/parts/header.html":         http.StatusNotFound,
+			"/parts/schema.html":         http.StatusNotFound,
 			"/errors/unavailable.html":   http.StatusNotFound,
 			"/.git/config":               http.StatusForbidden,
 			"/wp-content/themes/.htpass": http.StatusForbidden,

@@ -23,14 +23,18 @@ const LiveSite = "https://www.quickwasters.co.uk"
 const (
 	HeaderInclude = `<!--# include virtual="/parts/header.html" -->`
 	FooterInclude = `<!--# include virtual="/parts/footer.html" -->`
+	// SchemaInclude goes in each page's <head>: the business and the website as structured data, which every page's
+	// own schema points to. The part is our own file; the script doesn't write it.
+	SchemaInclude = `<!--# include virtual="/parts/schema.html" -->`
 	// MenuScript marks the current page in the menu, which each page did for itself before the header was shared.
 	MenuScript = `<script src="/assets/js/menu-current.js" defer></script>`
 )
 
-// Page is one page of the export.
+// Page is one page of the export, or one page saved from the live site that the export lacks.
 type Page struct {
 	Path string // the address on the site: "/" or "/house-clearance/"
-	File string // the file in the export, with forward slashes: "index.html" or "house-clearance/index.html"
+	File string // the file in the site folder, with forward slashes: "index.html" or "house-clearance/index.html"
+	Src  string // the file it's read from: in the export, or a saved live page
 }
 
 // base is the live address that the page's relative links are resolved against.
@@ -67,7 +71,7 @@ func Clean(p Page, src []byte) (*Result, error) {
 
 	base := p.base()
 	r := &Result{Page: p, Log: log}
-	r.HTML = cleanFragment(page.Bytes(), base, log, "page")
+	r.HTML = seo(cleanFragment(page.Bytes(), base, log, "page"), p, log)
 	r.Header = cleanFragment(src[hStart:hEnd], base, log, "part")
 	r.Header = append(bytes.TrimLeft(r.Header, "\r\n"), []byte("\n"+MenuScript+"\n")...)
 	r.Footer = append(cleanFragment(src[fStart:fEnd], base, log, "part"), '\n')
@@ -139,9 +143,11 @@ func cleanFragment(src []byte, base *url.URL, log *Log, kind string) []byte {
 	src = apiKeys(src, log)
 	src = forms(src, log, kind)
 	src = rewriteURLs(src, base, log)
+	src = pageForms(src, log)
 	src = phones(src, log)
 	if kind == "part" {
 		src = menuMarkers(src, log)
+		src = quoteButtons(src, log)
 	}
 	return src
 }
