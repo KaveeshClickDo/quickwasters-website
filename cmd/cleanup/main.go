@@ -127,8 +127,9 @@ func run(from, saved, extra, to, only, reportFile string) error {
 		w("- `%s` → `%s`\n", r.Page.Path, r.Page.File)
 	}
 
-	// The files they use, and the files our own schema part names (the logo).
-	set := map[string]bool{}
+	// The files they use, the files our own schema part names (the logo), and /favicon.ico, which browsers ask every
+	// site for when a page names no icon.
+	set := map[string]bool{"/favicon.ico": true}
 	for _, n := range names {
 		for _, ref := range cleanup.Refs(files[n]) {
 			set[ref] = true

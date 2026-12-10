@@ -21,9 +21,16 @@ var (
 	cssImport  = regexp.MustCompile(`@import\s+(?:url\()?\s*['"]?([^'")\s;]+)`)
 	// Elementor loads its widget scripts (accordion, video…) from this folder by name, not by a tag on the page.
 	elementorChunk = regexp.MustCompile(`"([a-z0-9-]*\.?[0-9a-f]{20}\.bundle\.min\.js)"`)
+	// Elementor's frontend also loads some libraries itself when a widget needs them (Swiper for carousels, the
+	// lightbox's dialog and share scripts and styles), building each address from its assets folder and ".min":
+	// `${assets}lib/swiper/v8/swiper${min}.js?ver=8.4.5`.
+	elementorLib = regexp.MustCompile("`\\$\\{\\w+\\}((?:lib|css)/[\\w./-]+?)\\$\\{\\w+\\}\\.(js|css)\\?")
 )
 
-const elementorJS = "/wp-content/plugins/elementor/assets/js/"
+const (
+	elementorAssets = "/wp-content/plugins/elementor/assets/"
+	elementorJS     = elementorAssets + "js/"
+)
 
 // Refs lists the site files (root-relative paths, decoded, without query or fragment) that a cleaned page or part
 // uses: links, scripts, images, srcset lists, inline styles and file addresses inside scripts.
@@ -129,8 +136,9 @@ func cssRefs(css []byte, cssPath string) []string {
 }
 
 // CopyFiles copies the files the pages use from the source folders (the export first, then any extra folders) into
-// the site folder, following stylesheets to the fonts and images they use, and Elementor's runtime to the widget
-// scripts it loads by name. It returns the files found in no source folder.
+// the site folder, following stylesheets to the fonts and images they use, Elementor's runtime to the widget scripts
+// it loads by name, and Elementor's frontend to the libraries it loads itself. It returns the files found in no
+// source folder.
 func CopyFiles(sources []string, site string, refs []string) (copied int, missing []string, err error) {
 	todo := append([]string(nil), refs...)
 	done := map[string]bool{}
@@ -176,6 +184,14 @@ func CopyFiles(sources []string, site string, refs []string) (copied int, missin
 			}
 			for _, m := range elementorChunk.FindAllSubmatch(b, -1) {
 				todo = append(todo, elementorJS+string(m[1]))
+			}
+		case strings.HasPrefix(p, elementorJS) && strings.HasSuffix(p, ".js"):
+			b, err := os.ReadFile(from)
+			if err != nil {
+				return copied, nil, err
+			}
+			for _, m := range elementorLib.FindAllSubmatch(b, -1) {
+				todo = append(todo, elementorAssets+string(m[1])+".min."+string(m[2]))
 			}
 		}
 	}
