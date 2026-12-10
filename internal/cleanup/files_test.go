@@ -25,9 +25,16 @@ func TestCopyFiles(t *testing.T) {
 	const el = "wp-content/plugins/elementor/assets/"
 	const chunk = el + "js/accordion.0123456789abcdef0123.bundle.min.js"
 	export, extra, site := t.TempDir(), t.TempDir(), t.TempDir()
+	saved := fileEdits
+	fileEdits = map[string][]fileEdit{"/wp-content/x.js": {{Old: "AOS.init();", New: "", Why: "AOS call removed"}}}
+	t.Cleanup(func() { fileEdits = saved })
 	writeFiles(t, export, map[string]string{
-		"wp-content/a.css":               `.a{background:url(img/b.png)}`,
+		// A stylesheet saved from the live site: a font import from Google and one image by its live address.
+		"wp-content/a.css": `@import url('https://fonts.googleapis.com/css?family=Roboto');` +
+			`.a{background:url(img/b.png)}.c{background:url("https://www.quickwasters.co.uk/wp-content/img/c.png")}`,
 		"wp-content/img/b.png":           "png",
+		"wp-content/img/c.png":           "png c",
+		"wp-content/x.js":                "a();AOS.init();b();",
 		el + "js/webpack.runtime.min.js": `{1:"accordion.0123456789abcdef0123.bundle.min.js"}`,
 		chunk:                            "chunk",
 		// Shaped like Elementor's asset list. The lightbox's copy in uploads is only used with custom breakpoints.
@@ -41,21 +48,28 @@ func TestCopyFiles(t *testing.T) {
 		el + "css/conditionals/lightbox.min.css": "lightbox css",
 		"favicon.ico":                            "icon",
 	})
-	refs := []string{"/favicon.ico", "/wp-content/a.css", "/" + el + "js/frontend.min.js", "/" + el + "js/webpack.runtime.min.js", "/wp-content/gone.js"}
+	// The site's own copy of the font stylesheet is in the site folder already.
+	writeFiles(t, site, map[string]string{"assets/vendor/fonts/roboto.css": "our copy"})
+	refs := []string{"/favicon.ico", "/wp-content/a.css", "/wp-content/x.js", "/" + el + "js/frontend.min.js", "/" + el + "js/webpack.runtime.min.js", "/wp-content/gone.js"}
 
-	copied, missing, err := CopyFiles([]string{export, extra}, site, refs)
+	c, err := CopyFiles([]string{export, extra}, site, refs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Besides the five asked for (one missing): the stylesheet's image, the runtime's chunk and the frontend's three
-	// libraries, found in either folder.
+	// Besides the six asked for (one missing): the stylesheet's two images (one named by its live address), the
+	// runtime's chunk and the frontend's three libraries, found in either folder.
 	want := map[string]string{
-		"favicon.ico":                            "icon",
+		"favicon.ico": "icon",
+		"wp-content/a.css": `@import url('/assets/vendor/fonts/roboto.css');` +
+			`.a{background:url(img/b.png)}.c{background:url("/wp-content/img/c.png")}`,
+		"wp-content/x.js":                        "a();b();",
 		"wp-content/img/b.png":                   "png",
+		"wp-content/img/c.png":                   "png c",
 		chunk:                                    "chunk",
 		el + "lib/swiper/v8/swiper.min.js":       "swiper js",
 		el + "lib/swiper/v8/css/swiper.min.css":  "swiper css",
 		el + "css/conditionals/lightbox.min.css": "lightbox css",
+		"assets/vendor/fonts/roboto.css":         "our copy",
 	}
 	for p, body := range want {
 		b, err := os.ReadFile(filepath.Join(site, filepath.FromSlash(p)))
@@ -63,10 +77,26 @@ func TestCopyFiles(t *testing.T) {
 			t.Errorf("%s: got %q, %v; want %q", p, b, err, body)
 		}
 	}
-	if copied != 9 {
-		t.Errorf("copied %d files, want 9", copied)
+	if c.Files != 11 {
+		t.Errorf("copied %d files, want 11", c.Files)
 	}
-	if got := strings.Join(missing, " "); got != "/wp-content/gone.js" {
+	wantEdited := "/wp-content/a.css: 2 address(es) to other sites changed to the site's own | /wp-content/x.js: AOS call removed"
+	if got := strings.Join(c.Edited, " | "); got != wantEdited {
+		t.Errorf("edited = %s\nwant %s", got, wantEdited)
+	}
+	if got := strings.Join(c.Missing, " "); got != "/wp-content/gone.js" {
 		t.Errorf("missing = %s, want /wp-content/gone.js", got)
+	}
+}
+
+// A change to a copied file whose text isn't there stops the copy, so a changed export is noticed.
+func TestCopyFilesStopsWhenAnEditDoesNotFit(t *testing.T) {
+	export, site := t.TempDir(), t.TempDir()
+	saved := fileEdits
+	fileEdits = map[string][]fileEdit{"/wp-content/x.js": {{Old: "AOS.init();", New: ""}}}
+	t.Cleanup(func() { fileEdits = saved })
+	writeFiles(t, export, map[string]string{"wp-content/x.js": "a();"})
+	if _, err := CopyFiles([]string{export}, site, []string{"/wp-content/x.js"}); err == nil || !strings.Contains(err.Error(), "0 times") {
+		t.Errorf("err = %v, want one saying the text is there 0 times", err)
 	}
 }

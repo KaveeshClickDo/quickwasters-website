@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"testing"
 
 	"quickwasters-website/internal/cleanup"
+	"quickwasters-website/internal/htmlscan"
 )
 
 const site = "../../site"
@@ -247,20 +249,205 @@ func walk(v any, key string, f func(key string, v any)) {
 
 func str(v any) string { s, _ := v.(string); return s }
 
-func TestFilesThePagesNameAreThere(t *testing.T) {
+// pagesAndParts returns the pages and the three parts, by their path in site/.
+func pagesAndParts(t *testing.T) map[string][]byte {
+	t.Helper()
 	files := pages(t)
-	files["parts/header.html"] = part(t, "header.html")
-	files["parts/footer.html"] = part(t, "footer.html")
-	files["parts/schema.html"] = part(t, "schema.html")
-	missing := map[string][]string{}
-	for name, b := range files {
+	for _, p := range []string{"header.html", "footer.html", "schema.html"} {
+		files["parts/"+p] = part(t, p)
+	}
+	return files
+}
+
+// Files that a stylesheet names and the live site doesn't have either.
+var missingOnLive = map[string]string{
+	"/wp-content/themes/clickdo-main-theme/examples/demo/images/overlay-menu-bg.jpg": "named by the theme's navik.menu.css; 404 on the live site (checked 2026-12-10)",
+}
+
+// Every file a page or part names is in site/, and so is every file those files make a browser ask for (a
+// stylesheet's fonts and images, the scripts Elementor loads by name). And every file in site/ is used that way, or
+// is asked for by browsers (/favicon.ico) or nginx (errors/), so nothing is kept that no page needs.
+func TestFilesAreThereAndUsed(t *testing.T) {
+	type named struct{ path, by string }
+	var todo []named
+	for name, b := range pagesAndParts(t) {
 		for _, ref := range cleanup.Refs(b) {
-			if _, err := os.Stat(filepath.Join(site, filepath.FromSlash(ref))); err != nil {
-				missing[ref] = append(missing[ref], name)
+			todo = append(todo, named{ref, name})
+		}
+	}
+	todo = append(todo, named{"/favicon.ico", "browsers"})
+	used := map[string]bool{}
+	missing := map[string][]string{}
+	for len(todo) > 0 {
+		n := todo[0]
+		todo = todo[1:]
+		if used[n.path] {
+			continue
+		}
+		f := filepath.Join(site, filepath.FromSlash(n.path))
+		st, err := os.Stat(f)
+		if err != nil || !st.Mode().IsRegular() {
+			if _, ok := missingOnLive[n.path]; !ok {
+				missing[n.path] = append(missing[n.path], n.by)
+			}
+			continue
+		}
+		used[n.path] = true
+		if strings.HasSuffix(n.path, ".css") || strings.HasSuffix(n.path, ".js") {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, u := range cleanup.Uses(n.path, b) {
+				todo = append(todo, named{u, n.path})
 			}
 		}
 	}
-	for ref, in := range missing {
-		t.Errorf("%s is named in %s but isn't in site/", ref, strings.Join(in, ", "))
+	for p, by := range missing {
+		t.Errorf("%s is named in %s but isn't in site/", p, strings.Join(by, ", "))
+	}
+
+	isPage := pages(t)
+	unused := 0
+	err := filepath.WalkDir(site, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(site, p)
+		rel = filepath.ToSlash(rel)
+		if isPage[rel] != nil || strings.HasPrefix(rel, "parts/") || strings.HasPrefix(rel, "errors/") || used["/"+rel] {
+			return nil
+		}
+		if unused++; unused <= 20 {
+			t.Errorf("/%s: no page uses it", rel)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unused > 20 {
+		t.Errorf("… and %d more files no page uses", unused-20)
+	}
+}
+
+// Other sites the pages still load from, each for a reason. Everything else a page loads comes from the site.
+var outsideAllowed = []struct{ tag, prefix string }{
+	{"iframe", "https://www.youtube.com/embed/"},    // videos, played by YouTube
+	{"iframe", "//www.youtube.com/embed/"},          //
+	{"iframe", "https://www.google.com/maps/"},      // the map on the contact page
+	{"iframe", "https://www.facebook.com/plugins/"}, // the footer's like button, until the cookie choices are made
+	{"img", "https://lh3.googleusercontent.com/"},   // reviewers' photos in the reviews widget, as Google shows them
+}
+
+// Attributes through which a tag makes the browser load something.
+var loadAttrs = map[string][]string{
+	"script": {"src"}, "img": {"src", "srcset", "data-src", "data-srcset", "data-lazy-src"},
+	"source": {"src", "srcset"}, "iframe": {"src", "data-src"}, "video": {"src", "poster"}, "audio": {"src"},
+	"embed": {"src"}, "object": {"data"}, "input": {"src"},
+}
+
+// Link types that load something or connect to its site.
+var loadRels = map[string]bool{
+	"stylesheet": true, "preload": true, "modulepreload": true, "prefetch": true, "preconnect": true,
+	"dns-prefetch": true, "icon": true, "apple-touch-icon": true, "manifest": true,
+}
+
+var (
+	cssLoad = regexp.MustCompile(`(?:url\(\s*['"]?|@import\s+['"])([^'")\s]+)`)
+	ownSite = regexp.MustCompile(`(?i)^(?:https?:)?//(?:www\.)?quickwasters\.co\.uk(?:/|$)`)
+	outside = regexp.MustCompile(`(?i)^(?:https?:)?//`)
+)
+
+// outsideLoad reports whether an address points to another site and isn't allowed for the tag.
+func outsideLoad(tag, addr string) bool {
+	addr = strings.TrimSpace(addr)
+	if !outside.MatchString(addr) || ownSite.MatchString(addr) {
+		return false
+	}
+	for _, a := range outsideAllowed {
+		if a.tag == tag && strings.HasPrefix(addr, a.prefix) {
+			return false
+		}
+	}
+	return true
+}
+
+// Pages, parts and stylesheets load fonts, styles, scripts and images from the site itself, apart from the
+// embeds allowed above. (What scripts fetch as they run isn't checked here.)
+func TestNothingLoadsFromOtherSites(t *testing.T) {
+	report := func(where, tag, addr string) { t.Errorf("%s: <%s> loads %s", where, tag, addr) }
+	for name, b := range pagesAndParts(t) {
+		toks := htmlscan.Scan(b)
+		prev := ""
+		for _, tok := range toks {
+			switch tok.Kind {
+			case htmlscan.StartTag:
+				prev = tok.Name
+				var attrs []string
+				if tok.Name == "link" {
+					rel, _ := tok.Attr("rel")
+					for _, r := range strings.Fields(strings.ToLower(rel)) {
+						if loadRels[r] {
+							attrs = []string{"href"}
+						}
+					}
+				} else {
+					attrs = loadAttrs[tok.Name]
+				}
+				for _, a := range tok.Attrs {
+					for _, want := range attrs {
+						if a.Name != want {
+							continue
+						}
+						addrs := []string{a.Value}
+						if strings.HasSuffix(a.Name, "srcset") { // "address width, address width"
+							addrs = strings.Split(a.Value, ",")
+						}
+						for _, addr := range addrs {
+							if f := strings.Fields(addr); len(f) > 0 && outsideLoad(tok.Name, html.UnescapeString(f[0])) {
+								report(name, tok.Name, f[0])
+							}
+						}
+					}
+					if a.Name == "style" {
+						for _, m := range cssLoad.FindAllStringSubmatch(a.Value, -1) {
+							if outsideLoad("style", html.UnescapeString(m[1])) {
+								report(name, tok.Name+` style="…"`, m[1])
+							}
+						}
+					}
+				}
+			case htmlscan.EndTag:
+				prev = ""
+			case htmlscan.Text:
+				if prev == "style" {
+					for _, m := range cssLoad.FindAllSubmatch(b[tok.Start:tok.End], -1) {
+						if outsideLoad("style", string(m[1])) {
+							report(name, "style", string(m[1]))
+						}
+					}
+				}
+			}
+		}
+	}
+	err := filepath.WalkDir(site, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".css") {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(site, p)
+		for _, m := range cssLoad.FindAllSubmatch(b, -1) {
+			if outsideLoad("css", string(m[1])) {
+				report(filepath.ToSlash(rel), "css", string(m[1]))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

@@ -143,6 +143,7 @@ func cleanFragment(src []byte, base *url.URL, log *Log, kind string) []byte {
 	src = apiKeys(src, log)
 	src = forms(src, log, kind)
 	src = rewriteURLs(src, base, log)
+	src = selfHost(src, log)
 	src = pageForms(src, log)
 	src = phones(src, log)
 	if kind == "part" {

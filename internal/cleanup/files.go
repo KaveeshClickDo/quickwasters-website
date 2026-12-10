@@ -2,6 +2,7 @@ package cleanup
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/url"
@@ -135,11 +136,43 @@ func cssRefs(css []byte, cssPath string) []string {
 	return sorted(set)
 }
 
+// Uses lists the files that a site file at p (contents b) makes a browser ask for: a stylesheet's fonts, images and
+// imports, the widget scripts Elementor's runtime loads by name, and the libraries Elementor's frontend loads itself.
+func Uses(p string, b []byte) []string {
+	var out []string
+	switch {
+	case strings.HasSuffix(p, ".css"):
+		out = cssRefs(b, p)
+	case strings.HasPrefix(p, elementorJS) && strings.HasSuffix(p, "webpack.runtime.min.js"):
+		for _, m := range elementorChunk.FindAllSubmatch(b, -1) {
+			out = append(out, elementorJS+string(m[1]))
+		}
+	case strings.HasPrefix(p, elementorJS) && strings.HasSuffix(p, ".js"):
+		for _, m := range elementorLib.FindAllSubmatch(b, -1) {
+			out = append(out, elementorAssets+string(m[1])+".min."+string(m[2]))
+		}
+	}
+	return out
+}
+
+// usesOthers reports whether Uses can find anything in a file at p, so it's worth reading.
+func usesOthers(p string) bool {
+	return strings.HasSuffix(p, ".css") || strings.HasPrefix(p, elementorJS) && strings.HasSuffix(p, ".js")
+}
+
+// Copied is what CopyFiles did.
+type Copied struct {
+	Files   int      // files copied
+	Edited  []string // the files changed on the way: "path: what changed"
+	Missing []string // files in no source folder
+}
+
 // CopyFiles copies the files the pages use from the source folders (the export first, then any extra folders) into
 // the site folder, following stylesheets to the fonts and images they use, Elementor's runtime to the widget scripts
-// it loads by name, and Elementor's frontend to the libraries it loads itself. It returns the files found in no
-// source folder.
-func CopyFiles(sources []string, site string, refs []string) (copied int, missing []string, err error) {
+// it loads by name, and Elementor's frontend to the libraries it loads itself. On the way, stylesheets get the site's
+// own addresses (fixCSS) and a few scripts their fileEdits.
+func CopyFiles(sources []string, site string, refs []string) (Copied, error) {
+	var res Copied
 	todo := append([]string(nil), refs...)
 	done := map[string]bool{}
 	miss := map[string]bool{}
@@ -158,44 +191,54 @@ func CopyFiles(sources []string, site string, refs []string) (copied int, missin
 				break
 			}
 		}
+		to := filepath.Join(site, filepath.FromSlash(p))
 		if from == "" {
 			// Our own files (/assets/…) are in the site folder already.
-			if st, e := os.Stat(filepath.Join(site, filepath.FromSlash(p))); e == nil && st.Mode().IsRegular() {
+			if st, e := os.Stat(to); e == nil && st.Mode().IsRegular() {
 				continue
 			}
 			miss[p] = true
 			continue
 		}
-		if err := copyFile(from, filepath.Join(site, filepath.FromSlash(p))); err != nil {
-			return copied, nil, err
+		res.Files++
+		if !usesOthers(p) && fileEdits[p] == nil {
+			if err := copyFile(from, to); err != nil {
+				return res, err
+			}
+			continue
 		}
-		copied++
-		switch {
-		case strings.HasSuffix(p, ".css"):
-			b, err := os.ReadFile(from)
-			if err != nil {
-				return copied, nil, err
-			}
-			todo = append(todo, cssRefs(b, p)...)
-		case strings.HasPrefix(p, elementorJS) && strings.HasSuffix(p, "webpack.runtime.min.js"):
-			b, err := os.ReadFile(from)
-			if err != nil {
-				return copied, nil, err
-			}
-			for _, m := range elementorChunk.FindAllSubmatch(b, -1) {
-				todo = append(todo, elementorJS+string(m[1]))
-			}
-		case strings.HasPrefix(p, elementorJS) && strings.HasSuffix(p, ".js"):
-			b, err := os.ReadFile(from)
-			if err != nil {
-				return copied, nil, err
-			}
-			for _, m := range elementorLib.FindAllSubmatch(b, -1) {
-				todo = append(todo, elementorAssets+string(m[1])+".min."+string(m[2]))
+		b, err := os.ReadFile(from)
+		if err != nil {
+			return res, err
+		}
+		var why []string
+		if strings.HasSuffix(p, ".css") {
+			var n int
+			if b, n = fixCSS(b); n > 0 {
+				why = append(why, fmt.Sprintf("%d address(es) to other sites changed to the site's own", n))
 			}
 		}
+		b, edited, err := editFile(p, b)
+		if err != nil {
+			return res, err
+		}
+		if why = append(why, edited...); len(why) > 0 {
+			res.Edited = append(res.Edited, p+": "+strings.Join(why, "; "))
+		}
+		if err := writeFile(to, b); err != nil {
+			return res, err
+		}
+		todo = append(todo, Uses(p, b)...)
 	}
-	return copied, sorted(miss), nil
+	res.Missing = sorted(miss)
+	return res, nil
+}
+
+func writeFile(to string, b []byte) error {
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(to, b, 0o644)
 }
 
 func copyFile(from, to string) error {

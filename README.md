@@ -28,10 +28,11 @@ two together isn't set up for Linux yet.
 |---|---|
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages use, at their old addresses (`/wp-content/…`) |
 | `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data) |
-| `site/assets/` | Our own CSS and JavaScript |
+| `site/assets/` | Our own CSS and JavaScript, and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
 | `site/errors/` | Pages nginx shows itself (the CMS isn't answering) |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
 | `cmd/cleanup/` | The clean-up script that makes `site/` from the WordPress export |
+| `cmd/selfhost/` | Saves the copies in `site/assets/vendor/` |
 | `internal/cleanup/` | Its rules |
 | `internal/htmlscan/` | A small HTML scanner, so the script changes only what a rule touches |
 | `internal/sitecheck/` | Tests on `site/` itself |
@@ -60,8 +61,9 @@ clean-up script doesn't write this part: edit it by hand.
 The pages come from the static export of the old WordPress site. The script cuts each page's own header and footer
 out and puts the include lines in, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
 without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
-old addresses go straight to where they redirect), writes phone and WhatsApp links one way, and copies the files the
-pages use.
+old addresses go straight to where they redirect), writes phone and WhatsApp links one way, points the fonts, styles and image the pages took from other sites at the
+site's own copies, and copies the files the pages use. On the way, copied stylesheets get the site's own addresses in
+place of the live site's or another site's, and one theme script loses a call to a library no page loads (AOS).
 
 It also fixes what search engines and share previews read wrong, and leaves the titles, descriptions and text as
 they are:
@@ -84,6 +86,28 @@ fix by hand.
 Until the content freeze, change pages by adding a rule to `internal/cleanup`, not by editing `site/` by hand, so
 the script can run again on a fresh export. After launch the files are edited directly.
 
+## Files from other sites
+The pages used to load their fonts from Google Fonts and Bunny Fonts, animate.css from cdnjs, and one icon from
+Flaticon. The site now has its own copies under `site/assets/vendor/`, and the clean-up points the pages, and the
+theme stylesheet that imported a font, at them, so a visit asks no other site for them. The list is `SelfHosted` in
+`internal/cleanup/selfhost.go`; to refresh the copies, or after changing the list:
+
+```
+go run ./cmd/selfhost
+```
+
+It saves each font stylesheet as the service sends it to a current browser (WOFF2 files, split by alphabet so a
+browser fetches only what a page's text needs), with the font files' addresses changed to the copies.
+
+| Copy | From | Licence |
+|---|---|---|
+| `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins and Roboto | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
+| `animate.css/4.1.1/` | cdnjs | MIT (Animate.css) |
+| `flaticon/1384060.png`, the YouTube logo on the home page | Flaticon | Flaticon's licence: free use asks for a credit to the icon's author, unless the account is Premium |
+
+Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
+button (each in a frame), and reviewers' photos in the reviews widget.
+
 ## Checks
 ```
 go test ./...                # the clean-up rules and site/
@@ -91,7 +115,10 @@ go test -tags=nginx ./...    # the same, and nginx/site.conf in Docker (needs Do
 ```
 
 The first checks the rules, and checks `site/`: every page has its include lines, nothing still calls WordPress,
-every form posts to the CMS, and every file a page names is there. It also checks each page's search tags: one H1,
+every form posts to the CMS, every file a page names is there, and so is every file those files ask for (a
+stylesheet's fonts and images, the scripts Elementor loads by name). Every file in `site/` is used that way, so
+nothing is kept that no page needs, and pages and stylesheets load nothing from other sites apart from the frames
+and photos above. It also checks each page's search tags: one H1,
 `lang="en-GB"`, the share tags, and structured data that parses, has no business or website node of its own (only
 the part has them), points only to nodes on the page or in the part, uses live addresses and en-GB, and has no
 ratings, products or WordPress author pages.
