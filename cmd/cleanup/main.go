@@ -1,10 +1,10 @@
 // Command cleanup turns the WordPress export into the website: each page with include lines in place of its own
 // header and footer, the shared parts themselves, and the files the pages use.
 //
-//	go run ./cmd/cleanup -from ../quickwasters-static -pages /,/house-clearance/,/contact-us/
+//	go run ./cmd/cleanup -from EXPORT -saved SAVED_PAGES -extra EXTRA_FILES -report out/cleanup-report.md
 //
 // Until the content freeze, every change to the pages is a rule in internal/cleanup, so this can run again on a
-// fresh export. It writes pages, parts and files, and never deletes anything in the site folder.
+// fresh export. It writes pages, the header and footer, and files, and never deletes anything in the site folder.
 package main
 
 import (
@@ -22,13 +22,14 @@ import (
 
 func main() {
 	from := flag.String("from", "../quickwasters-static", "the WordPress export")
+	saved := flag.String("saved", "", "the folder of pages saved from the live site (name.html), for the pages the export lacks")
 	extra := flag.String("extra", "", "more folders to take files from when the export lacks them, separated by commas")
 	to := flag.String("to", "site", "the website folder to write into")
 	only := flag.String("pages", "", "pages to write, separated by commas: home,house-clearance,contact-us (default: every page)")
 	reportFile := flag.String("report", "", "also write the report to this file")
 	flag.StringVar(&copiesDir, "copies", "", "write each page's own copy of the header and footer here, to compare them")
 	flag.Parse()
-	if err := run(*from, *extra, *to, *only, *reportFile); err != nil {
+	if err := run(*from, *saved, *extra, *to, *only, *reportFile); err != nil {
 		fmt.Fprintln(os.Stderr, "cleanup:", err)
 		os.Exit(1)
 	}
@@ -36,10 +37,17 @@ func main() {
 
 var copiesDir string
 
-func run(from, extra, to, only, reportFile string) error {
+func run(from, saved, extra, to, only, reportFile string) error {
 	pages, err := cleanup.ExportPages(from)
 	if err != nil {
 		return fmt.Errorf("reading %s: %w", from, err)
+	}
+	if saved != "" {
+		more, err := cleanup.SavedPages(saved)
+		if err != nil {
+			return fmt.Errorf("reading the saved pages: %w", err)
+		}
+		pages = append(pages, more...)
 	}
 	if only != "" {
 		pages, err = pick(pages, strings.Split(only, ","))
@@ -51,11 +59,14 @@ func run(from, extra, to, only, reportFile string) error {
 	var rep strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&rep, format, args...) }
 	w("# Clean-up report\n\nExport: `%s` · pages: %d\n\n", filepath.ToSlash(from), len(pages))
+	if saved == "" {
+		w("No `-saved` folder: the %d live pages the export lacks aren't written.\n\n", len(cleanup.NotExported))
+	}
 
 	log := cleanup.NewLog()
 	var results []*cleanup.Result
 	for _, p := range pages {
-		src, err := os.ReadFile(filepath.Join(from, filepath.FromSlash(p.File)))
+		src, err := os.ReadFile(p.Src)
 		if err != nil {
 			return err
 		}
@@ -116,12 +127,19 @@ func run(from, extra, to, only, reportFile string) error {
 		w("- `%s` → `%s`\n", r.Page.Path, r.Page.File)
 	}
 
-	// The files they use.
+	// The files they use, and the files our own schema part names (the logo).
 	set := map[string]bool{}
 	for _, n := range names {
 		for _, ref := range cleanup.Refs(files[n]) {
 			set[ref] = true
 		}
+	}
+	schema, err := os.ReadFile(filepath.Join(to, "parts", "schema.html"))
+	if err != nil {
+		return fmt.Errorf("the pages include parts/schema.html: %w", err)
+	}
+	for _, ref := range cleanup.Refs(schema) {
+		set[ref] = true
 	}
 	refs := make([]string, 0, len(set))
 	for r := range set {

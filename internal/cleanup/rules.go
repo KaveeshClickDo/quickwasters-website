@@ -24,6 +24,9 @@ var dropScriptSrc = []string{
 	"google-analytics.com",        //
 	"connect.facebook.net",        //
 	"getclicky",                   //
+	// The privacy policy's tab and form-check scripts, named relative to the page: they answer 404 on the live site
+	// too (checked 2026-12-10), so its three sections already show one after another.
+	"asset/js/privacy-policy.js", "asset/form-validation/",
 }
 
 // Inline scripts that contain one of these are removed.
@@ -31,6 +34,13 @@ var dropInlineScript = []string{
 	"forminator",          // the form plugin's set-up, including its nonce call to admin-ajax.php
 	"wp-json/elementskit", // ElementsKit's WordPress API address
 	"Tawk_API", "fbq(", "gtag(", "clicky",
+	"_gaq", // the old Google Analytics tag, on the live pages
+}
+
+// Scripts loaded from a public CDN that the theme also has locally, byte for byte the same version: the local copy is
+// used, so no page loads a script from another site.
+var localCopy = map[string]string{
+	"https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js": "/wp-content/themes/clickdo-main-theme/js/jquery-3.3.1.min.js",
 }
 
 var dropLinkHref = []string{
@@ -47,7 +57,7 @@ var dropAlternateType = map[string]bool{
 var dropMetaName = map[string]bool{"ti-site-data": true, "generator": true}
 
 // Comments about tracking that was taken out of the export.
-var dropComment = []string{"Tawk.to", "Facebook Pixel", "google analytics", "Google tag (gtag.js)"}
+var dropComment = []string{"Tawk.to", "Facebook Pixel", "google analytics", "Google tag (gtag.js)", "MonsterInsights", "No tracking code set"}
 
 // removeWordPress removes what only works with WordPress or what tracks visitors before consent.
 func removeWordPress(src []byte, log *Log) []byte {
@@ -108,6 +118,13 @@ func removeWordPress(src []byte, log *Log) []byte {
 				switch {
 				case hasSrc && containsAny(s, dropScriptSrc):
 					drop(i, end, "removed: plugin or tracking script")
+				case hasSrc && localCopy[s] != "":
+					for _, a := range t.Attrs {
+						if a.Name == "src" {
+							edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: localCopy[s]})
+							log.Add("scripts: CDN copy swapped for the theme's own copy", 1)
+						}
+					}
 				case !hasSrc && companionOf(id, droppedIDs):
 					drop(i, end, "removed: settings of a removed script")
 				case !hasSrc && typ != "application/ld+json" && containsAny(body, dropInlineScript):
@@ -132,6 +149,12 @@ func removeWordPress(src []byte, log *Log) []byte {
 			case "img":
 				if s, _ := t.Attr("src"); strings.Contains(s, "facebook.com/tr") {
 					drop(i, i, "removed: Facebook pixel image")
+				}
+			case "noscript":
+				// The live pages wrap the Facebook pixel image in a noscript of its own.
+				if bytes.Contains(src[t.Start:toks[end].End], []byte("facebook.com/tr")) {
+					drop(i, end, "removed: Facebook pixel image")
+					i = end
 				}
 			case "a":
 				if h, _ := t.Attr("href"); h == "/imunify-bot-check" {
@@ -168,6 +191,10 @@ func describeScript(id, body string) string {
 // Forminator forms by their WordPress id, and the CMS address each one now posts to.
 var formNames = map[string]string{"189": "quote", "270": "contact"}
 
+// The theme's own forms by their id, and the CMS address each one now posts to. The privacy policy's data request
+// form posted to WordPress's /index.php.
+var themeForms = map[string]string{"mail_form": "data-request"}
+
 // Hidden fields that only WordPress used.
 var dropHidden = map[string]bool{
 	"forminator_nonce": true, "_wp_http_referer": true, "form_id": true, "page_id": true, "form_type": true,
@@ -187,6 +214,15 @@ func forms(src []byte, log *Log, kind string) []byte {
 			continue
 		}
 		id, _ := t.Attr("id")
+		if name, ok := themeForms[id]; ok {
+			for _, a := range t.Attrs {
+				if a.Name == "action" && a.ValStart >= 0 {
+					edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: "/api/forms/" + name})
+					log.Add("forms: theme form now posts to the CMS", 1)
+				}
+			}
+			continue
+		}
 		fid, ok := strings.CutPrefix(id, "forminator-module-")
 		if !ok {
 			continue
@@ -422,6 +458,46 @@ func menuMarkers(src []byte, log *Log) []byte {
 				}
 				edits = append(edits, htmlscan.Edit{Start: start, End: a.End})
 				log.Add("menu: current-page mark removed", 1)
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// quoteButtons points the header's "Get Free Quote" buttons at the quote page's form, as on the live site
+// ("quote-price.php?#jump-here"). The export had dropped the "#jump-here", so the buttons opened the top of the page.
+func quoteButtons(src []byte, log *Log) []byte {
+	var edits []htmlscan.Edit
+	for _, t := range htmlscan.Scan(src) {
+		if t.Kind != htmlscan.StartTag || t.Name != "a" || !t.HasClass("get-free-quaote") {
+			continue
+		}
+		for _, a := range t.Attrs {
+			if a.Name == "href" && a.Value == "/quote-price/" {
+				edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: "/quote-price/#jump-here"})
+				log.Add("header: quote buttons open the quote form", 1)
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// pageForms sends the forms that open a page of the site with GET. The old theme's postcode boxes post to the quote
+// page, which WordPress answered with a redirect to it; nginx serves pages as files and answers a POST with 405.
+func pageForms(src []byte, log *Log) []byte {
+	var edits []htmlscan.Edit
+	for _, t := range htmlscan.Scan(src) {
+		if t.Kind != htmlscan.StartTag || t.Name != "form" {
+			continue
+		}
+		action, _ := t.Attr("action")
+		if !strings.HasPrefix(action, "/") || strings.HasPrefix(action, "//") || strings.HasPrefix(action, "/api/") {
+			continue
+		}
+		for _, a := range t.Attrs {
+			if a.Name == "method" && a.ValStart >= 0 && strings.EqualFold(a.Value, "post") {
+				edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: "get"})
+				log.Add("forms: form that opens a page sent with GET (a page can't take a POST)", 1)
 			}
 		}
 	}

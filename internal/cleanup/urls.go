@@ -26,6 +26,9 @@ var (
 	nonceValue = regexp.MustCompile(`("[^"]*nonce[^"]*"\s*:\s*)"[^"]*"`)
 	nonceList  = regexp.MustCompile(`("nonces"\s*:\s*)\{[^{}]*\}`)
 	cssURL     = regexp.MustCompile(`url\(\s*(['"]?)([^'")]+)(['"]?)\s*\)`)
+	// Essential Addons writes the page's own address into its script settings: the export made it a relative file
+	// name ("../house-clearance/index.html"), the live pages have the full address. Both become the page's path.
+	permalink = regexp.MustCompile(`("page_permalink"\s*:\s*")[^"]*(")`)
 )
 
 // rewriteURLs makes the page's own addresses root-relative ("/wp-content/…", "/house-clearance/"), so they work at
@@ -93,6 +96,11 @@ func rewriteURLs(src []byte, base *url.URL, log *Log) []byte {
 				if w != v {
 					log.Add("removed: WordPress security token in script settings", 1)
 				}
+				own := `${1}` + pageAddress(base.EscapedPath()) + `${2}`
+				if x := permalink.ReplaceAllString(w, own); x != w {
+					w = x
+					log.Add("addresses: page's own address in script settings made root-relative", 1)
+				}
 				v = liveFile.ReplaceAllString(w, "$1")
 			}
 			if v != text {
@@ -111,6 +119,11 @@ func localURL(base *url.URL, raw string) (string, bool) {
 		s = "https://" + rest
 	}
 	lower := strings.ToLower(s)
+	if strings.HasPrefix(lower, "www.quickwasters.co.uk") || strings.HasPrefix(lower, "quickwasters.co.uk") {
+		// The site's name with no https:// (the privacy policy links it so): a relative link to a page that
+		// doesn't exist, "/privacy-policy/www.quickwasters.co.uk".
+		s, lower = "https://"+s, "https://"+lower
+	}
 	if s == "" || strings.HasPrefix(s, "#") {
 		return raw, false
 	}
@@ -142,22 +155,41 @@ func localURL(base *url.URL, raw string) (string, bool) {
 	if p == "" {
 		p = "/"
 	}
+	if rest == "?" || strings.HasPrefix(rest, "?#") {
+		rest = rest[1:] // "quote-price.php?#jump-here": an empty query
+	}
 	out := pageAddress(p) + rest
 	return out, out != raw
 }
 
+// Old addresses that redirect: links to them go straight to where they lead.
+var movedPages = map[string]string{
+	"/same-day-rubbish-removal/":    "/", // the menu's "Home"
+	"/commercial-waste-clearance/":  "/commercial-waste-collection/",
+	"/office-waste-clearance/":      "/office-clearance/",
+	"/home/":                        "/",
+	"/quote-price.html":             "/quote-price/",
+	"/quote-price.php":              "/quote-price/",
+	"/same-day-rubbish-removal.php": "/",
+}
+
 // pageAddress turns the export's file names into the site's addresses: "/house-clearance/index.html" becomes
-// "/house-clearance/", and the quote page's old names become "/quote-price/".
+// "/house-clearance/", and old addresses become the ones they redirect to.
 func pageAddress(p string) string {
 	switch {
-	case p == "/quote-price.html" || p == "/quote-price.php":
-		return "/quote-price/"
 	case strings.HasSuffix(p, "/Licensed_Waste_Disposal_Company.php"):
-		// The footer's licence link is relative, so each page pointed somewhere else; all of them 404 on the live
-		// site (checked 2026-12-09). One address for every page until R2 settles where it should go.
-		return "/Licensed_Waste_Disposal_Company.php"
+		// The footer's licence link is relative, so each page pointed somewhere else, and all of them answer 404 on
+		// the live site (checked 2026-12-09). The page it named is from the site before WordPress; its address
+		// redirects to the home page, so the link goes there until there's a page about the licence.
+		return "/"
+	case strings.HasSuffix(p, "/view-clients.php"):
+		// Relative too, on four area pages ("view all clients page"): the clients page is /view-clients/.
+		return "/view-clients/"
 	case strings.HasSuffix(p, "/index.html"):
-		return strings.TrimSuffix(p, "index.html")
+		p = strings.TrimSuffix(p, "index.html")
+	}
+	if to, ok := movedPages[p]; ok {
+		return to
 	}
 	return p
 }

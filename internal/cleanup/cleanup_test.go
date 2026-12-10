@@ -97,6 +97,20 @@ func TestFormPostsToCMS(t *testing.T) {
 	}
 }
 
+func TestPageFormsUseGET(t *testing.T) {
+	log := NewLog()
+	src := `<form id="a" action="/quote-price/#jump-here" method="POST"><form id="b" action="/api/forms/quote" method="post">` +
+		`<form id="c" action="/quote-price/"><form id="d" action="https://example.com/" method="post">`
+	want := `<form id="a" action="/quote-price/#jump-here" method="get"><form id="b" action="/api/forms/quote" method="post">` +
+		`<form id="c" action="/quote-price/"><form id="d" action="https://example.com/" method="post">`
+	if got := string(pageForms([]byte(src), log)); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	if n := log.Counts["forms: form that opens a page sent with GET (a page can't take a POST)"]; n != 1 {
+		t.Errorf("logged %d, want 1", n)
+	}
+}
+
 func TestAddresses(t *testing.T) {
 	r := clean(t)
 	page := string(r.HTML)
@@ -112,8 +126,8 @@ func TestAddresses(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if f := string(r.Footer); !strings.Contains(f, `href="/Licensed_Waste_Disposal_Company.php"`) {
-		t.Errorf("licence link should be one address for every page:\n%s", f)
+	if f := string(r.Footer); !strings.Contains(f, `<a href="/">Licensed</a>`) {
+		t.Errorf("the licence link should go where its old address redirects, the home page:\n%s", f)
 	}
 }
 
@@ -160,7 +174,13 @@ func TestLocalURL(t *testing.T) {
 		"#":                               "#",
 		"../wp-content/uploads/a%20b.png": "/wp-content/uploads/a%20b.png",
 		"//fonts.googleapis.com/css?x=1":  "//fonts.googleapis.com/css?x=1",
-		"/commercial-cleaning/Licensed_Waste_Disposal_Company.php": "/Licensed_Waste_Disposal_Company.php",
+		"/commercial-cleaning/Licensed_Waste_Disposal_Company.php":  "/",
+		"../same-day-rubbish-removal/index.html":                    "/",
+		"../office-waste-clearance/index.html":                      "/office-clearance/",
+		"view-clients.php":                                          "/view-clients/",
+		"www.quickwasters.co.uk":                                    "/",
+		"https://www.quickwasters.co.uk/quote-price.php?":           "/quote-price/",
+		"https://www.quickwasters.co.uk/quote-price.php?#jump-here": "/quote-price/#jump-here",
 	}
 	for in, want := range cases {
 		if got, _ := localURL(base, in); got != want {

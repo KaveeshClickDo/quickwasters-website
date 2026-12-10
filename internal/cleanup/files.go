@@ -218,7 +218,7 @@ var Excluded = map[string]string{
 func ExportPages(from string) ([]Page, error) {
 	var pages []Page
 	if _, err := os.Stat(filepath.Join(from, "index.html")); err == nil {
-		pages = append(pages, Page{Path: "/", File: "index.html"})
+		pages = append(pages, Page{Path: "/", File: "index.html", Src: filepath.Join(from, "index.html")})
 	}
 	entries, err := os.ReadDir(from)
 	if err != nil {
@@ -235,10 +235,31 @@ func ExportPages(from string) ([]Page, error) {
 		if _, skip := Excluded[f]; skip {
 			continue
 		}
-		pages = append(pages, Page{Path: "/" + e.Name() + "/", File: f})
+		pages = append(pages, Page{Path: "/" + e.Name() + "/", File: f, Src: filepath.Join(from, filepath.FromSlash(f))})
 	}
 	if len(pages) == 0 {
 		return nil, ErrNoPages
+	}
+	return pages, nil
+}
+
+// NotExported lists the live pages the export lacks: no exported page linked to them, and the export followed
+// links. Their copies were saved from the live site the day the export was made, as <name>.html.
+var NotExported = []string{
+	"camden", "chelsea", "fulham", "hammersmith", "hackney", "ealing", "kilburn", "harrow",
+	"car-battery-disposal", "clients-reviews", "view-clients", "privacy-policy",
+}
+
+// SavedPages lists the pages in NotExported, read from the folder of saved live pages. Saved pages are the live HTML
+// as WordPress sent it: absolute addresses and tracking scripts still in, which the same rules clean.
+func SavedPages(dir string) ([]Page, error) {
+	var pages []Page
+	for _, name := range NotExported {
+		src := filepath.Join(dir, name+".html")
+		if _, err := os.Stat(src); err != nil {
+			return nil, err
+		}
+		pages = append(pages, Page{Path: "/" + name + "/", File: name + "/index.html", Src: src})
 	}
 	return pages, nil
 }
