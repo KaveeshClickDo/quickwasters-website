@@ -88,6 +88,5 @@ window.onclick = function(event) {
 			] 
 		});
 		
-		AOS.init();
     
     })(jQuery);

@@ -153,14 +153,21 @@ func run(from, saved, extra, to, only, reportFile string) error {
 			sources = append(sources, e)
 		}
 	}
-	copied, missing, err := cleanup.CopyFiles(sources, to, refs)
+	c, err := cleanup.CopyFiles(sources, to, refs)
 	if err != nil {
 		return err
 	}
-	w("\n## Files\n%d files the pages use were copied (stylesheets followed to their fonts and images).\n", copied)
-	if len(missing) > 0 {
-		w("\n**In no source folder (%d):** they 404 until they're found.\n", len(missing))
-		for _, m := range missing {
+	w("\n## Files\n%d files the pages use were copied (stylesheets followed to their fonts and images).\n", c.Files)
+	if len(c.Edited) > 0 {
+		w("\n**Changed on the way (%d):**\n", len(c.Edited))
+		for _, e := range c.Edited {
+			p, why, _ := strings.Cut(e, ": ")
+			w("- `%s`: %s\n", p, why)
+		}
+	}
+	if len(c.Missing) > 0 {
+		w("\n**In no source folder (%d):** they 404 until they're found.\n", len(c.Missing))
+		for _, m := range c.Missing {
 			w("- `%s`\n", m)
 		}
 	}

@@ -26,9 +26,10 @@ var Checks = []Check{
 	{"reCAPTCHA", regexp.MustCompile(`recaptcha|data-sitekey`), ""},
 	{"cookie plugin", regexp.MustCompile(`cookie-law-info|cliSettingsPopup|Cli_Data`), ""},
 	{"tracking (Facebook, Google tag, Clicky)", regexp.MustCompile(`facebook\.com/tr|fbq\(|googletagmanager\.com|google-analytics\.com|gtag\(|getclicky`), ""},
-	{"Google Fonts", regexp.MustCompile(`fonts\.googleapis\.com|fonts\.gstatic\.com`), "self-hosted fonts"},
-	{"other font service (fonts.bunny.net)", regexp.MustCompile(`fonts\.bunny\.net`), "self-hosted fonts"},
-	{"files from public CDNs", regexp.MustCompile(`cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|ajax\.googleapis\.com`), "self-hosted copies"},
+	// The fonts and files the pages took from these are the site's own copies now (SelfHosted).
+	{"Google Fonts", regexp.MustCompile(`fonts\.googleapis\.com|fonts\.gstatic\.com`), ""},
+	{"other font service (fonts.bunny.net)", regexp.MustCompile(`fonts\.bunny\.net`), ""},
+	{"files from public CDNs", regexp.MustCompile(`cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|ajax\.googleapis\.com`), ""},
 }
 
 var liveHost = regexp.MustCompile(`(?i)quickwasters\.co\.uk`)
