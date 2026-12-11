@@ -2,7 +2,8 @@
 
 The public website of Quick Wasters (quickwasters.co.uk): plain HTML pages served by nginx, with one shared header
 and footer. Forms, the blog, redirects, `sitemap.xml`, `robots.txt` and `llms.txt` come from the CMS
-(`quickwasters-cms`), which nginx sits in front of.
+(`quickwasters-cms`), which nginx sits in front of. The images in the blog posts moved from WordPress keep their old
+addresses and are served from `site/` with the pages' own files.
 
 ## Run it
 Needs Docker.
@@ -26,14 +27,14 @@ two together isn't set up for Linux yet.
 ## Folders
 | Folder | What it is |
 |---|---|
-| `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages use, at their old addresses (`/wp-content/…`) |
+| `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages and blog posts use, at their old addresses (`/wp-content/…`) |
 | `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data) |
 | `site/assets/` | Our own CSS and JavaScript, and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
 | `site/errors/` | Pages nginx shows itself (the CMS isn't answering) |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
 | `cmd/cleanup/` | The clean-up script that makes `site/` from the WordPress export |
 | `cmd/selfhost/` | Saves the copies in `site/assets/vendor/` |
-| `internal/cleanup/` | Its rules |
+| `internal/cleanup/` | Its rules, and `blog-files.txt`, the files the blog posts use |
 | `internal/htmlscan/` | A small HTML scanner, so the script changes only what a rule touches |
 | `internal/sitecheck/` | Tests on `site/` itself |
 | `internal/nginxtest/` | Tests on `nginx/site.conf`: nginx in Docker, in front of a stand-in for the CMS |
@@ -62,8 +63,9 @@ The pages come from the static export of the old WordPress site. The script cuts
 out and puts the include lines in, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
 without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
 old addresses go straight to where they redirect), writes phone and WhatsApp links one way, points the fonts, styles and image the pages took from other sites at the
-site's own copies, and copies the files the pages use. On the way, copied stylesheets get the site's own addresses in
-place of the live site's or another site's, and one theme script loses a call to a library no page loads (AOS).
+site's own copies, and copies the files the pages and the blog posts use. On the way, copied stylesheets get the
+site's own addresses in place of the live site's or another site's, and one theme script loses a call to a library
+no page loads (AOS).
 
 It also fixes what search engines and share previews read wrong, and leaves the titles, descriptions and text as
 they are:
@@ -85,6 +87,12 @@ fix by hand.
 
 Until the content freeze, change pages by adding a rule to `internal/cleanup`, not by editing `site/` by hand, so
 the script can run again on a fresh export. After launch the files are edited directly.
+
+The blog posts were moved into the CMS, which draws them, but the images in their text, their covers and the files
+their text links to keep their old addresses (`/wp-content/uploads/…`). nginx serves them from `site/`, like the
+pages' own files. `internal/cleanup/blog-files.txt` lists them (made from the same export of the blog as the CMS
+import), and the script copies them from the source folders with the pages' files. Images added to posts in the
+CMS are stored by the CMS, not here.
 
 ## Files from other sites
 The pages used to load their fonts from Google Fonts and Bunny Fonts, animate.css from cdnjs, and one icon from
@@ -116,9 +124,9 @@ go test -tags=nginx ./...    # the same, and nginx/site.conf in Docker (needs Do
 
 The first checks the rules, and checks `site/`: every page has its include lines, nothing still calls WordPress,
 every form posts to the CMS, every file a page names is there, and so is every file those files ask for (a
-stylesheet's fonts and images, the scripts Elementor loads by name). Every file in `site/` is used that way, so
-nothing is kept that no page needs, and pages and stylesheets load nothing from other sites apart from the frames
-and photos above. It also checks each page's search tags: one H1,
+stylesheet's fonts and images, the scripts Elementor loads by name) and every file the blog posts use. Every file in
+`site/` is used that way, so nothing is kept that no page or post needs, and pages and stylesheets load nothing from
+other sites apart from the frames and photos above. It also checks each page's search tags: one H1,
 `lang="en-GB"`, the share tags, and structured data that parses, has no business or website node of its own (only
 the part has them), points only to nodes on the page or in the part, uses live addresses and en-GB, and has no
 ratings, products or WordPress author pages.

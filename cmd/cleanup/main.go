@@ -1,5 +1,5 @@
 // Command cleanup turns the WordPress export into the website: each page with include lines in place of its own
-// header and footer, the shared parts themselves, and the files the pages use.
+// header and footer, the shared parts themselves, and the files the pages and the blog posts use.
 //
 //	go run ./cmd/cleanup -from EXPORT -saved SAVED_PAGES -extra EXTRA_FILES -report out/cleanup-report.md
 //
@@ -127,9 +127,13 @@ func run(from, saved, extra, to, only, reportFile string) error {
 		w("- `%s` → `%s`\n", r.Page.Path, r.Page.File)
 	}
 
-	// The files they use, the files our own schema part names (the logo), and /favicon.ico, which browsers ask every
-	// site for when a page names no icon.
+	// The files they use, the files our own schema part names (the logo), the files the blog posts use (the CMS
+	// draws the posts, and nginx serves their files from here), and /favicon.ico, which browsers ask every site for
+	// when a page names no icon.
 	set := map[string]bool{"/favicon.ico": true}
+	for _, f := range cleanup.BlogFiles {
+		set[f] = true
+	}
 	for _, n := range names {
 		for _, ref := range cleanup.Refs(files[n]) {
 			set[ref] = true
@@ -157,7 +161,7 @@ func run(from, saved, extra, to, only, reportFile string) error {
 	if err != nil {
 		return err
 	}
-	w("\n## Files\n%d files the pages use were copied (stylesheets followed to their fonts and images).\n", c.Files)
+	w("\n## Files\n%d files the pages and the blog posts use were copied (stylesheets followed to their fonts and images; the blog's %d files are listed in `internal/cleanup/blog-files.txt`).\n", c.Files, len(cleanup.BlogFiles))
 	if len(c.Edited) > 0 {
 		w("\n**Changed on the way (%d):**\n", len(c.Edited))
 		for _, e := range c.Edited {
