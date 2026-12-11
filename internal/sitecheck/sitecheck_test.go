@@ -132,12 +132,52 @@ func TestEveryPageMayBeIndexed(t *testing.T) {
 	}
 }
 
-// The phone numbers are written one way in every page, part and error page, in the text ("020 3538 0765") and in the links
-// ("tel:+442035380765"), and no page has a number the site doesn't know.
+// The phone numbers are written one way in every page, part and error page and in llms.txt, in the text
+// ("020 3538 0765") and in the links ("tel:+442035380765"), and no page has a number the site doesn't know.
 func TestPhonesWrittenOneWay(t *testing.T) {
 	for name, b := range shown(t) {
 		if n := cleanup.PhonesLeft(b); n > 0 {
 			t.Errorf("%s: %d numbers or links written another way, or unknown", name, n)
+		}
+	}
+}
+
+// llms.txt names the site in its H1 and links the site's pages: each page of the pages' sitemap once, except the home
+// page and the privacy policy, and the blog, which the CMS serves. A page added to the site goes in it too.
+func TestLLMsTxt(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(site, "llms.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "# " + cleanup.Brand + "\n"; !strings.HasPrefix(string(b), want) {
+		t.Errorf("llms.txt should start with %q", want)
+	}
+	linked := map[string]bool{}
+	for _, m := range regexp.MustCompile(`\]\(([^)\s]+)\)`).FindAllStringSubmatch(string(b), -1) {
+		path, ok := strings.CutPrefix(m[1], sitemap.SiteURL)
+		if !ok || !strings.HasPrefix(path, "/") {
+			t.Errorf("a link that isn't to the site: %s", m[1])
+			continue
+		}
+		if linked[path] {
+			t.Errorf("%s is linked twice", path)
+		}
+		linked[path] = true
+	}
+	pages, err := sitemap.Pages(site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inSitemap := map[string]bool{"/blog/": true}
+	for _, p := range pages {
+		inSitemap[p.Path] = true
+		if !linked[p.Path] && p.Path != "/" && p.Path != "/privacy-policy/" {
+			t.Errorf("%s is in the sitemap but not in llms.txt", p.Path)
+		}
+	}
+	for path := range linked {
+		if !inSitemap[path] {
+			t.Errorf("llms.txt links %s, which isn't a page in the sitemap", path)
 		}
 	}
 }
@@ -155,8 +195,8 @@ func TestNoPrices(t *testing.T) {
 	}
 }
 
-// The brand is spelled "Quick Wasters" in every page, part and error page. Addresses, handles and the reviews widget, which shows
-// customers' own words, keep "Quickwasters".
+// The brand is spelled "Quick Wasters" in every page, part and error page and in llms.txt. Addresses, handles and
+// the reviews widget, which shows customers' own words, keep "Quickwasters".
 func TestBrandSpelledOneWay(t *testing.T) {
 	for name, b := range shown(t) {
 		if n := cleanup.OldBrand(b); n > 0 {
@@ -304,7 +344,8 @@ func pagesAndParts(t *testing.T) map[string][]byte {
 	return files
 }
 
-// shown returns every file people see: the pages, the parts and the error pages nginx sends itself.
+// shown returns the files that state the business's facts: the pages, the parts, the error pages nginx sends itself,
+// and llms.txt.
 func shown(t *testing.T) map[string][]byte {
 	t.Helper()
 	files := pagesAndParts(t)
@@ -319,6 +360,11 @@ func shown(t *testing.T) map[string][]byte {
 		}
 		files["errors/"+filepath.Base(p)] = b
 	}
+	b, err := os.ReadFile(filepath.Join(site, "llms.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files["llms.txt"] = b
 	return files
 }
 
@@ -394,8 +440,8 @@ var missingOnLive = map[string]string{
 
 // Every file a page or part names is in site/, and so is every file those files make a browser ask for (a
 // stylesheet's fonts and images, the scripts Elementor loads by name), and every file the blog posts use, which the
-// CMS draws. And every file in site/ is used that way, or is asked for by browsers (/favicon.ico) or nginx
-// (errors/), so nothing is kept that no page or post needs.
+// CMS draws. And every file in site/ is used that way, or is asked for by browsers (/favicon.ico), search engines
+// (the sitemaps), AI tools (/llms.txt) or nginx (errors/), so nothing is kept that no page or post needs.
 func TestFilesAreThereAndUsed(t *testing.T) {
 	type named struct{ path, by string }
 	var todo []named
@@ -408,7 +454,8 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 		todo = append(todo, named{f, "the blog posts (internal/cleanup/blog-files.txt)"})
 	}
 	todo = append(todo, named{"/favicon.ico", "browsers"},
-		named{"/sitemap.xml", "search engines"}, named{"/sitemap-pages.xml", "/sitemap.xml"})
+		named{"/sitemap.xml", "search engines"}, named{"/sitemap-pages.xml", "/sitemap.xml"},
+		named{"/llms.txt", "AI tools"})
 	used := map[string]bool{}
 	missing := map[string][]string{}
 	for len(todo) > 0 {
