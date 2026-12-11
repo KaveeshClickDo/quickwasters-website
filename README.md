@@ -19,6 +19,12 @@ and every address it has no file for, to the CMS on port 8090. Start the CMS in 
 `go run ./tools/dev` (its README has the details); then the sample blog is at http://localhost:8080/blog/ with the
 shared header and footer. Without the CMS, those addresses show a "back in a moment" page (503).
 
+nginx answers some of WordPress's old addresses itself (`nginx/site.conf`):
+- `/wp-admin/`, `/wp-login.php`, `/xmlrpc.php` and `/wp-json/`, which bots try all day, are a 404, and so is
+  any file under `/wp-content/` or `/wp-includes/` that the site doesn't have. None of these reach the CMS.
+- The home page's address with a WordPress ID (`/?p=12`, `/?page_id=7`, `/?cat=3`, `/?attachment_id=5`) goes
+  to the CMS, which sends it on to the item. Any other query, such as a search, gets the home page.
+
 The server runs the same `nginx/site.conf`, with the CMS at 127.0.0.1:8090. Here nginx runs in Docker and reaches the
 CMS through `host.docker.internal` (`nginx/cms-upstream.dev.conf`), which Docker Desktop passes to the CMS on this PC
 (tested on Windows). On Linux, Docker reaches the PC at another address, where the CMS doesn't listen, so running the
@@ -148,6 +154,8 @@ With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the ngi
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
 - that the pages and the CMS's pages get the shared parts;
 - that redirects and the CMS's own answers pass through as they are;
+- WordPress's old addresses: the ones by ID reach the CMS, and the sign-in addresses and missing files in its
+  folders are 404s from nginx;
 - what the CMS is sent: the address, Host with its port, the visitor's address, and no compression;
 - the size limits for forms and pages;
 - the "back in a moment" page when the CMS doesn't answer.

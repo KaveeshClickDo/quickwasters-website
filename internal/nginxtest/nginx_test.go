@@ -69,10 +69,53 @@ func TestSiteConf(t *testing.T) {
 	})
 
 	t.Run("a missing file goes to the CMS", func(t *testing.T) {
-		// The CMS can then redirect an old image address, or answer 404.
-		r := s.get(t, "/wp-content/uploads/2019/05/gone.jpg", nil)
-		if r.status != http.StatusNotFound || !fromCMS(r) {
-			t.Errorf("= %d (from the CMS: %v), want the CMS's 404", r.status, fromCMS(r))
+		// The CMS can then redirect an old address (/sitemap_index.xml), or answer 404.
+		for _, path := range []string{"/sitemap_index.xml", "/images/gone.png"} {
+			if r := s.get(t, path, nil); r.status != http.StatusNotFound || !fromCMS(r) {
+				t.Errorf("%s = %d (from the CMS: %v), want the CMS's 404", path, r.status, fromCMS(r))
+			}
+		}
+	})
+
+	t.Run("WordPress's folders hold only the site's files", func(t *testing.T) {
+		for path, want := range map[string]int{
+			"/wp-content/uploads/2014/03/Waste-Removal-Watford-300x227.jpg": http.StatusOK,
+			"/wp-includes/css/dashicons.min.css":                            http.StatusOK,
+			"/wp-content/uploads/2019/05/gone.jpg":                          http.StatusNotFound,
+			"/wp-content/plugins/revslider/readme.txt":                      http.StatusNotFound,
+			"/wp-content/debug.log":                                         http.StatusNotFound,
+			"/wp-includes/wlwmanifest.xml":                                  http.StatusNotFound,
+		} {
+			if r := s.get(t, path, nil); r.status != want || fromCMS(r) {
+				t.Errorf("%s = %d (from the CMS: %v), want %d from nginx", path, r.status, fromCMS(r), want)
+			}
+		}
+	})
+
+	t.Run("WordPress's sign-in and programming addresses are 404s", func(t *testing.T) {
+		for _, path := range []string{"/wp-admin", "/wp-admin/", "/wp-admin/admin-ajax.php", "/wp-admin/css/x.css",
+			"/wp-login.php", "/wp-login.php?action=register", "/xmlrpc.php", "/wp-json", "/wp-json/wp/v2/users"} {
+			if r := s.get(t, path, nil); r.status != http.StatusNotFound || fromCMS(r) {
+				t.Errorf("%s = %d (from the CMS: %v), want 404 from nginx", path, r.status, fromCMS(r))
+			}
+		}
+	})
+
+	t.Run("addresses by WordPress ID go to the CMS", func(t *testing.T) {
+		for _, path := range []string{"/?p=12", "/?page_id=7", "/?cat=3", "/?attachment_id=5", "/?utm_source=x&p=12"} {
+			r := s.get(t, path, nil)
+			if r.status != http.StatusOK || !fromCMS(r) || r.body != "uri="+path {
+				t.Errorf("%s = %d (from the CMS: %v) %q, want the CMS sent the address as it is", path, r.status, fromCMS(r), r.body)
+			}
+		}
+		// Any other query gets the home page: a search, tracking, an empty ID.
+		for _, path := range []string{"/?s=sofa", "/?utm_source=newsletter", "/?p="} {
+			r := s.get(t, path, nil)
+			if r.status != http.StatusOK || fromCMS(r) {
+				t.Errorf("%s = %d (from the CMS: %v), want the home page", path, r.status, fromCMS(r))
+				continue
+			}
+			whole(t, path, r)
 		}
 	})
 
@@ -96,6 +139,8 @@ func TestSiteConf(t *testing.T) {
 			"/parts/schema.html":         http.StatusNotFound,
 			"/errors/unavailable.html":   http.StatusNotFound,
 			"/.git/config":               http.StatusForbidden,
+			"/.env":                      http.StatusForbidden,
+			"/.svn/x.js":                 http.StatusForbidden, // before the rule for files
 			"/wp-content/themes/.htpass": http.StatusForbidden,
 		} {
 			if r := s.get(t, path, nil); r.status != want {
