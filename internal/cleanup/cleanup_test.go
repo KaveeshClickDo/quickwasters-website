@@ -134,7 +134,7 @@ func TestAddresses(t *testing.T) {
 func TestPhones(t *testing.T) {
 	r := clean(t)
 	page, header := string(r.HTML), string(r.Header)
-	if !strings.Contains(header, `<a href="tel:+442035380765">0203 538 0765</a>`) {
+	if !strings.Contains(header, `<a href="tel:+442035380765">020 3538 0765</a>`) {
 		t.Errorf("phone link or text not written one way:\n%s", header)
 	}
 	if !strings.Contains(page, `href="https://wa.me/447554002511"`) || !strings.Contains(page, `href="tel:+448005677755"`) {
@@ -147,6 +147,32 @@ func TestPhones(t *testing.T) {
 	}
 	if whatsappDigits("https://wa.me/+440755%20400%202511") != "447554002511" {
 		t.Error("a WhatsApp link with +44 0… should be read as +44 7…")
+	}
+}
+
+func TestSpellNumbers(t *testing.T) {
+	for in, want := range map[string]string{
+		"Call 0203 538 0765 today":     "Call 020 3538 0765 today",
+		"0203 5380765":                 "020 3538 0765",
+		"Call 02035380765.":            "Call 020 3538 0765.",
+		"+44 (0)20 3538 0765":          "020 3538 0765",
+		"020&nbsp;3538&nbsp;0765":      "020 3538 0765",
+		"+44 7554 002511":              "07554 002511",
+		"0755 400 2511":                "07554 002511",
+		"0800 567 7755 or 08005677755": "0800 567 7755 or 0800 567 7755",
+		"020 3538 0765":                "020 3538 0765",
+		"1020 3538 07651":              "1020 3538 07651", // part of another number
+		"Open 24/7 from £60":           "Open 24/7 from £60",
+	} {
+		if got, _ := spellNumbers(in); got != want {
+			t.Errorf("spellNumbers(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if PhonesLeft([]byte(`<p><a href="tel:+442035380765">020 3538 0765</a> <a href="https://wa.me/447554002511">07554 002511</a></p>`)) != 0 {
+		t.Error("numbers written the usual way were counted")
+	}
+	if n := PhonesLeft([]byte(`<p><a href="tel:0203 538 0765">0203 538 0765</a> <a href="tel:01234567890">x</a></p>`)); n != 3 {
+		t.Errorf("PhonesLeft = %d, want 3 (a link, a spelling and an unknown number)", n)
 	}
 }
 

@@ -82,11 +82,12 @@ too. A new stylesheet for the pages needs adding to `head.html` as well, if the 
 The pages come from the static export of the old WordPress site. The script cuts each page's own header and footer
 out and puts the include lines in, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
 without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
-old addresses go straight to where they redirect), writes phone and WhatsApp links one way, spells the brand
-"Quick Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep
-"Quickwasters"), points the fonts, styles and image the pages took from other sites at the site's own copies, and
-copies the files the pages and the blog posts use. On the way, copied stylesheets get the site's own addresses in
-place of the live site's or another site's, and one theme script loses a call to a library no page loads (AOS).
+old addresses go straight to where they redirect), writes phone and WhatsApp links one way and the numbers
+in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
+Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep "Quickwasters"),
+points the fonts, styles and image the pages took from other sites at the site's own copies, and copies the files
+the pages and the blog posts use. On the way, copied stylesheets get the site's own addresses in place of the live
+site's or another site's, and one theme script loses a call to a library no page loads (AOS).
 
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling:
@@ -168,8 +169,8 @@ every file the blog posts use. Every file in `site/` is used that way, so nothin
 and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
 page's search tags: one H1, `lang="en-GB"`, the share tags, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
-live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page and
-part spells the brand one way, and that the sitemaps match the pages.
+live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
+part and error page writes the phone numbers and spells the brand one way, and that the sitemaps match the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

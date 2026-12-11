@@ -308,7 +308,8 @@ func forms(src []byte, log *Log, kind string) []byte {
 	return out
 }
 
-// The site's numbers. Links are written one way (E.164); the visible text stays as it is on the site.
+// The site's numbers. Links are written one way (E.164), and so is the text, in the usual UK format: the London
+// number is "020 3538 0765".
 var telLinks = map[string]string{ // national digits → link
 	"02035380765": "tel:+442035380765",
 	"08005677755": "tel:+448005677755",
@@ -318,12 +319,68 @@ const whatsappLink = "https://wa.me/447554002511"
 
 var whatsappNumbers = map[string]bool{"447554002511": true}
 
-// Visible spellings of the numbers that differ from the usual one.
-var phoneText = map[string]string{"0203 5380765": "0203 538 0765"}
+// How the text writes each number. The pages also wrote "0203 538 0765", "0203 5380765", "+44 7554 002511" and
+// "0755 400 2511".
+var phoneText = []struct {
+	text string
+	re   *regexp.Regexp
+}{
+	{"020 3538 0765", spacedNumber("02035380765")},
+	{"0800 567 7755", spacedNumber("08005677755")},
+	{"07554 002511", spacedNumber("07554002511")},
+}
+
+// spacedNumber matches a UK number in text, however it's spaced: its digits after 0, +44 or +44 (0), with a space,
+// a dash or a no-break space anywhere between them.
+func spacedNumber(national string) *regexp.Regexp {
+	const sep = `(?:[ -]|&nbsp;|\x{a0})?`
+	var b strings.Builder
+	b.WriteString(`(?:\+` + sep + `44` + sep + `(?:\(0\)` + sep + `)?|0)`)
+	for _, d := range national[1:] {
+		b.WriteString(sep)
+		b.WriteRune(d)
+	}
+	return regexp.MustCompile(b.String())
+}
+
+// spellNumbers writes the site's numbers in a piece of text the usual way, and returns how many it changed. A match
+// with a digit right before or after it is part of another number, and stays.
+func spellNumbers(s string) (string, int) {
+	digit := func(c byte) bool { return c >= '0' && c <= '9' }
+	n := 0
+	for _, p := range phoneText {
+		var b strings.Builder
+		last := 0
+		for _, m := range p.re.FindAllStringIndex(s, -1) {
+			if m[0] > 0 && digit(s[m[0]-1]) || m[1] < len(s) && digit(s[m[1]]) || s[m[0]:m[1]] == p.text {
+				continue
+			}
+			b.WriteString(s[last:m[0]] + p.text)
+			last = m[1]
+			n++
+		}
+		if last > 0 {
+			s = b.String() + s[last:]
+		}
+	}
+	return s, n
+}
 
 var nonDigit = regexp.MustCompile(`\D`)
 
-// phones writes every phone and WhatsApp link one way. Unknown numbers are left and reported.
+// PhonesLeft counts what phones would still change in a cleaned page or part, and the numbers it doesn't know.
+func PhonesLeft(src []byte) int {
+	log := NewLog()
+	phones(src, log)
+	n := len(log.Notes)
+	for _, c := range log.Counts {
+		n += c
+	}
+	return n
+}
+
+// phones writes every phone and WhatsApp link one way, and every number in the text. Unknown numbers are left and
+// reported.
 func phones(src []byte, log *Log) []byte {
 	toks := htmlscan.Scan(src)
 	var edits []htmlscan.Edit
@@ -374,15 +431,9 @@ func phones(src []byte, log *Log) []byte {
 			if prev == "script" || prev == "style" {
 				continue
 			}
-			s := string(src[t.Start:t.End])
-			for from, to := range phoneText {
-				if n := strings.Count(s, from); n > 0 {
-					s = strings.ReplaceAll(s, from, to)
-					log.Add("phones: number spelled the usual way", n)
-				}
-			}
-			if s != string(src[t.Start:t.End]) {
+			if s, n := spellNumbers(string(src[t.Start:t.End])); n > 0 {
 				edits = append(edits, htmlscan.Edit{Start: t.Start, End: t.End, New: s})
+				log.Add("phones: number spelled the usual way", n)
 			}
 		}
 	}
