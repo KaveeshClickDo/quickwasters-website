@@ -28,8 +28,8 @@ two together isn't set up for Linux yet.
 | Folder | What it is |
 |---|---|
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages and blog posts use, at their old addresses (`/wp-content/…`) |
-| `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data) |
-| `site/assets/` | Our own CSS and JavaScript, and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
+| `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `foot.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
+| `site/assets/` | Our own CSS and JavaScript (`css/blog.css` is the blog's), and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
 | `site/errors/` | Pages nginx shows itself (the CMS isn't answering) |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
 | `cmd/cleanup/` | The clean-up script that makes `site/` from the WordPress export |
@@ -57,6 +57,19 @@ A third line in each page's `<head>` includes `parts/schema.html`: the business 
 (JSON-LD), described once. Each page's own structured data (the page, its breadcrumbs, its FAQs, and the service it
 offers) points to them by their ids, `https://www.quickwasters.co.uk/#organization` and `…/#website`. The
 clean-up script doesn't write this part: edit it by hand.
+
+The pages the CMS draws (the blog, its 404 page and its form replies) include the same three parts, and four more
+written by hand for them, since they have no head or scripts of their own:
+- `head.html`, in their `<head>`: the stylesheets the page files load in theirs that the header, footer and blog
+  need, at the same addresses, so a browser that has seen a page has them already, and `assets/css/blog.css`, the
+  blog's own styles (WordPress's image placement classes, the post cards, the quote box);
+- `foot.html`, after the footer: what the page files load there, the quote pop-up's styles and the menu's scripts;
+- `blog-quote.html`: the quote box under every post, which links to `/quote-price/`;
+- `blog-sidebar.html`: the picture under the newest posts in a post's sidebar.
+
+The CMS writes each page's title, description and structured data itself. The clean-up script copies the files these
+parts name, and the tests check that `head.html` and `foot.html` load only stylesheets and scripts the page files load
+too. A new stylesheet for the pages needs adding to `head.html` as well, if the header or footer uses it.
 
 ## The clean-up script
 The pages come from the static export of the old WordPress site. The script cuts each page's own header and footer
@@ -123,13 +136,13 @@ go test -tags=nginx ./...    # the same, and nginx/site.conf in Docker (needs Do
 ```
 
 The first checks the rules, and checks `site/`: every page has its include lines, nothing still calls WordPress,
-every form posts to the CMS, every file a page names is there, and so is every file those files ask for (a
-stylesheet's fonts and images, the scripts Elementor loads by name) and every file the blog posts use. Every file in
-`site/` is used that way, so nothing is kept that no page or post needs, and pages and stylesheets load nothing from
-other sites apart from the frames and photos above. It also checks each page's search tags: one H1,
-`lang="en-GB"`, the share tags, and structured data that parses, has no business or website node of its own (only
-the part has them), points only to nodes on the page or in the part, uses live addresses and en-GB, and has no
-ratings, products or WordPress author pages.
+every form posts to the CMS, the CMS's parts hold only what they should, every file a page or part names is there,
+and so is every file those files ask for (a stylesheet's fonts and images, the scripts Elementor loads by name) and
+every file the blog posts use. Every file in `site/` is used that way, so nothing is kept that no page or post needs,
+and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
+page's search tags: one H1, `lang="en-GB"`, the share tags, and structured data that parses, has no business or
+website node of its own (only the part has them), points only to nodes on the page or in the part, uses live
+addresses and en-GB, and has no ratings, products or WordPress author pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

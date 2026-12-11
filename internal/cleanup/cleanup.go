@@ -30,6 +30,14 @@ const (
 	MenuScript = `<script src="/assets/js/menu-current.js" defer></script>`
 )
 
+// OwnParts are the parts in site/parts written by hand; the script writes only the header and footer. schema.html is
+// in every page's head. The others are for the pages the CMS draws (the blog, its 404 page and its form replies),
+// which have no head or scripts of their own: head.html is the stylesheets the page files load in their head that the
+// header, footer and blog need, foot.html what the page files load after the footer (the quote pop-up's styles and
+// the menu's scripts), and blog-quote.html and blog-sidebar.html the quote box under every post and the post sidebar's
+// picture.
+var OwnParts = []string{"schema.html", "head.html", "foot.html", "blog-quote.html", "blog-sidebar.html"}
+
 // Page is one page of the export, or one page saved from the live site that the export lacks.
 type Page struct {
 	Path string // the address on the site: "/" or "/house-clearance/"

@@ -1,0 +1,295 @@
+/* The pages the CMS draws (the blog, its 404 page and its form replies), in the theme's markup: what the theme's
+   stylesheets don't cover. */
+
+/* Breadcrumbs. */
+.breadcrumbs ol {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    font-size: 14px;
+    color: #656866;
+}
+.breadcrumbs li {
+    display: inline;
+}
+.breadcrumbs li + li::before {
+    content: "\203A";
+    margin: 0 6px;
+}
+.breadcrumbs a {
+    color: #2e7d32;
+}
+
+/* A post. */
+#blogpost h1 {
+    margin-top: 0;
+}
+#blogpost p.post-meta {
+    font-size: 15px;
+    color: #656866;
+    margin: -6px 0 20px;
+}
+#blogpost p.post-meta a {
+    color: #2e7d32;
+}
+#blogpost ul {
+    list-style: disc;
+    padding-left: 24px;
+    margin-bottom: 20px;
+}
+#blogpost ol {
+    padding-left: 24px;
+    margin-bottom: 20px;
+}
+#blogpost li {
+    margin-bottom: 6px;
+}
+#blogpost blockquote {
+    border-left: 4px solid #8bc34a;
+    padding: 4px 0 4px 18px;
+    margin: 0 0 20px;
+}
+#blogpost iframe {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin: 0 auto 20px;
+    border: 0;
+}
+#blogpost::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+/* Images placed by WordPress's classes, which the posts kept. */
+.alignleft {
+    float: left;
+    margin: 6px 24px 16px 0;
+}
+.alignright {
+    float: right;
+    margin: 6px 0 16px 24px;
+}
+.aligncenter {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+figure.wp-caption {
+    display: table;
+    max-width: 100%;
+    margin-bottom: 20px;
+}
+#blogpost .wp-caption img {
+    display: block;
+    margin: 0 0 8px;
+}
+.wp-caption-text {
+    display: table-caption;
+    caption-side: bottom;
+    font-size: 15px;
+    color: #656866;
+    text-align: center;
+}
+@media (max-width: 575px) {
+    .alignleft,
+    .alignright {
+        float: none;
+        display: block;
+        margin: 0 auto 16px;
+    }
+}
+
+/* The quote box under every post (parts/blog-quote.html). */
+.blog-quote {
+    border-left: 4px solid #8bc34a;
+    padding: 18px 22px;
+    background: #f6faf0;
+    margin: 12px 0 32px;
+    border-radius: 6px;
+}
+.blog-quote p {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #333;
+    margin: 0 0 14px;
+}
+.blog-quote p.blog-quote-title {
+    font-size: 19px;
+    font-weight: bold;
+    color: #2e7d32;
+    margin-bottom: 10px;
+}
+.blog-quote p:last-child {
+    margin-bottom: 0;
+}
+.blog-quote-button,
+.blog-quote-button:visited {
+    display: inline-block;
+    background: #2e7d32;
+    color: #fff;
+    padding: 11px 22px;
+    border-radius: 4px;
+    font-weight: bold;
+    text-decoration: none;
+}
+.blog-quote-button:hover,
+.blog-quote-button:focus {
+    background: #1b5e20;
+    color: #fff;
+    text-decoration: none;
+}
+
+/* The sidebar. */
+.widget-area .widget img {
+    max-width: 100%;
+    height: auto;
+}
+.widget-area .wp-block-latest-posts {
+    margin: 0;
+    padding: 0;
+}
+.widget-area .wp-block-latest-posts li {
+    padding: 8px 0;
+    border-bottom: 1px solid #e3eee5;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.widget-area .wp-block-latest-posts a {
+    color: #25354f;
+}
+.widget-area .wp-block-latest-posts a:hover,
+.widget-area .wp-block-latest-posts a:focus {
+    color: #2e7d32;
+}
+
+/* /blog/ and the category pages. */
+.blog-list {
+    background: #f8fffa;
+    padding-bottom: 25px;
+}
+.blog-list .page-header p {
+    color: #fff;
+    margin: 8px 0 0;
+}
+.blog-cards {
+    display: flex;
+    flex-wrap: wrap;
+}
+.blog-cards > div {
+    display: flex;
+    margin-bottom: 30px;
+}
+.blog-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+.blog-card-image {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #e8f3ea;
+}
+.blog-card-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.blog-card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 16px 18px 18px;
+}
+h2.blog-card-title,
+h3.blog-card-title {
+    font-size: 19px;
+    line-height: 1.35;
+    margin: 0 0 8px;
+}
+.blog-card-title a {
+    color: #25354f;
+}
+.blog-card-title a:hover,
+.blog-card-title a:focus {
+    color: #2e7d32;
+}
+p.blog-card-meta {
+    font-size: 14px;
+    color: #656866;
+    margin: 0 0 12px;
+}
+.blog-card-more {
+    margin-top: auto;
+    align-self: flex-start;
+    font-weight: 600;
+    color: #2e7d32;
+}
+.blog-related {
+    margin-top: 12px;
+}
+.blog-pages {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 0 30px;
+}
+.blog-pages a,
+.blog-pages span {
+    min-width: 40px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 16px;
+}
+.blog-pages a {
+    background: #fff;
+    color: #2e7d32;
+    border: 1px solid #cfe5d3;
+}
+.blog-pages a:hover,
+.blog-pages a:focus {
+    background: #2e7d32;
+    color: #fff;
+}
+.blog-pages span[aria-current] {
+    background: #2e7d32;
+    color: #fff;
+}
+.blog-categories ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+}
+.blog-categories a {
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid #cfe5d3;
+    border-radius: 20px;
+    background: #fff;
+    color: #2e7d32;
+    font-size: 15px;
+}
+.blog-categories a:hover,
+.blog-categories a:focus,
+.blog-categories a[aria-current] {
+    background: #2e7d32;
+    color: #fff;
+}
+
+/* The CMS's other pages: 404, errors, form replies. */
+.simple-page {
+    padding-bottom: 30px;
+}
