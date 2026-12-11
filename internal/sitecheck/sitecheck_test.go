@@ -142,6 +142,19 @@ func TestPhonesWrittenOneWay(t *testing.T) {
 	}
 }
 
+// No page shows a price: Quick Wasters gives one once the customer gets in touch. "£2 million public liability
+// insurance" isn't a price.
+func TestNoPrices(t *testing.T) {
+	for name, b := range shown(t) {
+		if n := cleanup.PricesLeft(b); n > 0 {
+			t.Errorf("%s: %d prices", name, n)
+		}
+		for _, w := range cleanup.PriceWordsLeft("/"+strings.TrimSuffix(name, "index.html"), b) {
+			t.Errorf("%s: still says «%s»", name, w)
+		}
+	}
+}
+
 // The brand is spelled "Quick Wasters" in every page, part and error page. Addresses, handles and the reviews widget, which shows
 // customers' own words, keep "Quickwasters".
 func TestBrandSpelledOneWay(t *testing.T) {
