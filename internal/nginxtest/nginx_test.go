@@ -77,6 +77,21 @@ func TestSiteConf(t *testing.T) {
 		}
 	})
 
+	t.Run("robots.txt, from the CMS or a saved copy", func(t *testing.T) {
+		if r := s.get(t, "/robots.txt", nil); r.status != http.StatusOK || !fromCMS(r) || r.body != "from the CMS" {
+			t.Errorf("= %d (from the CMS: %v) %q, want the CMS's", r.status, fromCMS(r), r.body)
+		}
+		saved := read(t, "site/errors/robots.txt")
+		for _, path := range []string{"/robots.txt?fail=1", "/robots.txt?down=1"} {
+			if r := s.get(t, path, nil); r.status != http.StatusOK || r.body != saved {
+				t.Errorf("%s: %d %q, want 200 with the saved copy", path, r.status, r.body)
+			}
+		}
+		if r := s.get(t, "/errors/robots.txt", nil); r.status != http.StatusNotFound {
+			t.Errorf("/errors/robots.txt = %d, want 404 (only nginx uses it)", r.status)
+		}
+	})
+
 	t.Run("WordPress's folders hold only the site's files", func(t *testing.T) {
 		for path, want := range map[string]int{
 			"/wp-content/uploads/2014/03/Waste-Removal-Watford-300x227.jpg": http.StatusOK,
