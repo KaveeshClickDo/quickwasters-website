@@ -1,9 +1,9 @@
 # quickwasters-website
 
 The public website of Quick Wasters (quickwasters.co.uk): plain HTML pages served by nginx, with one shared header
-and footer. Forms, the blog, redirects, `sitemap.xml`, `robots.txt` and `llms.txt` come from the CMS
-(`quickwasters-cms`), which nginx sits in front of. The images in the blog posts moved from WordPress keep their old
-addresses and are served from `site/` with the pages' own files.
+and footer. Forms, the blog, redirects, the blog's sitemap and `robots.txt` come from the CMS (`quickwasters-cms`),
+which nginx sits in front of; the sitemap of the pages is written here (below). The images in the blog posts moved
+from WordPress keep their old addresses and are served from `site/` with the pages' own files.
 
 ## Run it
 Needs Docker.
@@ -36,11 +36,12 @@ two together isn't set up for Linux yet.
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages and blog posts use, at their old addresses (`/wp-content/…`) |
 | `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `foot.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
 | `site/assets/` | Our own CSS and JavaScript (`css/blog.css` is the blog's), and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
-| `site/errors/` | Pages nginx shows itself (the CMS isn't answering) |
+| `site/errors/` | What nginx sends itself when the CMS isn't answering: a "back in a moment" page, and a saved copy of `robots.txt` |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
 | `cmd/cleanup/` | The clean-up script that makes `site/` from the WordPress export |
 | `cmd/selfhost/` | Saves the copies in `site/assets/vendor/` |
 | `internal/cleanup/` | Its rules, and `blog-files.txt`, the files the blog posts use |
+| `cmd/sitemap/`, `internal/sitemap/` | Writes the sitemaps (below); `internal/sitemap/dates.csv` keeps when each page last changed |
 | `internal/htmlscan/` | A small HTML scanner, so the script changes only what a rule touches |
 | `internal/sitecheck/` | Tests on `site/` itself |
 | `internal/nginxtest/` | Tests on `nginx/site.conf`: nginx in Docker, in front of a stand-in for the CMS |
@@ -135,6 +136,23 @@ browser fetches only what a page's text needs), with the font files' addresses c
 Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
 button (each in a frame), and reviewers' photos in the reviews widget.
 
+## Sitemaps
+`/sitemap.xml` is an index of two sitemaps: `/sitemap-pages.xml`, the pages here, and `/sitemap-blog.xml`, the blog,
+which the CMS serves. After changing pages, run:
+
+```
+go run ./cmd/sitemap
+```
+
+It writes both files here and `internal/sitemap/dates.csv`. The pages' sitemap lists every page that search engines
+may index: a page marked noindex, or whose canonical address is another page's, is left out. Each page is dated by
+when its content last changed. The tool keeps a fingerprint of each page's title and visible text, and moves a
+page's date only when that changes, so a clean-up that rewrites the markup moves no dates. The dates started from the
+old site's (`-seed`, once). The tests fail while the files are out of date.
+
+nginx asks the CMS for `robots.txt`; when the CMS fails or doesn't answer, it sends the copy in `site/errors/`, since
+crawlers read a robots.txt that fails as "disallow everything". Keep the copy the same as the CMS's.
+
 ## Checks
 ```
 go test ./...                # the clean-up rules and site/
@@ -148,7 +166,8 @@ every file the blog posts use. Every file in `site/` is used that way, so nothin
 and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
 page's search tags: one H1, `lang="en-GB"`, the share tags, and structured data that parses, has no business or
 website node of its own (only the part has them), points only to nodes on the page or in the part, uses live
-addresses and en-GB, and has no ratings, products or WordPress author pages.
+addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that the sitemaps match
+the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
@@ -158,7 +177,7 @@ front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`
   folders are 404s from nginx;
 - what the CMS is sent: the address, Host with its port, the visitor's address, and no compression;
 - the size limits for forms and pages;
-- the "back in a moment" page when the CMS doesn't answer.
+- the "back in a moment" page when the CMS doesn't answer, and the saved `robots.txt`.
 
 CI (`.github/workflows/ci.yml`) runs both, and also a secret scan of every commit (gitleaks), gofmt, go vet,
 staticcheck, govulncheck and `nginx -t`.

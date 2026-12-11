@@ -16,12 +16,13 @@ import (
 
 	"quickwasters-website/internal/cleanup"
 	"quickwasters-website/internal/htmlscan"
+	"quickwasters-website/internal/sitemap"
 )
 
 const site = "../../site"
 
 // Folders that hold files, not pages.
-var notPages = []string{"parts/", "errors/", "assets/", "wp-content/", "wp-includes/", "wordpress/", "css/", "js/", "fonts/", "images/"}
+var notPages = sitemap.NotPages
 
 func pages(t *testing.T) map[string][]byte {
 	t.Helper()
@@ -342,7 +343,8 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 	for _, f := range cleanup.BlogFiles {
 		todo = append(todo, named{f, "the blog posts (internal/cleanup/blog-files.txt)"})
 	}
-	todo = append(todo, named{"/favicon.ico", "browsers"})
+	todo = append(todo, named{"/favicon.ico", "browsers"},
+		named{"/sitemap.xml", "search engines"}, named{"/sitemap-pages.xml", "/sitemap.xml"})
 	used := map[string]bool{}
 	missing := map[string][]string{}
 	for len(todo) > 0 {
