@@ -119,6 +119,29 @@ func TestHeadingsLanguageAndShareTags(t *testing.T) {
 	}
 }
 
+// Search engines may index every page. The export hid the prices, contact and privacy pages.
+func TestEveryPageMayBeIndexed(t *testing.T) {
+	for name, b := range pages(t) {
+		for _, tok := range htmlscan.Scan(b) {
+			n, _ := tok.Attr("name")
+			c, _ := tok.Attr("content")
+			if tok.Kind == htmlscan.StartTag && tok.Name == "meta" && strings.EqualFold(n, "robots") && strings.Contains(strings.ToLower(c), "noindex") {
+				t.Errorf("%s: robots %q", name, c)
+			}
+		}
+	}
+}
+
+// The brand is spelled "Quick Wasters" in every page and part. Addresses, handles and the reviews widget, which shows
+// customers' own words, keep "Quickwasters".
+func TestBrandSpelledOneWay(t *testing.T) {
+	for name, b := range pagesAndParts(t) {
+		if n := cleanup.OldBrand(b); n > 0 {
+			t.Errorf("%s: %q × %d", name, "Quickwasters", n)
+		}
+	}
+}
+
 // The structured data: the shared part describes the business and the website once, and each page's own graph
 // points to them.
 func TestStructuredData(t *testing.T) {

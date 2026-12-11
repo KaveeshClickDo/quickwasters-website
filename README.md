@@ -82,14 +82,16 @@ too. A new stylesheet for the pages needs adding to `head.html` as well, if the 
 The pages come from the static export of the old WordPress site. The script cuts each page's own header and footer
 out and puts the include lines in, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
 without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
-old addresses go straight to where they redirect), writes phone and WhatsApp links one way, points the fonts, styles and image the pages took from other sites at the
-site's own copies, and copies the files the pages and the blog posts use. On the way, copied stylesheets get the
-site's own addresses in place of the live site's or another site's, and one theme script loses a call to a library
-no page loads (AOS).
+old addresses go straight to where they redirect), writes phone and WhatsApp links one way, spells the brand
+"Quick Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep
+"Quickwasters"), points the fonts, styles and image the pages took from other sites at the site's own copies, and
+copies the files the pages and the blog posts use. On the way, copied stylesheets get the site's own addresses in
+place of the live site's or another site's, and one theme script loses a call to a library no page loads (AOS).
 
-It also fixes what search engines and share previews read wrong, and leaves the titles, descriptions and text as
-they are:
+It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
+apart from the brand's spelling:
 - `lang="en-GB"`, and share tags for a website's page (`og:type` website, `og:locale` en_GB), not an article;
+- the prices, contact and privacy pages may be indexed: the export marked them noindex;
 - one H1 on every page: where a page had none, its main heading (most often its first H2) becomes the H1, and a
   repeated H1 becomes an H2;
 - the structured data: each page's graph loses the business and the website (the schema part has them), its
@@ -164,10 +166,10 @@ every form posts to the CMS, the CMS's parts hold only what they should, every f
 and so is every file those files ask for (a stylesheet's fonts and images, the scripts Elementor loads by name) and
 every file the blog posts use. Every file in `site/` is used that way, so nothing is kept that no page or post needs,
 and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
-page's search tags: one H1, `lang="en-GB"`, the share tags, and structured data that parses, has no business or
-website node of its own (only the part has them), points only to nodes on the page or in the part, uses live
-addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that the sitemaps match
-the pages.
+page's search tags: one H1, `lang="en-GB"`, the share tags, no noindex, and structured data that parses, has no
+business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
+live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page and
+part spells the brand one way, and that the sitemaps match the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

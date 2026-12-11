@@ -42,7 +42,7 @@ func TestLanguageAndShareTags(t *testing.T) {
 	for _, want := range []string{
 		`<html lang="en-GB">`,
 		`<meta property="og:locale" content="en_GB">`,
-		`<meta property="og:site_name" content="Quickwasters">`,
+		`<meta property="og:site_name" content="Quick Wasters">`,
 		`<meta property="og:type" content="website">`,
 	} {
 		if !strings.Contains(page, want) {
@@ -51,6 +51,22 @@ func TestLanguageAndShareTags(t *testing.T) {
 	}
 	if strings.Contains(page, "article:") {
 		t.Error("article-only tags are still there")
+	}
+}
+
+func TestRobots(t *testing.T) {
+	const page = `<head><meta name="robots" content="noindex, nofollow, max-snippet:-1, max-image-preview:large" /></head>`
+	log := NewLog()
+	got := string(robots([]byte(page), Page{Path: "/prices/"}, log))
+	if want := `<meta name="robots" content="max-snippet:-1, max-image-preview:large" />`; !strings.Contains(got, want) {
+		t.Errorf("/prices/: got %s, want %s", got, want)
+	}
+	if got := string(robots([]byte(`<meta name="robots" content="noindex,nofollow">`), Page{Path: "/contact-us/"}, log)); got != `<meta name="robots" content="max-image-preview:large">` {
+		t.Errorf("/contact-us/ with only noindex and nofollow: got %s", got)
+	}
+	// Any other page keeps its tag as it is.
+	if got := string(robots([]byte(page), Page{Path: "/house-clearance/"}, log)); got != page {
+		t.Errorf("/house-clearance/ changed: %s", got)
 	}
 }
 

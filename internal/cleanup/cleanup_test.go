@@ -150,6 +150,62 @@ func TestPhones(t *testing.T) {
 	}
 }
 
+func TestBrandName(t *testing.T) {
+	for in, want := range map[string]string{
+		"House Clearance London - Quickwasters":                          "House Clearance London - Quick Wasters",
+		"Cheap Rubbish Removal Prices in London | Quickwasters":          "Cheap Rubbish Removal Prices in London | Quick Wasters",
+		"Expert Rubbish Removal in Harrow HA1 by Quickwasters. We Offer": "Expert Rubbish Removal in Harrow HA1 by Quick Wasters. We Offer",
+		"Collection Services in London By Quick Wasters - Quickwasters":  "Collection Services in London By Quick Wasters",
+		"Quickwasters":     "Quick Wasters",
+		"@Quickwasters_uk": "@Quickwasters_uk",
+		"https://www.facebook.com/pages/Quickwasters/293": "https://www.facebook.com/pages/Quickwasters/293",
+		"London%20-%20Quickwasters":                       "London%20-%20Quickwasters",
+		"Quickwasters.co.uk":                              "Quickwasters.co.uk",
+		"Quick Wasters":                                   "Quick Wasters",
+	} {
+		if got, _ := brandName(in); got != want {
+			t.Errorf("brandName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestBrandInTagsAndSchema(t *testing.T) {
+	page := string(cleanSEO(t, "/house-clearance/", "house-clearance/index.html").HTML)
+	for _, want := range []string{
+		`<title>House Clearance London - Quick Wasters</title>`,
+		`<meta property="og:site_name" content="Quick Wasters">`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if strings.Contains(page, "Quickwasters") {
+		t.Errorf("the old spelling is left: %s", page)
+	}
+}
+
+func TestBrandInTextAndParts(t *testing.T) {
+	const src = `<a href="/"><img src="/logo.jpg" alt="Quickwasters"></a>
+<h1>About Quickwasters</h1><p title="Quickwasters team">Call Quickwasters today.</p>
+<a href="https://x.com/Quickwasters1">X</a><!-- <a href="https://plus.google.com/+QuickwastersLondon"></a> -->
+<script>var site = "Quickwasters";</script>
+<div class="wp-gr rpi"><img alt="Quickwasters place picture"><a href="https://maps.google.com/">Quickwasters</a><div><span class="wp-google-text">Thank you Quickwasters!</span></div></div>
+<p>Quickwasters again</p>`
+	const want = `<a href="/"><img src="/logo.jpg" alt="Quick Wasters"></a>
+<h1>About Quick Wasters</h1><p title="Quick Wasters team">Call Quick Wasters today.</p>
+<a href="https://x.com/Quickwasters1">X</a><!-- <a href="https://plus.google.com/+QuickwastersLondon"></a> -->
+<script>var site = "Quickwasters";</script>
+<div class="wp-gr rpi"><img alt="Quickwasters place picture"><a href="https://maps.google.com/">Quickwasters</a><div><span class="wp-google-text">Thank you Quickwasters!</span></div></div>
+<p>Quick Wasters again</p>`
+	log := NewLog()
+	if got := string(brand([]byte(src), log)); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	if n := log.Counts["brand: spelled Quick Wasters"]; n != 5 {
+		t.Errorf("logged %d, want 5", n)
+	}
+}
+
 func TestMenuMarksRemoved(t *testing.T) {
 	h := string(clean(t).Header)
 	if strings.Contains(h, "current-menu") || strings.Contains(h, "aria-current") {
