@@ -80,9 +80,7 @@ func TestEveryPageCallsTheSharedParts(t *testing.T) {
 }
 
 func TestNothingNeedsWordPress(t *testing.T) {
-	files := pages(t)
-	files["parts/header.html"] = part(t, "header.html")
-	files["parts/footer.html"] = part(t, "footer.html")
+	files := pagesAndParts(t)
 	later := map[string]bool{}
 	for _, c := range cleanup.Checks {
 		if c.Later != "" {
@@ -249,14 +247,79 @@ func walk(v any, key string, f func(key string, v any)) {
 
 func str(v any) string { s, _ := v.(string); return s }
 
-// pagesAndParts returns the pages and the three parts, by their path in site/.
+// pagesAndParts returns the pages and every part, by their path in site/.
 func pagesAndParts(t *testing.T) map[string][]byte {
 	t.Helper()
 	files := pages(t)
-	for _, p := range []string{"header.html", "footer.html", "schema.html"} {
+	for _, p := range append([]string{"header.html", "footer.html"}, cleanup.OwnParts...) {
 		files["parts/"+p] = part(t, p)
 	}
 	return files
+}
+
+// The parts are the header and footer the clean-up writes and the ones written by hand, which it reads for the files
+// they name; a part it doesn't know of would go unchecked. The head and foot of the pages the CMS draws load only
+// stylesheets and scripts, the same files at the same addresses as the page files (so a browser has them already), plus
+// the blog's own stylesheet; the CMS writes each page's title, description and structured data itself.
+func TestParts(t *testing.T) {
+	known := map[string]bool{"header.html": true, "footer.html": true}
+	for _, p := range cleanup.OwnParts {
+		known[p] = true
+	}
+	entries, err := os.ReadDir(filepath.Join(site, "parts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if !known[e.Name()] {
+			t.Errorf("parts/%s isn't the header, the footer or one of cleanup.OwnParts", e.Name())
+		}
+	}
+
+	loaded := map[string]bool{}
+	for _, b := range pages(t) {
+		for _, tok := range htmlscan.Scan(b) {
+			if tok.Kind == htmlscan.StartTag {
+				if addr := loads(tok); addr != "" {
+					loaded[addr] = true
+				}
+			}
+		}
+	}
+	for _, name := range []string{"head.html", "foot.html"} {
+		b := part(t, name)
+		toks := htmlscan.Scan(b)
+		for i, tok := range toks {
+			switch {
+			case tok.Kind == htmlscan.Text && strings.TrimSpace(string(b[tok.Start:tok.End])) == "":
+			case tok.Kind == htmlscan.EndTag && tok.Name == "script":
+			case tok.Kind == htmlscan.StartTag && loads(tok) != "":
+				addr := loads(tok)
+				if !loaded[addr] && addr != "/assets/css/blog.css" {
+					t.Errorf("parts/%s loads %s, which no page file loads", name, addr)
+				}
+				if tok.Name == "script" && (i+1 >= len(toks) || toks[i+1].Kind != htmlscan.EndTag) {
+					t.Errorf("parts/%s: the script %s has content", name, addr)
+				}
+			default:
+				t.Errorf("parts/%s should hold only stylesheets and scripts, not %q", name, b[tok.Start:min(tok.End, tok.Start+60)])
+			}
+		}
+	}
+}
+
+// loads returns the address a stylesheet link or script tag loads, or "".
+func loads(tok htmlscan.Token) string {
+	var addr string
+	switch tok.Name {
+	case "link":
+		if rel, _ := tok.Attr("rel"); strings.EqualFold(rel, "stylesheet") {
+			addr, _ = tok.Attr("href")
+		}
+	case "script":
+		addr, _ = tok.Attr("src")
+	}
+	return html.UnescapeString(addr)
 }
 
 // Files that a stylesheet names and the live site doesn't have either.

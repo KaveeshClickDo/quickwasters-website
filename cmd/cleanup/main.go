@@ -127,9 +127,9 @@ func run(from, saved, extra, to, only, reportFile string) error {
 		w("- `%s` → `%s`\n", r.Page.Path, r.Page.File)
 	}
 
-	// The files they use, the files our own schema part names (the logo), the files the blog posts use (the CMS
-	// draws the posts, and nginx serves their files from here), and /favicon.ico, which browsers ask every site for
-	// when a page names no icon.
+	// The files they use, the files the parts written by hand name (the schema's logo, and the stylesheets, scripts
+	// and picture of the pages the CMS draws), the files the blog posts use (the CMS draws the posts, and nginx serves
+	// their files from here), and /favicon.ico, which browsers ask every site for when a page names no icon.
 	set := map[string]bool{"/favicon.ico": true}
 	for _, f := range cleanup.BlogFiles {
 		set[f] = true
@@ -139,12 +139,14 @@ func run(from, saved, extra, to, only, reportFile string) error {
 			set[ref] = true
 		}
 	}
-	schema, err := os.ReadFile(filepath.Join(to, "parts", "schema.html"))
-	if err != nil {
-		return fmt.Errorf("the pages include parts/schema.html: %w", err)
-	}
-	for _, ref := range cleanup.Refs(schema) {
-		set[ref] = true
+	for _, p := range cleanup.OwnParts {
+		b, err := os.ReadFile(filepath.Join(to, "parts", p))
+		if err != nil {
+			return fmt.Errorf("a part written by hand: %w", err)
+		}
+		for _, ref := range cleanup.Refs(b) {
+			set[ref] = true
+		}
 	}
 	refs := make([]string, 0, len(set))
 	for r := range set {
