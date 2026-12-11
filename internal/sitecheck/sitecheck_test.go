@@ -1,5 +1,5 @@
 // Package sitecheck tests the website folder itself: every page calls the shared parts, nothing still needs
-// WordPress, every form posts to the CMS, and every file a page names is there.
+// WordPress, every form posts to the CMS, and every file a page or blog post names is there.
 package sitecheck
 
 import (
@@ -265,8 +265,9 @@ var missingOnLive = map[string]string{
 }
 
 // Every file a page or part names is in site/, and so is every file those files make a browser ask for (a
-// stylesheet's fonts and images, the scripts Elementor loads by name). And every file in site/ is used that way, or
-// is asked for by browsers (/favicon.ico) or nginx (errors/), so nothing is kept that no page needs.
+// stylesheet's fonts and images, the scripts Elementor loads by name), and every file the blog posts use, which the
+// CMS draws. And every file in site/ is used that way, or is asked for by browsers (/favicon.ico) or nginx
+// (errors/), so nothing is kept that no page or post needs.
 func TestFilesAreThereAndUsed(t *testing.T) {
 	type named struct{ path, by string }
 	var todo []named
@@ -274,6 +275,9 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 		for _, ref := range cleanup.Refs(b) {
 			todo = append(todo, named{ref, name})
 		}
+	}
+	for _, f := range cleanup.BlogFiles {
+		todo = append(todo, named{f, "the blog posts (internal/cleanup/blog-files.txt)"})
 	}
 	todo = append(todo, named{"/favicon.ico", "browsers"})
 	used := map[string]bool{}
@@ -319,7 +323,7 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 			return nil
 		}
 		if unused++; unused <= 20 {
-			t.Errorf("/%s: no page uses it", rel)
+			t.Errorf("/%s: no page or blog post uses it", rel)
 		}
 		return nil
 	})
@@ -327,7 +331,7 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	if unused > 20 {
-		t.Errorf("… and %d more files no page uses", unused-20)
+		t.Errorf("… and %d more files no page or blog post uses", unused-20)
 	}
 }
 

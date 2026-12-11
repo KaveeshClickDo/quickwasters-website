@@ -100,3 +100,21 @@ func TestCopyFilesStopsWhenAnEditDoesNotFit(t *testing.T) {
 		t.Errorf("err = %v, want one saying the text is there 0 times", err)
 	}
 }
+
+// The blog's list holds site file addresses as the pages' own references are written, once each and in order.
+func TestBlogFiles(t *testing.T) {
+	if got := readList("# a note\n\n/a.png\r\n  /b.png  \n"); strings.Join(got, " ") != "/a.png /b.png" {
+		t.Errorf("readList = %q, want /a.png and /b.png", got)
+	}
+	if len(BlogFiles) == 0 {
+		t.Fatal("blog-files.txt lists no files")
+	}
+	for i, p := range BlogFiles {
+		if f, ok := filePath(p); !ok || f != p {
+			t.Errorf("%q isn't a site file address as the clean-up writes them (%q, %v)", p, f, ok)
+		}
+		if i > 0 && p <= BlogFiles[i-1] {
+			t.Errorf("%q comes after %q: the list should be sorted, each file once", p, BlogFiles[i-1])
+		}
+	}
+}
