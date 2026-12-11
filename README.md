@@ -140,7 +140,9 @@ front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`
 - the "back in a moment" page when the CMS doesn't answer.
 
 CI (`.github/workflows/ci.yml`) runs both, and also a secret scan of every commit (gitleaks), gofmt, go vet,
-staticcheck, govulncheck and `nginx -t`.
+staticcheck, govulncheck and `nginx -t`. Dependabot (`.github/dependabot.yml`) suggests updates every week for the
+GitHub actions and the nginx image in `compose.yaml`. It keeps nginx on its stable line (an even minor version, such
+as 1.30) and offers only that line's patch releases; a new stable line is moved to by hand.
 
 This repo is public, so the clean-up script also blanks API keys that the export has in its pages' scripts. The
 home page's video strip had one, for the YouTube API. Until the CMS fetches the videos itself, the strip shows its own

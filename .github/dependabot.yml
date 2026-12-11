@@ -12,3 +12,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # nginx stays on its stable line, whose minor version is even (1.30): only its patch releases come here. Odd
+      # minor versions (1.31) are the mainline line. A new stable line comes about once a year and is moved to by hand.
+      - dependency-name: nginx
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
