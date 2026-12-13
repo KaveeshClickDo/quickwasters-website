@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -60,42 +61,69 @@ func part(t *testing.T, name string) []byte {
 	return b
 }
 
-// Every page calls one header and one footer: the pages rebuilt by hand the new design's, the others the shared copy
-// of the old ones.
+// Every page calls the header and the footer once, around one <main id="qw-main"> (the header's "Skip to main
+// content" link goes to it), and has no menu or footer of its own.
 func TestEveryPageCallsTheSharedParts(t *testing.T) {
-	for _, p := range []string{"header.html", "footer.html", "qw-header.html", "qw-footer.html"} {
-		part(t, p)
-	}
+	part(t, "header.html")
+	part(t, "footer.html")
 	for name, b := range pages(t) {
 		s := string(b)
-		header, footer := cleanup.HeaderInclude, cleanup.FooterInclude
-		others := []string{cleanup.QwHeaderInclude, cleanup.QwFooterInclude}
-		if cleanup.IsHandBuilt(name) {
-			header, footer, others[0], others[1] = others[0], others[1], header, footer
-		}
-		h, f := strings.Count(s, header), strings.Count(s, footer)
+		h, f := strings.Count(s, cleanup.HeaderInclude), strings.Count(s, cleanup.FooterInclude)
 		if h != 1 || f != 1 {
 			t.Errorf("%s: %d header and %d footer include lines, want 1 each", name, h, f)
 			continue
 		}
-		for _, o := range others {
-			if strings.Contains(s, o) {
-				t.Errorf("%s: also calls %s", name, o)
-			}
+		body, header, footer := strings.Index(s, "<body"), strings.Index(s, cleanup.HeaderInclude), strings.Index(s, cleanup.FooterInclude)
+		main, mainEnd := strings.Index(s, cleanup.MainStart), strings.Index(s, cleanup.MainEnd)
+		if body < 0 || header < body || main < header || mainEnd < main || footer < mainEnd {
+			t.Errorf("%s: the include lines and <main id=\"qw-main\"> are out of place", name)
 		}
-		body := strings.Index(s, "<body")
-		if body < 0 || strings.Index(s, header) < body || strings.Index(s, footer) < strings.Index(s, header) {
-			t.Errorf("%s: include lines out of place", name)
+		if strings.Count(s, "<main") != 1 {
+			t.Errorf("%s: %d <main> elements, want 1", name, strings.Count(s, "<main"))
 		}
-		if strings.Contains(s, `id="mega-menu-wrap-primary"`) || strings.Contains(s, "<footer>") {
-			t.Errorf("%s: still has its own copy of the menu or footer", name)
+		if strings.Contains(s, `id="mega-menu-wrap-primary"`) || strings.Contains(s, "<footer>") || strings.Contains(s, `id="myModal"`) {
+			t.Errorf("%s: still has the theme's menu, footer or quote pop-up", name)
 		}
 	}
 }
 
-// The new design's menu links every page of the pages' sitemap, and the footer the privacy policy; and every link in
-// its header and footer to a page of the site goes to a page that's there, or to the blog, which the CMS serves.
-func TestNewMenuLinksEveryPage(t *testing.T) {
+// Every page links the header and footer's stylesheets last in its head, so they win over the old pages' own (the
+// pages rebuilt by hand load no old stylesheets, and link their own after them), and none loads the theme header's
+// files.
+func TestEveryPageLoadsTheParts(t *testing.T) {
+	for name, b := range pages(t) {
+		var styles []string
+		inHead := true
+		for _, tok := range htmlscan.Scan(b) {
+			if tok.Kind == htmlscan.EndTag && tok.Name == "head" {
+				inHead = false
+			}
+			if tok.Kind != htmlscan.StartTag {
+				continue
+			}
+			addr := loads(tok)
+			path, _, _ := strings.Cut(addr, "?")
+			if slices.Contains(cleanup.OldHeaderFiles, path) {
+				t.Errorf("%s loads %s, a file of the theme's header", name, path)
+			}
+			if inHead && tok.Name == "link" && addr != "" {
+				styles = append(styles, addr)
+			}
+		}
+		n := len(cleanup.PartsStyles)
+		if cleanup.IsHandBuilt(name) {
+			if i := slices.Index(styles, cleanup.PartsStyles[0]); i < 0 || i+n > len(styles) || !slices.Equal(styles[i:i+n], cleanup.PartsStyles) {
+				t.Errorf("%s: doesn't link the parts' stylesheets %v", name, cleanup.PartsStyles)
+			}
+		} else if len(styles) < n || !slices.Equal(styles[len(styles)-n:], cleanup.PartsStyles) {
+			t.Errorf("%s: the parts' stylesheets %v aren't the last in its head", name, cleanup.PartsStyles)
+		}
+	}
+}
+
+// The menu links every page of the pages' sitemap, and the footer the privacy policy; and every link in the header
+// and footer to a page of the site goes to a page that's there, or to the blog, which the CMS serves.
+func TestMenuLinksEveryPage(t *testing.T) {
 	links := func(b []byte) map[string]bool {
 		out := map[string]bool{}
 		for _, tok := range htmlscan.Scan(b) {
@@ -105,7 +133,7 @@ func TestNewMenuLinksEveryPage(t *testing.T) {
 		}
 		return out
 	}
-	header, footer := links(part(t, "qw-header.html")), links(part(t, "qw-footer.html"))
+	header, footer := links(part(t, "header.html")), links(part(t, "footer.html"))
 	pages, err := sitemap.Pages(site)
 	if err != nil {
 		t.Fatal(err)
@@ -116,13 +144,13 @@ func TestNewMenuLinksEveryPage(t *testing.T) {
 		switch {
 		case p.Path == "/privacy-policy/":
 			if !footer[p.Path] {
-				t.Errorf("the new footer doesn't link %s", p.Path)
+				t.Errorf("the footer doesn't link %s", p.Path)
 			}
 		case !header[p.Path]:
-			t.Errorf("the new menu doesn't link %s", p.Path)
+			t.Errorf("the menu doesn't link %s", p.Path)
 		}
 	}
-	for name, l := range map[string]map[string]bool{"qw-header.html": header, "qw-footer.html": footer} {
+	for name, l := range map[string]map[string]bool{"header.html": header, "footer.html": footer} {
 		for href := range l {
 			if path, _, _ := strings.Cut(href, "#"); path != "" && !isPage[path] {
 				t.Errorf("parts/%s links %s, which isn't a page of the site", name, href)
@@ -131,12 +159,12 @@ func TestNewMenuLinksEveryPage(t *testing.T) {
 	}
 }
 
-// The new design's parts and the pages rebuilt in it are plain HTML: the parts' classes all start with "qw-" (so the
-// old theme's styles can't reach them), and neither has inline scripts, event handler attributes or style
-// attributes. Scripts come from files, and the only script blocks are structured data.
+// The header, the footer and the pages rebuilt in the new design are plain HTML: the parts' classes all start with
+// "qw-" (so the old theme's styles can't reach them), and neither has inline scripts, event handler attributes or
+// style attributes. Scripts come from files, and the only script blocks are structured data.
 func TestNewDesignIsPlainHTML(t *testing.T) {
 	files := map[string][]byte{}
-	for _, p := range []string{"qw-header.html", "qw-footer.html"} {
+	for _, p := range []string{"header.html", "footer.html"} {
 		files["parts/"+p] = part(t, p)
 	}
 	all := pages(t)
@@ -434,7 +462,7 @@ func str(v any) string { s, _ := v.(string); return s }
 func pagesAndParts(t *testing.T) map[string][]byte {
 	t.Helper()
 	files := pages(t)
-	for _, p := range append([]string{"header.html", "footer.html"}, cleanup.OwnParts...) {
+	for _, p := range cleanup.OwnParts {
 		files["parts/"+p] = part(t, p)
 	}
 	return files
@@ -464,12 +492,12 @@ func shown(t *testing.T) map[string][]byte {
 	return files
 }
 
-// The parts are the header and footer the clean-up writes and the ones written by hand, which it reads for the files
-// they name; a part it doesn't know of would go unchecked. The head and foot of the pages the CMS draws load only
-// stylesheets and scripts, the same files at the same addresses as the page files (so a browser has them already), plus
-// the blog's own stylesheet; the CMS writes each page's title, description and structured data itself.
+// The parts are the ones in cleanup.OwnParts, all written by hand, which the clean-up reads for the files they name;
+// a part it doesn't know of would go unchecked. The head of the pages the CMS draws loads only stylesheets and
+// scripts, the same files at the same addresses as the page files (so a browser has them already), plus the blog's
+// own stylesheet; the CMS writes each page's title, description and structured data itself.
 func TestParts(t *testing.T) {
-	known := map[string]bool{"header.html": true, "footer.html": true}
+	known := map[string]bool{}
 	for _, p := range cleanup.OwnParts {
 		known[p] = true
 	}
@@ -479,7 +507,7 @@ func TestParts(t *testing.T) {
 	}
 	for _, e := range entries {
 		if !known[e.Name()] {
-			t.Errorf("parts/%s isn't the header, the footer or one of cleanup.OwnParts", e.Name())
+			t.Errorf("parts/%s isn't one of cleanup.OwnParts", e.Name())
 		}
 	}
 
@@ -493,7 +521,7 @@ func TestParts(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"head.html", "foot.html"} {
+	for _, name := range []string{"head.html"} {
 		b := part(t, name)
 		toks := htmlscan.Scan(b)
 		for i, tok := range toks {
@@ -530,9 +558,7 @@ func loads(tok htmlscan.Token) string {
 }
 
 // Files that a stylesheet names and the live site doesn't have either.
-var missingOnLive = map[string]string{
-	"/wp-content/themes/clickdo-main-theme/examples/demo/images/overlay-menu-bg.jpg": "named by the theme's navik.menu.css; 404 on the live site (checked 2026-12-10)",
-}
+var missingOnLive = map[string]string{}
 
 // Every file a page or part names is in site/, and so is every file those files make a browser ask for (a
 // stylesheet's fonts and images, the scripts Elementor loads by name), and every file the blog posts use, which the

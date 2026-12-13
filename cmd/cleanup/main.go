@@ -1,15 +1,15 @@
-// Command cleanup turns the WordPress export into the website: each page with include lines in place of its own
-// header and footer, the shared parts themselves, and the files the pages and the blog posts use.
+// Command cleanup turns the WordPress export into the website: each page with include lines in place of the theme's
+// header and footer (the new design's are written by hand in site/parts), and the files the pages and the blog posts
+// use.
 //
 //	go run ./cmd/cleanup -from EXPORT -saved SAVED_PAGES -extra EXTRA_FILES -report out/cleanup-report.md
 //
 // Until the content freeze, every change to the pages is a rule in internal/cleanup, so this can run again on a
-// fresh export. It writes pages, the header and footer, and files, and never deletes anything in the site folder. The
-// pages rebuilt by hand in the new design (cleanup.HandBuilt) aren't written.
+// fresh export. It writes pages and files, and never deletes anything in the site folder. The pages rebuilt by hand in
+// the new design (cleanup.HandBuilt) aren't written.
 package main
 
 import (
-	"bytes"
 	"flag"
 	"fmt"
 	"io"
@@ -28,15 +28,12 @@ func main() {
 	to := flag.String("to", "site", "the website folder to write into")
 	only := flag.String("pages", "", "pages to write, separated by commas: home,house-clearance,contact-us (default: every page)")
 	reportFile := flag.String("report", "", "also write the report to this file")
-	flag.StringVar(&copiesDir, "copies", "", "write each page's own copy of the header and footer here, to compare them")
 	flag.Parse()
 	if err := run(*from, *saved, *extra, *to, *only, *reportFile); err != nil {
 		fmt.Fprintln(os.Stderr, "cleanup:", err)
 		os.Exit(1)
 	}
 }
-
-var copiesDir string
 
 func run(from, saved, extra, to, only, reportFile string) error {
 	pages, err := cleanup.ExportPages(from)
@@ -78,34 +75,13 @@ func run(from, saved, extra, to, only, reportFile string) error {
 		}
 		results = append(results, r)
 		log.Merge(r.Log)
-		if copiesDir != "" {
-			name := strings.Trim(strings.ReplaceAll(r.Page.Path, "/", "_"), "_")
-			if name == "" {
-				name = "home"
-			}
-			if err := os.MkdirAll(copiesDir, 0o755); err != nil {
-				return err
-			}
-			for kind, b := range map[string][]byte{"header": r.Header, "footer": r.Footer} {
-				if err := os.WriteFile(filepath.Join(copiesDir, name+"."+kind+".html"), b, 0o644); err != nil {
-					return err
-				}
-			}
-		}
 	}
 	if len(results) == 0 {
 		return fmt.Errorf("no page could be cleaned")
 	}
 
-	// One header and one footer: the copy most pages have. Pages whose copy differs are listed for a look by hand.
-	header, hOdd := common(results, func(r *cleanup.Result) []byte { return r.Header })
-	footer, fOdd := common(results, func(r *cleanup.Result) []byte { return r.Footer })
-	w("## Shared parts\n")
-	describeOdd(w, "header", header, hOdd, func(r *cleanup.Result) []byte { return r.Header })
-	describeOdd(w, "footer", footer, fOdd, func(r *cleanup.Result) []byte { return r.Footer })
-
-	// Write the pages and the parts. The pages rebuilt by hand stay as they are.
-	files := map[string][]byte{"parts/header.html": header, "parts/footer.html": footer}
+	// Write the pages. The pages rebuilt by hand stay as they are.
+	files := map[string][]byte{}
 	var written []*cleanup.Result
 	for _, r := range results {
 		if cleanup.IsHandBuilt(r.Page.File) {
@@ -128,7 +104,7 @@ func run(from, saved, extra, to, only, reportFile string) error {
 			return err
 		}
 	}
-	w("\n## Pages written (%d)\n", len(written))
+	w("## Pages written (%d)\n", len(written))
 	for _, r := range written {
 		w("- `%s` → `%s`\n", r.Page.Path, r.Page.File)
 	}
@@ -270,62 +246,6 @@ func pick(pages []cleanup.Page, want []string) ([]cleanup.Page, error) {
 		out = append(out, p)
 	}
 	return out, nil
-}
-
-// common returns the copy most results share, and the results whose copy differs. Copies are compared with runs of
-// white space made one space, because the theme's page templates indent the same header differently.
-func common(results []*cleanup.Result, part func(*cleanup.Result) []byte) ([]byte, []*cleanup.Result) {
-	count := map[string]int{}
-	first := map[string][]byte{}
-	for _, r := range results {
-		k := string(squash(part(r)))
-		count[k]++
-		if _, ok := first[k]; !ok {
-			first[k] = part(r)
-		}
-	}
-	best, bestN := "", -1
-	for k, n := range count {
-		if n > bestN || (n == bestN && k < best) {
-			best, bestN = k, n
-		}
-	}
-	var odd []*cleanup.Result
-	for _, r := range results {
-		if string(squash(part(r))) != best {
-			odd = append(odd, r)
-		}
-	}
-	return first[best], odd
-}
-
-func squash(b []byte) []byte { return []byte(strings.Join(strings.Fields(string(b)), " ")) }
-
-func describeOdd(w func(string, ...any), name string, chosen []byte, odd []*cleanup.Result, part func(*cleanup.Result) []byte) {
-	if len(odd) == 0 {
-		w("- The %s is the same on every page after clean-up, apart from white space (%d bytes).\n", name, len(chosen))
-		return
-	}
-	w("- The %s differs on %d page(s); the most common copy is used (%d bytes):\n", name, len(odd), len(chosen))
-	for _, r := range odd {
-		w("  - `%s`: %s\n", r.Page.Path, firstDiff(squash(chosen), squash(part(r))))
-	}
-}
-
-// firstDiff shows where two copies first differ.
-func firstDiff(a, b []byte) string {
-	i := 0
-	for i < len(a) && i < len(b) && a[i] == b[i] {
-		i++
-	}
-	clip := func(s []byte) string {
-		lo, hi := max(i-40, 0), min(i+60, len(s))
-		if lo > len(s) {
-			return ""
-		}
-		return strings.ReplaceAll(string(bytes.ToValidUTF8(s[lo:hi], nil)), "\n", "⏎")
-	}
-	return fmt.Sprintf("at byte %d: shared «%s» / this page «%s»", i, clip(a), clip(b))
 }
 
 func orDash(s string) string {

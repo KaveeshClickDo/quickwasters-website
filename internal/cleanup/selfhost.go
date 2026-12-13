@@ -22,10 +22,8 @@ var SelfHosted = map[string]string{
 	"https://fonts.googleapis.com/css?family=Open+Sans:400,600,700|Oswald:400,700|Raleway:400,700": VendorDir + "fonts/open-sans-oswald-raleway.css",
 	"https://fonts.googleapis.com/css?family=Karla":                                                VendorDir + "fonts/karla.css",
 	"https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap":                   VendorDir + "fonts/poppins.css",
-	// The theme's jQueryNav.css imports this one.
-	"https://fonts.googleapis.com/css?family=Roboto":                           VendorDir + "fonts/roboto.css",
-	"https://fonts.bunny.net/css?family=Roboto&ver=1.0":                        VendorDir + "fonts/roboto-bunny.css",
-	"https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css": VendorDir + "animate.css/4.1.1/animate.min.css",
+	"https://fonts.bunny.net/css?family=Roboto&ver=1.0":                                            VendorDir + "fonts/roboto-bunny.css",
+	"https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css":                     VendorDir + "animate.css/4.1.1/animate.min.css",
 	// The pages in the new design (the home page first) use Roboto from regular to bold.
 	"https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap": VendorDir + "fonts/roboto-400-700.css",
 }
@@ -114,8 +112,21 @@ var fileEdits = map[string][]fileEdit{
 		Old: "\n\t\tAOS.init();\n",
 		New: "\n",
 		Why: "AOS.init() removed: no page loads AOS any more (the newer-template pages took it from unpkg, in the scripts the shared footer replaced) and no element uses it",
-	}},
+	}, popupGuard[0], popupGuard[1]},
+	"/js/main.js": popupGuard,
 }
+
+// popupGuard makes the theme's scripts work without the quote pop-up, which went with the theme's header: they set
+// its buttons' click handlers first, and stopped at the first missing one.
+var popupGuard = []fileEdit{{
+	Old: "btn.onclick = function() {",
+	New: "if (btn && modal) btn.onclick = function() {",
+	Why: "the quote pop-up's button handler set only when the pop-up is there",
+}, {
+	Old: "span.onclick = function() {",
+	New: "if (span && modal) span.onclick = function() {",
+	Why: "the quote pop-up's close handler set only when the pop-up is there",
+}}
 
 // editFile makes the fileEdits for the file at p.
 func editFile(p string, b []byte) ([]byte, []string, error) {
