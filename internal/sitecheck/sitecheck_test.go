@@ -132,10 +132,20 @@ func TestEveryPageMayBeIndexed(t *testing.T) {
 	}
 }
 
-// The brand is spelled "Quick Wasters" in every page and part. Addresses, handles and the reviews widget, which shows
+// The phone numbers are written one way in every page, part and error page, in the text ("020 3538 0765") and in the links
+// ("tel:+442035380765"), and no page has a number the site doesn't know.
+func TestPhonesWrittenOneWay(t *testing.T) {
+	for name, b := range shown(t) {
+		if n := cleanup.PhonesLeft(b); n > 0 {
+			t.Errorf("%s: %d numbers or links written another way, or unknown", name, n)
+		}
+	}
+}
+
+// The brand is spelled "Quick Wasters" in every page, part and error page. Addresses, handles and the reviews widget, which shows
 // customers' own words, keep "Quickwasters".
 func TestBrandSpelledOneWay(t *testing.T) {
-	for name, b := range pagesAndParts(t) {
+	for name, b := range shown(t) {
 		if n := cleanup.OldBrand(b); n > 0 {
 			t.Errorf("%s: %q × %d", name, "Quickwasters", n)
 		}
@@ -277,6 +287,24 @@ func pagesAndParts(t *testing.T) map[string][]byte {
 	files := pages(t)
 	for _, p := range append([]string{"header.html", "footer.html"}, cleanup.OwnParts...) {
 		files["parts/"+p] = part(t, p)
+	}
+	return files
+}
+
+// shown returns every file people see: the pages, the parts and the error pages nginx sends itself.
+func shown(t *testing.T) map[string][]byte {
+	t.Helper()
+	files := pagesAndParts(t)
+	errs, err := filepath.Glob(filepath.Join(site, "errors", "*.html"))
+	if err != nil || len(errs) == 0 {
+		t.Fatalf("no error pages: %v", err)
+	}
+	for _, p := range errs {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files["errors/"+filepath.Base(p)] = b
 	}
 	return files
 }
