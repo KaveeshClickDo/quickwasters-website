@@ -2,7 +2,7 @@
 
 The public website of Quick Wasters (quickwasters.co.uk): plain HTML pages served by nginx, with one shared header
 and footer. Forms, the blog, redirects, the blog's sitemap and `robots.txt` come from the CMS (`quickwasters-cms`),
-which nginx sits in front of; the sitemap of the pages is written here (below). The images in the blog posts moved
+which nginx sits in front of; the sitemap of the pages and `llms.txt` are written here (below). The images in the blog posts moved
 from WordPress keep their old addresses and are served from `site/` with the pages' own files.
 
 ## Run it
@@ -158,6 +158,10 @@ old site's (`-seed`, once). The tests fail while the files are out of date.
 nginx asks the CMS for `robots.txt`; when the CMS fails or doesn't answer, it sends the copy in `site/errors/`, since
 crawlers read a robots.txt that fails as "disallow everything". Keep the copy the same as the CMS's.
 
+`site/llms.txt` (llmstxt.org) is written by hand: the business's facts as the pages state them, and a link to every
+page in the sitemap but the home page and the privacy policy, and to the blog. Change it with the pages it lists; the
+tests fail when a page is missing from it or it links an address that isn't a page.
+
 ## Checks
 ```
 go test ./...                # the clean-up rules and site/
@@ -172,8 +176,8 @@ and pages and stylesheets load nothing from other sites apart from the frames an
 page's search tags: one H1, `lang="en-GB"`, the share tags, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
 live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
-part and error page writes the phone numbers and spells the brand one way and shows no price, and that the sitemaps
-match the pages.
+part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no price, that
+the sitemaps match the pages, and that `llms.txt` lists the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
@@ -183,7 +187,8 @@ front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`
   folders are 404s from nginx;
 - what the CMS is sent: the address, Host with its port, the visitor's address, and no compression;
 - the size limits for forms and pages;
-- the "back in a moment" page when the CMS doesn't answer, and the saved `robots.txt`.
+- the "back in a moment" page when the CMS doesn't answer, and the saved `robots.txt`;
+- that `/llms.txt` is the file here, as UTF-8 text.
 
 CI (`.github/workflows/ci.yml`) runs both, and also a secret scan of every commit (gitleaks), gofmt, go vet,
 staticcheck, govulncheck and `nginx -t`. Dependabot (`.github/dependabot.yml`) suggests updates every week for the

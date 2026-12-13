@@ -92,6 +92,16 @@ func TestSiteConf(t *testing.T) {
 		}
 	})
 
+	t.Run("llms.txt is the site's file, as UTF-8 text", func(t *testing.T) {
+		r := s.get(t, "/llms.txt", nil)
+		if r.status != http.StatusOK || fromCMS(r) || r.body != read(t, "site/llms.txt") {
+			t.Fatalf("= %d (from the CMS: %v), want 200 with site/llms.txt", r.status, fromCMS(r))
+		}
+		if ct := r.header.Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+			t.Errorf("Content-Type %q, want text/plain; charset=utf-8", ct)
+		}
+	})
+
 	t.Run("WordPress's folders hold only the site's files", func(t *testing.T) {
 		for path, want := range map[string]int{
 			"/wp-content/uploads/2014/03/Waste-Removal-Watford-300x227.jpg": http.StatusOK,
