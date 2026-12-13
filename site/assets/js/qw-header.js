@@ -1,0 +1,107 @@
+// The header's menus. Without this script they still work: each dropdown is a <details>, and the phone menu button is
+// a link that shows the menu (#qw-nav:target). With it: the button opens and closes the menu in place, one dropdown is
+// open at a time, a mouse opens them on hover, Esc or a click outside closes them, and the link to the page you are on
+// is marked.
+(() => {
+	const header = document.querySelector(".qw-header");
+	if (!header) return;
+	const nav = header.querySelector("#qw-nav");
+	const toggle = header.querySelector(".qw-nav-toggle");
+	const menus = [...header.querySelectorAll(".qw-dd")];
+	const wide = window.matchMedia("(min-width: 1024px)");
+
+	const closeMenus = (except) => {
+		for (const d of menus) if (d !== except) d.open = false;
+	};
+
+	// The phone menu.
+	const isOpen = () => nav.classList.contains("qw-nav--open");
+	const setOpen = (open) => {
+		nav.classList.toggle("qw-nav--open", open);
+		toggle.setAttribute("aria-expanded", String(open));
+	};
+	if (nav && toggle) {
+		toggle.setAttribute("role", "button");
+		toggle.setAttribute("aria-expanded", "false");
+		toggle.addEventListener("click", (e) => {
+			e.preventDefault();
+			setOpen(!isOpen());
+		});
+		toggle.addEventListener("keydown", (e) => {
+			if (e.key === " ") {
+				e.preventDefault();
+				setOpen(!isOpen());
+			}
+		});
+		wide.addEventListener("change", () => {
+			setOpen(false);
+			closeMenus();
+		});
+	}
+
+	for (const d of menus) {
+		const summary = d.querySelector("summary");
+		// One open at a time, also in browsers that don't know <details name>.
+		d.addEventListener("toggle", () => {
+			if (d.open) closeMenus(d);
+		});
+		// On a wide screen, focus moving out of an open dropdown closes it.
+		d.addEventListener("focusout", (e) => {
+			if (wide.matches && e.relatedTarget && !d.contains(e.relatedTarget)) d.open = false;
+		});
+		// A mouse opens it on hover. A click straight after that keeps it open rather than closing it.
+		let timer = 0;
+		let hoverOpened = 0;
+		const item = d.parentElement;
+		item.addEventListener("pointerenter", (e) => {
+			if (e.pointerType !== "mouse" || !wide.matches) return;
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				if (!d.open) {
+					d.open = true;
+					hoverOpened = Date.now();
+				}
+			}, 120);
+		});
+		item.addEventListener("pointerleave", (e) => {
+			if (e.pointerType !== "mouse" || !wide.matches) return;
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				d.open = false;
+			}, 250);
+		});
+		summary.addEventListener("click", (e) => {
+			if (d.open && Date.now() - hoverOpened < 700) e.preventDefault();
+		});
+	}
+
+	// Esc closes the open dropdown and puts focus back on its button, or closes the phone menu.
+	document.addEventListener("keydown", (e) => {
+		if (e.key !== "Escape") return;
+		const open = menus.find((d) => d.open);
+		if (open) {
+			open.open = false;
+			open.querySelector("summary").focus();
+		} else if (nav && toggle && isOpen()) {
+			setOpen(false);
+			toggle.focus();
+		}
+	});
+
+	// A click or tap outside the header closes everything.
+	document.addEventListener("click", (e) => {
+		if (header.contains(e.target)) return;
+		closeMenus();
+		if (nav && toggle && isOpen()) setOpen(false);
+	});
+
+	// Mark the link to this page, and the menu item it's under. "/" is both Home and Same Day Rubbish Removal; only
+	// Home marks its menu item.
+	const here = window.location.pathname.replace(/index\.html$/, "");
+	for (const a of nav ? nav.querySelectorAll("a[href]") : []) {
+		if (a.getAttribute("href") !== here) continue;
+		a.setAttribute("aria-current", "page");
+		const item = a.closest(".qw-nav-list > li");
+		if (item && (here !== "/" || a.classList.contains("qw-nav-link"))) item.classList.add("qw-nav-item--current");
+	}
+})();

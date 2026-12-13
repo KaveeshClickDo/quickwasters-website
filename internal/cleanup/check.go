@@ -34,12 +34,17 @@ var Checks = []Check{
 
 var liveHost = regexp.MustCompile(`(?i)quickwasters\.co\.uk`)
 
+// The site's own copies of font files sit in folders named after the service they came from
+// ("/assets/vendor/fonts/fonts.gstatic.com/s/…"); a page that names one (to preload it) doesn't load from the service.
+var ownFontCopies = regexp.MustCompile(regexp.QuoteMeta(VendorDir+"fonts/") + `[\w.-]+/`)
+
 // Leftovers counts each check in a cleaned page or part, plus the live-site addresses left outside the places that
 // must keep them (canonical, og:url, og:image, twitter:image and the schema).
 func Leftovers(src []byte) map[string]int {
 	out := map[string]int{}
+	scan := ownFontCopies.ReplaceAll(src, []byte(VendorDir+"fonts/"))
 	for _, c := range Checks {
-		if n := len(c.Re.FindAllIndex(src, -1)); n > 0 {
+		if n := len(c.Re.FindAllIndex(scan, -1)); n > 0 {
 			out[c.Name] = n
 		}
 	}

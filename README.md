@@ -136,7 +136,6 @@ browser fetches only what a page's text needs), with the font files' addresses c
 |---|---|---|
 | `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins and Roboto | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
 | `animate.css/4.1.1/` | cdnjs | MIT (Animate.css) |
-| `flaticon/1384060.png`, the YouTube logo on the home page | Flaticon | Flaticon's licence: free use asks for a credit to the icon's author, unless the account is Premium |
 
 Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
 button (each in a frame), and reviewers' photos in the reviews widget.

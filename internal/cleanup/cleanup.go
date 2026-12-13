@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 
 	"quickwasters-website/internal/htmlscan"
@@ -28,15 +29,25 @@ const (
 	SchemaInclude = `<!--# include virtual="/parts/schema.html" -->`
 	// MenuScript marks the current page in the menu, which each page did for itself before the header was shared.
 	MenuScript = `<script src="/assets/js/menu-current.js" defer></script>`
+	// The header and footer of the new design, which the pages rebuilt by hand call instead (HandBuilt).
+	QwHeaderInclude = `<!--# include virtual="/parts/qw-header.html" -->`
+	QwFooterInclude = `<!--# include virtual="/parts/qw-footer.html" -->`
 )
 
 // OwnParts are the parts in site/parts written by hand; the script writes only the header and footer. schema.html is
-// in every page's head. The others are for the pages the CMS draws (the blog, its 404 page and its form replies),
-// which have no head or scripts of their own: head.html is the stylesheets the page files load in their head that the
-// header, footer and blog need, foot.html what the page files load after the footer (the quote pop-up's styles and
-// the menu's scripts), and blog-quote.html and blog-sidebar.html the quote box under every post and the post sidebar's
-// picture.
-var OwnParts = []string{"schema.html", "head.html", "foot.html", "blog-quote.html", "blog-sidebar.html"}
+// in every page's head. qw-header.html and qw-footer.html are the header and footer of the new design. The others are
+// for the pages the CMS draws (the blog, its 404 page and its form replies), which have no head or scripts of their
+// own: head.html is the stylesheets the page files load in their head that the header, footer and blog need, foot.html
+// what the page files load after the footer (the quote pop-up's styles and the menu's scripts), and blog-quote.html and
+// blog-sidebar.html the quote box under every post and the post sidebar's picture.
+var OwnParts = []string{"schema.html", "qw-header.html", "qw-footer.html", "head.html", "foot.html", "blog-quote.html", "blog-sidebar.html"}
+
+// HandBuilt are the page files rebuilt by hand in the new design. The script leaves them as they are: it doesn't
+// write them, but it keeps the files they use.
+var HandBuilt = []string{"index.html"}
+
+// IsHandBuilt reports whether a page file (with forward slashes) is rebuilt by hand.
+func IsHandBuilt(file string) bool { return slices.Contains(HandBuilt, file) }
 
 // Page is one page of the export, or one page saved from the live site that the export lacks.
 type Page struct {

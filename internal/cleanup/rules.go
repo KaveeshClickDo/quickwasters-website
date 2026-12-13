@@ -494,9 +494,9 @@ var brandTags = map[string]bool{
 var brandAttrs = map[string]bool{"alt": true, "title": true, "aria-label": true}
 
 // brand spells the brand one way in a page or a part: in its title, its title, description and site name tags, its
-// text, and the alt, title and aria-label attributes. Addresses and handles keep the old spelling, and so does the
-// reviews widget, which shows customers' own words and the business's name on Google. schema does the same in the
-// structured data.
+// text, and the alt, title and aria-label attributes. Addresses and handles keep the old spelling, and so do the
+// reviews (the old reviews widget, and each review card of the new design), which show customers' own words and the
+// business's name on Google. schema does the same in the structured data.
 func brand(src []byte, log *Log) []byte {
 	toks := htmlscan.Scan(src)
 	var edits []htmlscan.Edit
@@ -510,7 +510,7 @@ func brand(src []byte, log *Log) []byte {
 	for i := 0; i < len(toks); i++ {
 		switch t := toks[i]; t.Kind {
 		case htmlscan.StartTag:
-			if t.HasClass("wp-gr") { // the reviews widget
+			if t.HasClass("wp-gr") || t.HasClass("qw-review") { // the reviews
 				if e := htmlscan.MatchingEnd(toks, i); e > i {
 					i = e
 				}

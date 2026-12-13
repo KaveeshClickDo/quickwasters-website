@@ -4,7 +4,8 @@
 //	go run ./cmd/cleanup -from EXPORT -saved SAVED_PAGES -extra EXTRA_FILES -report out/cleanup-report.md
 //
 // Until the content freeze, every change to the pages is a rule in internal/cleanup, so this can run again on a
-// fresh export. It writes pages, the header and footer, and files, and never deletes anything in the site folder.
+// fresh export. It writes pages, the header and footer, and files, and never deletes anything in the site folder. The
+// pages rebuilt by hand in the new design (cleanup.HandBuilt) aren't written.
 package main
 
 import (
@@ -103,10 +104,15 @@ func run(from, saved, extra, to, only, reportFile string) error {
 	describeOdd(w, "header", header, hOdd, func(r *cleanup.Result) []byte { return r.Header })
 	describeOdd(w, "footer", footer, fOdd, func(r *cleanup.Result) []byte { return r.Footer })
 
-	// Write the pages and the parts.
+	// Write the pages and the parts. The pages rebuilt by hand stay as they are.
 	files := map[string][]byte{"parts/header.html": header, "parts/footer.html": footer}
+	var written []*cleanup.Result
 	for _, r := range results {
+		if cleanup.IsHandBuilt(r.Page.File) {
+			continue
+		}
 		files[r.Page.File] = r.HTML
+		written = append(written, r)
 	}
 	names := make([]string, 0, len(files))
 	for n := range files {
@@ -122,14 +128,16 @@ func run(from, saved, extra, to, only, reportFile string) error {
 			return err
 		}
 	}
-	w("\n## Pages written (%d)\n", len(results))
-	for _, r := range results {
+	w("\n## Pages written (%d)\n", len(written))
+	for _, r := range written {
 		w("- `%s` → `%s`\n", r.Page.Path, r.Page.File)
 	}
+	w("\nRebuilt by hand in the new design, so not written: `%s`.\n", strings.Join(cleanup.HandBuilt, "`, `"))
 
-	// The files they use, the files the parts written by hand name (the schema's logo, and the stylesheets, scripts
-	// and picture of the pages the CMS draws), the files the blog posts use (the CMS draws the posts, and nginx serves
-	// their files from here), and /favicon.ico, which browsers ask every site for when a page names no icon.
+	// The files they use, the files the pages and parts written by hand name (the new design's pictures, stylesheets
+	// and scripts, the schema's logo, and the stylesheets, scripts and picture of the pages the CMS draws), the files
+	// the blog posts use (the CMS draws the posts, and nginx serves their files from here), and /favicon.ico, which
+	// browsers ask every site for when a page names no icon.
 	set := map[string]bool{"/favicon.ico": true}
 	for _, f := range cleanup.BlogFiles {
 		set[f] = true
@@ -139,10 +147,14 @@ func run(from, saved, extra, to, only, reportFile string) error {
 			set[ref] = true
 		}
 	}
+	byHand := append([]string(nil), cleanup.HandBuilt...)
 	for _, p := range cleanup.OwnParts {
-		b, err := os.ReadFile(filepath.Join(to, "parts", p))
+		byHand = append(byHand, "parts/"+p)
+	}
+	for _, f := range byHand {
+		b, err := os.ReadFile(filepath.Join(to, filepath.FromSlash(f)))
 		if err != nil {
-			return fmt.Errorf("a part written by hand: %w", err)
+			return fmt.Errorf("a file written by hand: %w", err)
 		}
 		for _, ref := range cleanup.Refs(b) {
 			set[ref] = true

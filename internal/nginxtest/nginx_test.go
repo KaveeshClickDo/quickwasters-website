@@ -30,11 +30,17 @@ const root = "../.."
 func TestSiteConf(t *testing.T) {
 	s := start(t)
 	header, footer := read(t, "site/parts/header.html"), read(t, "site/parts/footer.html")
+	qwHeader, qwFooter := read(t, "site/parts/qw-header.html"), read(t, "site/parts/qw-footer.html")
 
-	// whole checks that nginx filled in the shared parts.
+	// whole checks that nginx filled in the shared parts: the new design's on the home page, which is rebuilt in it,
+	// and the old ones on the other pages.
 	whole := func(t *testing.T, path string, r response) {
 		t.Helper()
-		if !strings.Contains(r.body, header) || !strings.Contains(r.body, footer) {
+		h, f := header, footer
+		if p, _, _ := strings.Cut(path, "?"); p == "/" {
+			h, f = qwHeader, qwFooter
+		}
+		if !strings.Contains(r.body, h) || !strings.Contains(r.body, f) {
 			t.Errorf("%s: the header or the footer is missing", path)
 		}
 		if strings.Contains(r.body, "<!--#") {
@@ -44,13 +50,16 @@ func TestSiteConf(t *testing.T) {
 	fromCMS := func(r response) bool { return r.header.Get("X-Stand-In") == "cms" }
 
 	t.Run("a page file has its parts", func(t *testing.T) {
-		r := s.get(t, "/", nil)
-		if r.status != http.StatusOK || fromCMS(r) {
-			t.Fatalf("/ = %d (from the CMS: %v), want 200 from the page file", r.status, fromCMS(r))
-		}
-		whole(t, "/", r)
-		if schema := read(t, "site/parts/schema.html"); !strings.Contains(r.body, schema) {
-			t.Error("/: the schema part is missing")
+		for _, path := range []string{"/", "/house-clearance/"} {
+			r := s.get(t, path, nil)
+			if r.status != http.StatusOK || fromCMS(r) {
+				t.Errorf("%s = %d (from the CMS: %v), want 200 from the page file", path, r.status, fromCMS(r))
+				continue
+			}
+			whole(t, path, r)
+			if schema := read(t, "site/parts/schema.html"); !strings.Contains(r.body, schema) {
+				t.Errorf("%s: the schema part is missing", path)
+			}
 		}
 	})
 
