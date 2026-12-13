@@ -79,7 +79,7 @@ func Clean(p Page, src []byte) (*Result, error) {
 
 	base := p.base()
 	r := &Result{Page: p, Log: log}
-	r.HTML = seo(cleanFragment(page.Bytes(), base, log, "page"), p, log)
+	r.HTML = prices(seo(cleanFragment(page.Bytes(), base, log, "page"), p, log), p, log)
 	r.Header = cleanFragment(src[hStart:hEnd], base, log, "part")
 	r.Header = append(bytes.TrimLeft(r.Header, "\r\n"), []byte("\n"+MenuScript+"\n")...)
 	r.Footer = append(cleanFragment(src[fStart:fEnd], base, log, "part"), '\n')
