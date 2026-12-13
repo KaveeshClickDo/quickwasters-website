@@ -426,6 +426,129 @@ func whatsappDigits(link string) string {
 	return d
 }
 
+// The brand is spelled "Quick Wasters". The pages also spelled it "Quickwasters": in titles, share tags,
+// descriptions, headings, the logo's alternative text and the structured data.
+const (
+	Brand    = "Quick Wasters"
+	oldBrand = "Quickwasters"
+)
+
+// Meta tags whose content names the page or the site, or describes the page.
+var brandTags = map[string]bool{
+	"description": true, "og:title": true, "og:description": true, "og:site_name": true,
+	"twitter:title": true, "twitter:description": true,
+}
+
+// Attributes whose words people read: alternative text, tooltips and labels.
+var brandAttrs = map[string]bool{"alt": true, "title": true, "aria-label": true}
+
+// brand spells the brand one way in a page or a part: in its title, its title, description and site name tags, its
+// text, and the alt, title and aria-label attributes. Addresses and handles keep the old spelling, and so does the
+// reviews widget, which shows customers' own words and the business's name on Google. schema does the same in the
+// structured data.
+func brand(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	fix := func(start, end int, s string) {
+		if s, n := brandName(s); n > 0 {
+			edits = append(edits, htmlscan.Edit{Start: start, End: end, New: s})
+			log.Add("brand: spelled Quick Wasters", n)
+		}
+	}
+	prev := ""
+	for i := 0; i < len(toks); i++ {
+		switch t := toks[i]; t.Kind {
+		case htmlscan.StartTag:
+			if t.HasClass("wp-gr") { // the reviews widget
+				if e := htmlscan.MatchingEnd(toks, i); e > i {
+					i = e
+				}
+				prev = ""
+				continue
+			}
+			prev = t.Name
+			name, _ := t.Attr("name")
+			prop, _ := t.Attr("property")
+			meta := t.Name == "meta" && (brandTags[strings.ToLower(name)] || brandTags[prop])
+			for _, a := range t.Attrs {
+				if a.ValStart >= 0 && (brandAttrs[a.Name] || meta && a.Name == "content") {
+					fix(a.ValStart, a.ValEnd, a.Value)
+				}
+			}
+		case htmlscan.EndTag:
+			prev = ""
+		case htmlscan.Text:
+			if prev != "script" && prev != "style" {
+				fix(t.Start, t.End, string(src[t.Start:t.End]))
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// OldBrand counts the places in a cleaned page or part that still spell the brand "Quickwasters": the ones brand
+// would change, and the same in its JSON-LD.
+func OldBrand(src []byte) int {
+	log := NewLog()
+	brand(src, log)
+	n := log.Counts["brand: spelled Quick Wasters"]
+	toks := htmlscan.Scan(src)
+	for i, t := range toks {
+		if typ, _ := t.Attr("type"); t.Kind == htmlscan.StartTag && t.Name == "script" && strings.EqualFold(typ, "application/ld+json") &&
+			i+1 < len(toks) && toks[i+1].Kind == htmlscan.Text {
+			_, k := brandName(string(src[toks[i+1].Start:toks[i+1].End]))
+			n += k
+		}
+	}
+	return n
+}
+
+// brandName spells the brand "Quick Wasters" in s, and returns how many it changed. Addresses, handles and file
+// names that contain the old spelling keep it: "@Quickwasters_uk", "/pages/Quickwasters/", "%20Quickwasters",
+// "Quickwasters.co.uk". A title that now names the brand twice, as "… By Quick Wasters - Quick Wasters", loses the
+// ending.
+func brandName(s string) (string, int) {
+	var b strings.Builder
+	n := 0
+	rest := s
+	for {
+		i := strings.Index(rest, oldBrand)
+		if i < 0 {
+			break
+		}
+		j := i + len(oldBrand)
+		before, after := byte(' '), byte(' ')
+		if i > 0 {
+			before = rest[i-1]
+		}
+		if j < len(rest) {
+			after = rest[j]
+		}
+		if wordByte(before) || strings.IndexByte("/@.%", before) >= 0 || wordByte(after) || after == '/' || strings.HasPrefix(rest[j:], ".co") {
+			b.WriteString(rest[:j])
+		} else {
+			b.WriteString(rest[:i] + Brand)
+			n++
+		}
+		rest = rest[j:]
+	}
+	b.WriteString(rest)
+	out := b.String()
+	if n > 0 && strings.Count(out, Brand) > 1 {
+		for _, end := range []string{" - " + Brand, " | " + Brand, " ~ " + Brand} {
+			if strings.HasSuffix(out, end) {
+				out = strings.TrimSuffix(out, end)
+				break
+			}
+		}
+	}
+	return out, n
+}
+
+func wordByte(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
 // WordPress's marks for the menu item of the page being shown (Max Mega Menu prefixes them with "mega-").
 var currentMarker = regexp.MustCompile(`^(mega-)?(current[-_]|page_item$|page-item-\d+$)`)
 

@@ -25,12 +25,51 @@ const (
 )
 
 // seo fixes what search engines and share previews read wrong, and nothing else: the page's language, its share
-// tags, its main heading and its structured data. Titles, descriptions and text stay as they are.
+// tags, whether it may be indexed, its main heading and its structured data. Titles, descriptions and text stay as
+// they are.
 func seo(src []byte, p Page, log *Log) []byte {
 	src = language(src, log)
 	src = shareTags(src, log)
+	src = robots(src, p, log)
 	src = headings(src, p, log)
 	return schema(src, p, log)
+}
+
+// Pages that search engines may index, although the export marks them noindex. /prices/ was hidden because of its
+// prices, which come off the site.
+var indexed = map[string]bool{"/contact-us/": true, "/prices/": true, "/privacy-policy/": true}
+
+// robots lets search engines index the pages in indexed: noindex and nofollow go from their robots tag, and its
+// other values stay.
+func robots(src []byte, p Page, log *Log) []byte {
+	if !indexed[p.Path] {
+		return src
+	}
+	var edits []htmlscan.Edit
+	for _, t := range htmlscan.Scan(src) {
+		if name, _ := t.Attr("name"); t.Kind != htmlscan.StartTag || t.Name != "meta" || !strings.EqualFold(name, "robots") {
+			continue
+		}
+		for _, a := range t.Attrs {
+			if a.Name != "content" || a.ValStart < 0 {
+				continue
+			}
+			var keep []string
+			for _, v := range strings.Split(a.Value, ",") {
+				if v = strings.TrimSpace(v); v != "" && !strings.EqualFold(v, "noindex") && !strings.EqualFold(v, "nofollow") {
+					keep = append(keep, v)
+				}
+			}
+			if len(keep) == 0 {
+				keep = []string{"max-image-preview:large"} // what the site's other pages say
+			}
+			if v := strings.Join(keep, ", "); v != a.Value {
+				edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: v})
+				log.Add("robots: noindex and nofollow removed", 1)
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
 }
 
 // language sets <html lang> to British English. The pages said "en".
@@ -353,7 +392,8 @@ func editGraph(raw []byte, p Page, h1, description string) ([]byte, error) {
 // Keys whose value is one address.
 var addressKeys = map[string]bool{"@id": true, "url": true, "item": true, "contentUrl": true, "mainEntityOfPage": true}
 
-// fixValues decodes the text in a JSON value and makes the addresses in it live addresses.
+// fixValues decodes the text in a JSON value, makes the addresses in it live addresses, and spells the brand
+// "Quick Wasters" in the rest.
 func fixValues(v any, key string, base *url.URL) any {
 	switch x := v.(type) {
 	case map[string]any:
@@ -369,8 +409,9 @@ func fixValues(v any, key string, base *url.URL) any {
 	case string:
 		s := html.UnescapeString(x)
 		if addressKeys[key] {
-			s = liveAddress(base, s)
+			return liveAddress(base, s)
 		}
+		s, _ = brandName(s)
 		return s
 	}
 	return v

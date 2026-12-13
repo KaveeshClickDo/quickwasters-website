@@ -154,6 +154,7 @@ func cleanFragment(src []byte, base *url.URL, log *Log, kind string) []byte {
 	src = selfHost(src, log)
 	src = pageForms(src, log)
 	src = phones(src, log)
+	src = brand(src, log)
 	if kind == "part" {
 		src = menuMarkers(src, log)
 		src = quoteButtons(src, log)
