@@ -15,9 +15,9 @@ import (
 const VendorDir = "/assets/vendor/"
 
 // SelfHosted maps each file the pages loaded from another site to the site's own copy, saved by cmd/selfhost: the
-// font stylesheets of Google Fonts and Bunny Fonts (saved with their font files), animate.css from cdnjs, and the
-// home page's YouTube logo from Flaticon. A visit then asks no other site for fonts, styles or that image, which is
-// faster and sends visitors' addresses to no one. Keys are the addresses with HTML entities decoded.
+// font stylesheets of Google Fonts and Bunny Fonts (saved with their font files) and animate.css from cdnjs. A visit
+// then asks no other site for fonts or styles, which is faster and sends visitors' addresses to no one. Keys are the
+// addresses with HTML entities decoded.
 var SelfHosted = map[string]string{
 	"https://fonts.googleapis.com/css?family=Open+Sans:400,600,700|Oswald:400,700|Raleway:400,700": VendorDir + "fonts/open-sans-oswald-raleway.css",
 	"https://fonts.googleapis.com/css?family=Karla":                                                VendorDir + "fonts/karla.css",
@@ -26,7 +26,8 @@ var SelfHosted = map[string]string{
 	"https://fonts.googleapis.com/css?family=Roboto":                           VendorDir + "fonts/roboto.css",
 	"https://fonts.bunny.net/css?family=Roboto&ver=1.0":                        VendorDir + "fonts/roboto-bunny.css",
 	"https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css": VendorDir + "animate.css/4.1.1/animate.min.css",
-	"https://cdn-icons-png.flaticon.com/512/1384/1384060.png":                  VendorDir + "flaticon/1384060.png",
+	// The pages in the new design (the home page first) use Roboto from regular to bold.
+	"https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap": VendorDir + "fonts/roboto-400-700.css",
 }
 
 // fontHosts serve the font files named by the font stylesheets in SelfHosted.

@@ -78,6 +78,23 @@ func TestWordPressRemoved(t *testing.T) {
 	}
 }
 
+// A page may name the site's own copy of a font file, kept in a folder named after the service it came from.
+func TestLeftoversKnowOwnFontCopies(t *testing.T) {
+	own := `<link rel="preload" href="/assets/vendor/fonts/fonts.gstatic.com/s/roboto/v51/a.woff2" as="font" type="font/woff2" crossorigin>`
+	if left := Leftovers([]byte(own)); len(left) > 0 {
+		t.Errorf("the site's own copy: %v", left)
+	}
+	for _, s := range []string{
+		`<link rel="preload" href="https://fonts.gstatic.com/s/roboto/v51/a.woff2" as="font">`,
+		`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto">`,
+		`<script>var f = "https:\/\/fonts.googleapis.com\/css";</script>`,
+	} {
+		if Leftovers([]byte(s))["Google Fonts"] != 1 {
+			t.Errorf("not counted: %s", s)
+		}
+	}
+}
+
 func TestAPIKeysRemoved(t *testing.T) {
 	key := "AIza" + strings.Repeat("0", 35) // made here, so this file holds no key for a scanner to find
 	log := NewLog()

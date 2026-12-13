@@ -60,22 +60,118 @@ func part(t *testing.T, name string) []byte {
 	return b
 }
 
+// Every page calls one header and one footer: the pages rebuilt by hand the new design's, the others the shared copy
+// of the old ones.
 func TestEveryPageCallsTheSharedParts(t *testing.T) {
-	part(t, "header.html")
-	part(t, "footer.html")
+	for _, p := range []string{"header.html", "footer.html", "qw-header.html", "qw-footer.html"} {
+		part(t, p)
+	}
 	for name, b := range pages(t) {
 		s := string(b)
-		h, f := strings.Count(s, cleanup.HeaderInclude), strings.Count(s, cleanup.FooterInclude)
+		header, footer := cleanup.HeaderInclude, cleanup.FooterInclude
+		others := []string{cleanup.QwHeaderInclude, cleanup.QwFooterInclude}
+		if cleanup.IsHandBuilt(name) {
+			header, footer, others[0], others[1] = others[0], others[1], header, footer
+		}
+		h, f := strings.Count(s, header), strings.Count(s, footer)
 		if h != 1 || f != 1 {
 			t.Errorf("%s: %d header and %d footer include lines, want 1 each", name, h, f)
 			continue
 		}
+		for _, o := range others {
+			if strings.Contains(s, o) {
+				t.Errorf("%s: also calls %s", name, o)
+			}
+		}
 		body := strings.Index(s, "<body")
-		if body < 0 || strings.Index(s, cleanup.HeaderInclude) < body || strings.Index(s, cleanup.FooterInclude) < strings.Index(s, cleanup.HeaderInclude) {
+		if body < 0 || strings.Index(s, header) < body || strings.Index(s, footer) < strings.Index(s, header) {
 			t.Errorf("%s: include lines out of place", name)
 		}
 		if strings.Contains(s, `id="mega-menu-wrap-primary"`) || strings.Contains(s, "<footer>") {
 			t.Errorf("%s: still has its own copy of the menu or footer", name)
+		}
+	}
+}
+
+// The new design's menu links every page of the pages' sitemap, and the footer the privacy policy; and every link in
+// its header and footer to a page of the site goes to a page that's there, or to the blog, which the CMS serves.
+func TestNewMenuLinksEveryPage(t *testing.T) {
+	links := func(b []byte) map[string]bool {
+		out := map[string]bool{}
+		for _, tok := range htmlscan.Scan(b) {
+			if href, ok := tok.Attr("href"); ok && tok.Kind == htmlscan.StartTag && tok.Name == "a" && strings.HasPrefix(href, "/") {
+				out[href] = true
+			}
+		}
+		return out
+	}
+	header, footer := links(part(t, "qw-header.html")), links(part(t, "qw-footer.html"))
+	pages, err := sitemap.Pages(site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	isPage := map[string]bool{"/blog/": true}
+	for _, p := range pages {
+		isPage[p.Path] = true
+		switch {
+		case p.Path == "/privacy-policy/":
+			if !footer[p.Path] {
+				t.Errorf("the new footer doesn't link %s", p.Path)
+			}
+		case !header[p.Path]:
+			t.Errorf("the new menu doesn't link %s", p.Path)
+		}
+	}
+	for name, l := range map[string]map[string]bool{"qw-header.html": header, "qw-footer.html": footer} {
+		for href := range l {
+			if path, _, _ := strings.Cut(href, "#"); path != "" && !isPage[path] {
+				t.Errorf("parts/%s links %s, which isn't a page of the site", name, href)
+			}
+		}
+	}
+}
+
+// The new design's parts and the pages rebuilt in it are plain HTML: the parts' classes all start with "qw-" (so the
+// old theme's styles can't reach them), and neither has inline scripts, event handler attributes or style
+// attributes. Scripts come from files, and the only script blocks are structured data.
+func TestNewDesignIsPlainHTML(t *testing.T) {
+	files := map[string][]byte{}
+	for _, p := range []string{"qw-header.html", "qw-footer.html"} {
+		files["parts/"+p] = part(t, p)
+	}
+	all := pages(t)
+	for _, f := range cleanup.HandBuilt {
+		if all[f] == nil {
+			t.Fatalf("%s is in cleanup.HandBuilt but isn't a page", f)
+		}
+		files[f] = all[f]
+	}
+	for name, b := range files {
+		toks := htmlscan.Scan(b)
+		for i, tok := range toks {
+			if tok.Kind != htmlscan.StartTag {
+				continue
+			}
+			for _, a := range tok.Attrs {
+				switch {
+				case strings.HasPrefix(a.Name, "on") || a.Name == "style":
+					t.Errorf("%s: <%s %s=…>", name, tok.Name, a.Name)
+				case a.Name == "class" && strings.HasPrefix(name, "parts/"):
+					for _, c := range strings.Fields(a.Value) {
+						if !strings.HasPrefix(c, "qw-") {
+							t.Errorf("%s: class %q", name, c)
+						}
+					}
+				}
+			}
+			if tok.Name == "script" {
+				typ, _ := tok.Attr("type")
+				_, hasSrc := tok.Attr("src")
+				empty := i+1 < len(toks) && toks[i+1].Kind == htmlscan.EndTag
+				if !strings.EqualFold(typ, "application/ld+json") && !(hasSrc && empty) {
+					t.Errorf("%s: an inline script", name)
+				}
+			}
 		}
 	}
 }

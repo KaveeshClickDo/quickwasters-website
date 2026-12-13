@@ -17,7 +17,6 @@ func TestSelfHost(t *testing.T) {
 		`<link rel='stylesheet' href='https://fonts.bunny.net/css?family=Roboto&#038;ver=1.0' />`,
 		`<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">`,
 		`<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>`,
-		`<img decoding="async" src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png" alt="YouTube Logo">`,
 		`<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato">`, // not in the list: left for the checks to find
 		`<iframe src="https://www.youtube.com/embed/x"></iframe>`,
 	}, "\n")
@@ -30,7 +29,6 @@ func TestSelfHost(t *testing.T) {
 		`<link rel='stylesheet' href='/assets/vendor/fonts/roboto-bunny.css' />`,
 		`<link href="/assets/vendor/fonts/poppins.css" rel="stylesheet">`,
 		`<link rel="stylesheet" href="/assets/vendor/animate.css/4.1.1/animate.min.css"/>`,
-		`<img decoding="async" src="/assets/vendor/flaticon/1384060.png" alt="YouTube Logo">`,
 		`<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato">`,
 		`<iframe src="https://www.youtube.com/embed/x"></iframe>`,
 	}, "\n")
@@ -38,7 +36,7 @@ func TestSelfHost(t *testing.T) {
 	if got := string(selfHost([]byte(in), log)); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
-	if log.Counts["removed: early connection to a font service"] != 3 || log.Counts["files from other sites: the site's own copy used"] != 5 {
+	if log.Counts["removed: early connection to a font service"] != 3 || log.Counts["files from other sites: the site's own copy used"] != 4 {
 		t.Errorf("log = %v", log.Counts)
 	}
 }
