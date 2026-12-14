@@ -167,6 +167,13 @@ func run(from, saved, extra, to, only, reportFile string) error {
 	}
 
 	// What the rules did.
+	// Last, the site's own stylesheets and scripts get their versions in every page, part and error page.
+	links, versioned, err := cleanup.VersionSite(to)
+	if err != nil {
+		return err
+	}
+	w("\n## Versions\n%d links in %d files given their file's version (/assets/…?v=).\n", links, versioned)
+
 	w("\n## What the rules did\n| Rule | Times |\n|---|---|\n")
 	for _, k := range log.Keys() {
 		w("| %s | %d |\n", k, log.Counts[k])

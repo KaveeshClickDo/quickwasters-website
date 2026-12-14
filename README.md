@@ -40,6 +40,7 @@ two together isn't set up for Linux yet.
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
 | `cmd/cleanup/` | The clean-up script that makes `site/` from the WordPress export |
 | `cmd/selfhost/` | Saves the copies in `site/assets/vendor/` |
+| `cmd/versions/` | Writes each of the site's own stylesheets' and scripts' version into the links that load them (below) |
 | `internal/cleanup/` | Its rules, and `blog-files.txt`, the files the blog posts use |
 | `cmd/sitemap/`, `internal/sitemap/` | Writes the sitemaps (below); `internal/sitemap/dates.csv` keeps when each page last changed |
 | `internal/htmlscan/` | A small HTML scanner, so the script changes only what a rule touches |
@@ -152,6 +153,18 @@ browser fetches only what a page's text needs), with the font files' addresses c
 
 Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
 button (each in a frame), and reviewers' photos in the reviews widget.
+
+## Versions of the site's own stylesheets and scripts
+nginx lets browsers keep stylesheets, scripts and pictures for a week. So that a changed file still reaches every
+browser at once, each link to one of the site's own stylesheets or scripts (under `/assets/`) carries a version taken
+from the file's content: `/assets/css/qw-home.css?v=1545f32c`. A changed file gets a new address; an unchanged one
+stays cached. After changing a file under `site/assets/`, run:
+
+```
+go run ./cmd/versions
+```
+
+The clean-up script runs it too, and a site check fails until every version is the file's current one.
 
 ## Sitemaps
 `/sitemap.xml` is an index of two sitemaps: `/sitemap-pages.xml`, the pages here, and `/sitemap-blog.xml`, the blog,

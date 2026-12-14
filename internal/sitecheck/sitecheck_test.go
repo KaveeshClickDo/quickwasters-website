@@ -107,7 +107,7 @@ func TestEveryPageLoadsTheParts(t *testing.T) {
 				t.Errorf("%s loads %s, a file of the theme's header", name, path)
 			}
 			if inHead && tok.Name == "link" && addr != "" {
-				styles = append(styles, addr)
+				styles = append(styles, path) // without its version
 			}
 		}
 		n := len(cleanup.PartsStyles)
@@ -280,6 +280,36 @@ func pageText(b []byte) string {
 		}
 	}
 	return strings.Join(strings.Fields(html.UnescapeString(sb.String())), " ")
+}
+
+// Every link to the site's own stylesheets and scripts carries the version of the file as it is now, so browsers
+// that keep files for a week still fetch a changed one at once. After changing a file under site/assets/, run
+// go run ./cmd/versions.
+func TestOwnFilesHaveVersions(t *testing.T) {
+	versions := cleanup.SiteVersions(site)
+	for name, b := range shown(t) {
+		if !strings.HasSuffix(name, ".html") {
+			continue
+		}
+		for _, tok := range htmlscan.Scan(b) {
+			if tok.Kind != htmlscan.StartTag || (tok.Name != "link" && tok.Name != "script") {
+				continue
+			}
+			for _, a := range []string{"href", "src"} {
+				addr, _ := tok.Attr(a)
+				path, own := cleanup.OwnAsset(addr)
+				if !own {
+					continue
+				}
+				v, ok := versions(path)
+				if !ok {
+					t.Errorf("%s: %s isn't there", name, path)
+				} else if addr != path+"?v="+v {
+					t.Errorf("%s: %s should be %s?v=%s (run go run ./cmd/versions)", name, addr, path, v)
+				}
+			}
+		}
+	}
 }
 
 // Every form that posts to the CMS carries its spam checks right after its start tag: the time stamp nginx writes in,
@@ -639,7 +669,7 @@ func TestParts(t *testing.T) {
 			case tok.Kind == htmlscan.EndTag && tok.Name == "script":
 			case tok.Kind == htmlscan.StartTag && loads(tok) != "":
 				addr := loads(tok)
-				if !loaded[addr] && addr != "/assets/css/blog.css" {
+				if path, _, _ := strings.Cut(addr, "?"); !loaded[addr] && path != "/assets/css/blog.css" {
 					t.Errorf("parts/%s loads %s, which no page file loads", name, addr)
 				}
 				if tok.Name == "script" && (i+1 >= len(toks) || toks[i+1].Kind != htmlscan.EndTag) {
