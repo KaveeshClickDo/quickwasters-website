@@ -1,407 +1,93 @@
-/* The base of the pages in the new design (the home page first): page-wide resets, the content width, section
-   headings, buttons and small shared pieces. The design values are in qw-parts.css, which every page loads. */
+/* The base of the home page, from the design (styles.css): page-wide resets, the content width and the buttons. The
+   design values are in qw-parts.css, which every page loads; these three are the design's and only the home page's. */
+
+:root {
+  --qw-white: #fff;
+  --qw-bg: #fff;
+  --qw-radius-pill: 999px;
+}
 
 *,
 *::before,
 *::after {
-	box-sizing: border-box;
+  box-sizing: border-box;
 }
+
 html {
-	-webkit-text-size-adjust: 100%;
-	scroll-behavior: smooth;
+  scroll-behavior: smooth;
 }
+
 body {
-	margin: 0;
-	background: #fff;
-	color: var(--qw-ink);
-	font: 400 16px/1.6 var(--qw-font);
-	-webkit-font-smoothing: antialiased;
+  margin: 0;
+  font-family: var(--qw-font);
+  color: var(--qw-ink);
+  background: var(--qw-bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
+
 img {
-	display: block;
-	max-width: 100%;
-	height: auto;
+  max-width: 100%;
+  height: auto; /* the site adds width and height to every image (no jumps while loading); the design's sizes rule */
+  display: block;
 }
+
 a {
-	color: var(--qw-green-dark);
+  color: inherit;
+  text-decoration: none;
 }
-a:hover {
-	color: var(--qw-green-darker);
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
-:focus-visible {
-	outline: 2px solid var(--qw-green-dark);
-	outline-offset: 3px;
+
+button {
+  font-family: inherit;
+  cursor: pointer;
 }
-button,
+
 input,
 select {
-	font: inherit;
-}
-h1,
-h2,
-h3,
-p,
-figure,
-blockquote {
-	margin: 0;
-}
-h1,
-h2,
-h3 {
-	color: #0d1f12;
-	line-height: 1.15;
-}
-/* No weight, so each list's own class sets its spacing. */
-:where(ul[class]) {
-	margin: 0;
-	padding: 0;
-	list-style: none;
+  font-family: inherit;
+  font-size: 15px;
 }
 
-.qw-visually-hidden {
-	position: absolute !important;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip: rect(0 0 0 0);
-	white-space: nowrap;
-	border: 0;
-}
 .qw-container {
-	width: 100%;
-	max-width: var(--qw-container);
-	margin-inline: auto;
-	padding-inline: var(--qw-gutter);
+  width: 100%;
+  max-width: var(--qw-container);
+  margin-inline: auto;
+  padding-inline: var(--qw-gutter);
 }
 
-/* Sections and their headings */
-.qw-section {
-	padding-block: clamp(52px, 6vw, 100px);
-}
-.qw-section-head {
-	margin-bottom: clamp(26px, 3vw, 46px);
-}
-.qw-section-head h2 {
-	font-size: clamp(28px, 2.9vw, 46px);
-	font-weight: 700;
-	letter-spacing: -.02em;
-	line-height: 1.12;
-}
-.qw-section-head--center {
-	max-width: 920px;
-	margin-inline: auto;
-	text-align: center;
-}
-.qw-section-head--split {
-	display: grid;
-	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-	align-items: end;
-	gap: clamp(20px, 4vw, 72px);
-}
-.qw-section-head--light h2,
-.qw-section-head--light .qw-eyebrow {
-	color: #fff;
-}
-.qw-eyebrow {
-	margin-bottom: 12px;
-	color: var(--qw-green-dark);
-	font-size: clamp(12px, .95vw, 15px);
-	font-weight: 700;
-	letter-spacing: .12em;
-	line-height: 1.4;
-	text-transform: uppercase;
-}
-.qw-section-lead {
-	margin-top: 14px;
-	color: var(--qw-ink-soft);
-	font-size: clamp(16px, 1.2vw, 19px);
-}
-.qw-section-intro {
-	color: #39463e;
-	font-size: clamp(16px, 1.1vw, 18px);
-}
-.qw-section-intro p + p {
-	margin-top: 12px;
-}
-@media (max-width: 849.98px) {
-	.qw-section-head--split {
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-	}
+/* Buttons */
+.qw-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 17px 32px;
+  border-radius: var(--qw-radius-pill);
+  font-weight: 600;
+  font-size: 16px;
+  border: none;
+  white-space: nowrap;
+  transition: background var(--qw-fast), transform var(--qw-fast), box-shadow var(--qw-fast);
 }
 
-/* Buttons (qw-btn itself is in qw-parts.css) */
-.qw-btn svg {
-	flex-shrink: 0;
-}
-.qw-btn--glass {
-	border: 1px solid rgba(255, 255, 255, .45);
-	background: rgba(255, 255, 255, .12);
-}
-.qw-btn--glass:hover,
-.qw-btn--glass:focus {
-	background: rgba(255, 255, 255, .24);
-}
-.qw-btn--light {
-	background: #fff;
-	color: var(--qw-green-darker);
-}
-.qw-btn--light:hover,
-.qw-btn--light:focus {
-	background: var(--qw-green-light);
-	color: var(--qw-green-darker);
-}
-.qw-btn--outline {
-	border: 2px solid var(--qw-green-dark);
-	background: #fff;
-	color: var(--qw-green-dark);
-}
-.qw-btn--outline:hover,
-.qw-btn--outline:focus {
-	background: var(--qw-green-light);
-	color: var(--qw-green-darker);
-}
-.qw-btn--youtube {
-	background: #c4302b;
-}
-.qw-btn--youtube:hover,
-.qw-btn--youtube:focus {
-	background: #9f2420;
-}
-/* The play triangle in YouTube's logo takes the button's colour. */
-.qw-yt-play {
-	fill: #c4302b;
-	transition: fill var(--qw-fast);
-}
-.qw-btn--youtube:hover .qw-yt-play,
-.qw-btn--youtube:focus .qw-yt-play {
-	fill: #9f2420;
-}
-.qw-pill {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	padding: 8px 16px;
-	border-radius: 999px;
-	background: #1d7a33;
-	color: #fff;
-	font-size: clamp(14px, 1.05vw, 18px);
-	font-weight: 600;
-	line-height: 1.2;
-	text-decoration: none;
-	white-space: nowrap;
-}
-.qw-pill:hover,
-.qw-pill:focus {
-	background: var(--qw-green-darker);
-	color: #fff;
+.qw-button svg {
+  flex-shrink: 0;
 }
 
-/* Ratings and ticks */
-.qw-stars {
-	color: #f2a900;
-	font-size: 18px;
-	letter-spacing: 2px;
-	line-height: 1;
-}
-.qw-star-part {
-	opacity: .45;
-}
-.qw-checks {
-	display: grid;
-	gap: 12px;
-}
-.qw-checks li {
-	display: flex;
-	align-items: flex-start;
-	gap: 12px;
-}
-.qw-checks svg {
-	flex: 0 0 auto;
-	width: 22px;
-	height: 22px;
-	margin-top: 2px;
-	padding: 4px;
-	border-radius: 50%;
-	background: var(--qw-green-dark);
-	color: #fff;
+.qw-button--primary {
+  background: var(--qw-green);
+  color: var(--qw-white);
+  box-shadow: 0 8px 20px rgba(31, 150, 55, 0.35);
 }
 
-/* Accordions: <details>, one open at a time. */
-.qw-accordion {
-	display: grid;
-	gap: clamp(8px, .72vw, 13px);
-}
-.qw-acc-item {
-	overflow: hidden;
-	border: 1px solid #d0d5d3;
-	border-radius: clamp(10px, .9vw, 16px);
-	background: #fff;
-}
-.qw-acc-item[open] {
-	border-color: var(--qw-green);
-	box-shadow: inset 0 0 0 1px var(--qw-green);
-}
-.qw-acc-item summary {
-	display: grid;
-	grid-template-columns: auto 34px minmax(0, 1fr) 18px;
-	align-items: center;
-	gap: 12px;
-	min-height: clamp(56px, 4.4vw, 74px);
-	padding: 10px clamp(14px, 1.3vw, 22px);
-	color: #0d2416;
-	font-size: clamp(15px, 1.05vw, 17px);
-	font-weight: 700;
-	line-height: 1.3;
-	list-style: none;
-	cursor: pointer;
-}
-.qw-acc-item summary::-webkit-details-marker {
-	display: none;
-}
-.qw-acc-item summary:focus-visible {
-	outline-offset: -4px;
-}
-.qw-acc-number {
-	color: var(--qw-green-dark);
-	font-variant-numeric: tabular-nums;
-}
-.qw-acc-icon {
-	display: flex;
-	justify-content: center;
-	color: var(--qw-green-dark);
-}
-.qw-acc-label {
-	text-transform: uppercase;
-}
-.qw-acc-indicator,
-.qw-faq-indicator {
-	position: relative;
-	justify-self: end;
-	width: 16px;
-	height: 16px;
-}
-.qw-acc-indicator::before,
-.qw-acc-indicator::after,
-.qw-faq-indicator::before,
-.qw-faq-indicator::after {
-	content: "";
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 14px;
-	height: 2px;
-	background: currentColor;
-	transform: translate(-50%, -50%);
-}
-.qw-acc-indicator::after,
-.qw-faq-indicator::after {
-	transform: translate(-50%, -50%) rotate(90deg);
-	transition: transform .2s ease;
-}
-.qw-acc-item[open] .qw-acc-indicator::after,
-.qw-faq-item[open] .qw-faq-indicator::after {
-	transform: translate(-50%, -50%) rotate(0);
-}
-.qw-acc-body {
-	padding: clamp(14px, 1.3vw, 22px);
-	border-top: 1px solid #d0d5d3;
-	background: #f5f7f6;
-	font-size: clamp(15px, 1.05vw, 17px);
-	line-height: 1.6;
-}
-@media (max-width: 479.98px) {
-	.qw-acc-item summary {
-		grid-template-columns: auto 26px minmax(0, 1fr) 14px;
-		gap: 9px;
-		padding: 12px;
-		font-size: 14px;
-	}
-	.qw-acc-icon svg {
-		width: 26px;
-		height: 26px;
-	}
+.qw-button--primary:hover {
+  background: var(--qw-green-dark);
+  transform: translateY(-1px);
 }
 
-/* Carousels: a scrolling row of cards. Without scripts it scrolls by swipe or scroll bar; the script adds the
-   arrow buttons. */
-.qw-carousel {
-	position: relative;
-	min-width: 0;
-}
-.qw-carousel-track {
-	/* The cards' visually hidden text is placed against the track, so it scrolls and is cut off with the cards
-	   instead of widening the page. */
-	position: relative;
-	display: grid;
-	/* A set width (minmax() would leave every card at its smallest, as the cards never fit): three to a view. */
-	grid-auto-columns: max(270px, calc((100% - 2 * 16px) / 3));
-	grid-auto-flow: column;
-	gap: 16px;
-	padding: 4px 2px 18px;
-	overflow-x: auto;
-	overscroll-behavior-x: contain;
-	scroll-padding-inline: 2px;
-	scroll-snap-type: x mandatory;
-	scrollbar-width: thin;
-}
-.qw-carousel-track > li {
-	scroll-snap-align: start;
-}
-.qw-carousel-track:focus-visible {
-	outline-offset: 2px;
-}
-.qw-carousel-controls {
-	display: flex;
-	justify-content: flex-end;
-	gap: 10px;
-	margin-top: 6px;
-}
-.qw-carousel-controls[hidden] {
-	display: none;
-}
-.qw-carousel-btn {
-	display: grid;
-	place-items: center;
-	width: 46px;
-	height: 46px;
-	border: 1px solid #cfd8d2;
-	border-radius: 50%;
-	background: #fff;
-	color: var(--qw-green-darker);
-	cursor: pointer;
-	transition: background .2s ease, color .2s ease;
-}
-.qw-carousel-btn:hover:not(:disabled) {
-	background: var(--qw-green-dark);
-	color: #fff;
-}
-.qw-carousel-btn:disabled {
-	opacity: .4;
-	cursor: default;
-}
-@media (max-width: 1023.98px) {
-	.qw-carousel-track {
-		grid-auto-columns: max(260px, calc((100% - 16px) / 2));
-	}
-}
-@media (max-width: 599.98px) {
-	.qw-carousel-track {
-		grid-auto-columns: 86%;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
-	}
-	*,
-	*::before,
-	*::after {
-		animation-duration: .01ms !important;
-		animation-iteration-count: 1 !important;
-		transition-duration: .01ms !important;
-	}
-}
+:focus-visible { outline: 2px solid var(--qw-green); outline-offset: 3px; }

@@ -638,13 +638,21 @@ a.qw-mega-title[aria-current="page"] {
 
 /* Footer */
 .qw-footer {
+	position: relative;
+	isolation: isolate;
 	padding-block: clamp(36px, 4.55vw, 76px);
 	background: #0b1911;
-	background-image:
-		radial-gradient(ellipse at 10% 0%, rgba(49, 159, 75, .26), transparent 55%),
-		radial-gradient(ellipse at 100% 100%, rgba(31, 150, 55, .16), transparent 50%),
-		linear-gradient(165deg, #10291b 0%, #0b1911 55%, #07110b 100%);
 	color: #f3f8f4;
+}
+/* The design's leaf picture, as an image so it loads only when the footer comes near. */
+.qw-footer-bg {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
 }
 .qw-footer-wrap {
 	width: 100%;
@@ -657,6 +665,8 @@ a.qw-mega-title[aria-current="page"] {
 	border: 1px solid rgba(190, 224, 201, .28);
 	border-radius: clamp(16px, 1.7vw, 28px);
 	background: rgba(25, 34, 30, .62);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
 }
 .qw-footer-grid {
 	display: grid;
@@ -689,10 +699,9 @@ a.qw-mega-title[aria-current="page"] {
 	margin-bottom: 18px;
 }
 .qw-footer-col h2 {
-	margin-bottom: clamp(16px, 1.2vw, 24px);
+	margin-bottom: clamp(18px, 1.2vw, 25px);
 	color: #fff;
-	font: 700 clamp(17px, 1.3vw, 21px)/1.2 var(--qw-font);
-	letter-spacing: .03em;
+	font: 600 clamp(20px, 1.55vw, 26px)/1.2 "Arial Narrow", "Archivo Narrow", sans-serif;
 	text-transform: uppercase;
 }
 .qw-footer-col ul {
@@ -728,7 +737,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-footer .qw-footer-social a {
 	display: grid;
 	place-items: center;
-	width: 42px;
+	width: clamp(34px, 2.5vw, 42px);
 	aspect-ratio: 1;
 	border-radius: 9px;
 	background: linear-gradient(#24563a, #142b20);
@@ -771,17 +780,19 @@ a.qw-mega-title[aria-current="page"] {
 	text-transform: uppercase;
 }
 .qw-footer-wordmark {
-	margin-top: 18px;
+	margin-top: 10px;
 }
 .qw-footer-wordmark svg {
 	display: block;
 	width: 100%;
 	height: auto;
 	overflow: visible;
+	filter: drop-shadow(0 0 18px rgba(49, 159, 75, .35));
 }
 .qw-footer-wordmark text {
-	fill: url(#qw-wordmark-fill);
-	font: 700 190px var(--qw-font);
+	fill: #fff;
+	font: 800 190px "Arial Narrow", "Archivo Narrow", sans-serif;
+	letter-spacing: -6px;
 }
 .qw-footer-legal {
 	margin-top: 8px;
@@ -821,6 +832,10 @@ a.qw-mega-title[aria-current="page"] {
 	.qw-footer-grid > :nth-child(4) {
 		padding-left: 0;
 		border-left: 0;
+	}
+	/* Finger-sized, as in the design */
+	.qw-footer .qw-footer-social a {
+		width: 44px;
 	}
 }
 @media (max-width: 479.98px) {

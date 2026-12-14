@@ -63,8 +63,11 @@ The header and footer are the new design's, in plain HTML. The menu's dropdowns 
 open without JavaScript; `site/assets/js/qw-header.js` adds the rest (one open at a time, opening on hover, closing
 on Esc, marking the current page). Their styles are `site/assets/css/qw-parts.css`, on `qw-` classes only, and
 every page links it last in its head, after the old pages' stylesheets, so the parts look the same on every page. The
-home page is rebuilt in the new design by hand (`site/index.html`, with `qw-base.css`, `qw-home.css` and
-`qw-home.js`); the other pages keep their content and look until they're rebuilt too.
+home page is the new design's own (`site/index.html`, with `qw-base.css`, `qw-home.css` and `qw-home.js`): its
+sections, styles and pictures, with the class names given the `qw-` prefix and the wording fitted to the site's facts
+(no prices, real reviews, the site's addresses). The design's narrow headings use Arial Narrow where the device has
+it and Archivo Narrow, which has the same widths, everywhere else. The other pages keep their content and look until
+they're rebuilt too.
 
 A third line in each page's `<head>` includes `parts/schema.html`: the business and the website as structured data
 (JSON-LD), described once. Each page's own structured data (the page, its breadcrumbs, its FAQs, and the service it
@@ -143,7 +146,7 @@ browser fetches only what a page's text needs), with the font files' addresses c
 
 | Copy | From | Licence |
 |---|---|---|
-| `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins and Roboto | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
+| `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins, Roboto and Archivo Narrow | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
 | `animate.css/4.1.1/` | cdnjs | MIT (Animate.css) |
 
 Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
@@ -204,8 +207,8 @@ GitHub actions and the nginx image in `compose.yaml`. It keeps nginx on its stab
 as 1.30) and offers only that line's patch releases; a new stable line is moved to by hand.
 
 This repo is public, so the clean-up script also blanks API keys that the export has in its pages' scripts. The
-home page's video strip had one, for the YouTube API. Until the CMS fetches the videos itself, the strip shows its own
-"could not load" message.
+old home page's video strip had one, for the YouTube API. The new home page plays the channel's videos in YouTube's
+own player, which needs no key.
 
 ## Rules
 - Plain HTML, CSS and JavaScript (HTMX for forms). No frameworks and no npm packages.
