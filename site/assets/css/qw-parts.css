@@ -81,6 +81,16 @@
 	outline-offset: 3px;
 }
 
+/* The forms' field people leave empty (a bot fills it in): kept in the form, out of sight. Screen readers and the
+   keyboard skip it too (aria-hidden, tabindex="-1"). */
+.qw-hp {
+	position: absolute !important;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
 /* Buttons */
 .qw-btn {
 	display: inline-flex;

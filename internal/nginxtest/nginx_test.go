@@ -57,6 +57,14 @@ func TestSiteConf(t *testing.T) {
 		}
 	})
 
+	t.Run("a form gets the CMS's time stamp", func(t *testing.T) {
+		r := s.get(t, "/contact-us/", nil)
+		if r.status != http.StatusOK || !strings.Contains(r.body, `<input type="hidden" name="t" value='1765700000.stamp-from-the-cms'>`) {
+			t.Fatalf("/contact-us/ = %d: no stamp from the CMS in its form", r.status)
+		}
+		whole(t, "/contact-us/", r)
+	})
+
 	t.Run("the CMS's pages get the parts too", func(t *testing.T) {
 		for path, want := range map[string]int{
 			"/blog/":         http.StatusOK,
