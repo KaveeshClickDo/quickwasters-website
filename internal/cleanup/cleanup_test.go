@@ -342,3 +342,25 @@ func TestDashes(t *testing.T) {
 		t.Errorf("counted %d long dashes, want 4", n)
 	}
 }
+
+// Links to the site's own stylesheets and scripts get their file's version; other links and files are left alone.
+func TestVersionLinks(t *testing.T) {
+	versions := map[string]string{"/assets/css/a.css": "1a2b3c4d", "/assets/js/b.js": "5e6f7a8b"}
+	version := func(p string) (string, bool) { v, ok := versions[p]; return v, ok }
+	in := `<link rel="stylesheet" href="/assets/css/a.css"><script src="/assets/js/b.js?v=00000000" defer></script>` +
+		`<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/assets/css/gone.css">` +
+		`<img src="/assets/img/x.webp" alt=""><a href="/assets/css/a.css">the file</a>`
+	want := `<link rel="stylesheet" href="/assets/css/a.css?v=1a2b3c4d"><script src="/assets/js/b.js?v=5e6f7a8b" defer></script>` +
+		`<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/assets/css/gone.css">` +
+		`<img src="/assets/img/x.webp" alt=""><a href="/assets/css/a.css">the file</a>`
+	got, n := VersionLinks([]byte(in), version)
+	if string(got) != want || n != 2 {
+		t.Errorf("VersionLinks changed %d:\n got %s\nwant %s", n, got, want)
+	}
+	if again, n := VersionLinks(got, version); n != 0 || string(again) != want {
+		t.Errorf("a second run changed %d links", n)
+	}
+	if v := FileVersion([]byte("body{}")); len(v) != 8 {
+		t.Errorf("FileVersion = %q, want 8 hex digits", v)
+	}
+}
