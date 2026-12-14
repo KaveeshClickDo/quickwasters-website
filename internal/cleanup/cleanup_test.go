@@ -137,8 +137,8 @@ func TestAPIKeysRemoved(t *testing.T) {
 
 func TestFormPostsToCMS(t *testing.T) {
 	page := string(clean(t).HTML)
-	if !strings.Contains(page, `action="/api/forms/quote"`) {
-		t.Errorf("form action missing:\n%s", page)
+	if !strings.Contains(page, `action="/api/forms/quote">`+FormGuard) {
+		t.Errorf("form action or spam checks missing:\n%s", page)
 	}
 	if !strings.Contains(page, `id="field-name_quote-page" aria-required="true" required>`) {
 		t.Errorf("fixed ids and required mark missing:\n%s", page)

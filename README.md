@@ -88,7 +88,8 @@ The pages come from the static export of the old WordPress site. The script cuts
 of each page and puts the include lines in (the page's own styles from the top of its body and the theme's scripts
 after its footer stay; the theme header's files, its quote pop-up's stylesheets and an unused AOS go), links the
 parts' stylesheets last in the head, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
-without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
+without consent), points forms at the CMS (`/api/forms/…`) with its spam checks (a time stamp the CMS signs, which nginx writes into
+each form as it sends the page, and a hidden field people leave empty), makes the site's own addresses start with `/` (links to
 old addresses go straight to where they redirect), writes phone and WhatsApp links one way and the numbers
 in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
 Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep "Quickwasters"),

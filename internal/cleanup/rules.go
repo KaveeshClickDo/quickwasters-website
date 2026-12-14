@@ -598,6 +598,29 @@ func wordByte(c byte) bool {
 	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
+// FormGuard goes right after the start tag of each form that posts to the CMS: its spam checks. The CMS's signed
+// time stamp, which nginx writes in as it sends the page (nothing when the CMS doesn't answer), and a field people
+// leave empty, out of their sight, which a bot fills in. The attribute is in single quotes, so the include's double
+// quotes leave it whole for the tools that read the page files.
+const FormGuard = `<!--# block name="qw-no-stamp" --><!--# endblock -->` +
+	`<input type="hidden" name="t" value='<!--# include virtual="/api/forms/stamp" stub="qw-no-stamp" -->'>` +
+	`<div class="qw-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label></div>`
+
+// formGuards adds FormGuard to each form that posts to the CMS.
+func formGuards(src []byte, log *Log) []byte {
+	var edits []htmlscan.Edit
+	for _, t := range htmlscan.Scan(src) {
+		if t.Kind != htmlscan.StartTag || t.Name != "form" {
+			continue
+		}
+		if action, _ := t.Attr("action"); strings.HasPrefix(action, "/api/forms/") {
+			edits = append(edits, htmlscan.Edit{Start: t.End, End: t.End, New: FormGuard})
+			log.Add("forms: spam checks added", 1)
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
 // pageForms sends the forms that open a page of the site with GET. The old theme's postcode boxes post to the quote
 // page, which WordPress answered with a redirect to it; nginx serves pages as files and answers a POST with 405.
 func pageForms(src []byte, log *Log) []byte {

@@ -204,6 +204,27 @@ func TestNewDesignIsPlainHTML(t *testing.T) {
 	}
 }
 
+// Every form that posts to the CMS carries its spam checks right after its start tag: the time stamp nginx writes in,
+// and the field people leave empty.
+func TestFormsCarryTheSpamChecks(t *testing.T) {
+	forms := 0
+	for name, b := range pages(t) {
+		for _, tok := range htmlscan.Scan(b) {
+			action, _ := tok.Attr("action")
+			if tok.Kind != htmlscan.StartTag || tok.Name != "form" || !strings.HasPrefix(action, "/api/forms/") {
+				continue
+			}
+			forms++
+			if !bytes.HasPrefix(b[tok.End:], []byte(cleanup.FormGuard)) {
+				t.Errorf("%s: the form posting to %s has no spam checks", name, action)
+			}
+		}
+	}
+	if forms != 3 {
+		t.Errorf("%d forms post to the CMS, want 3 (contact, quote and data request)", forms)
+	}
+}
+
 func TestNothingNeedsWordPress(t *testing.T) {
 	files := pagesAndParts(t)
 	later := map[string]bool{}

@@ -145,6 +145,7 @@ func cleanFragment(src []byte, base *url.URL, log *Log) []byte {
 	src = rewriteURLs(src, base, log)
 	src = selfHost(src, log)
 	src = pageForms(src, log)
+	src = formGuards(src, log)
 	src = phones(src, log)
 	src = brand(src, log)
 	src = oldFiles(src, log)
