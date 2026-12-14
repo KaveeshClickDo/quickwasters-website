@@ -88,8 +88,8 @@ func TestEveryPageCallsTheSharedParts(t *testing.T) {
 }
 
 // Every page links the header and footer's stylesheets last in its head, so they win over the old pages' own (the
-// pages rebuilt by hand load no old stylesheets, and link their own after them), and none loads the theme header's
-// files.
+// pages rebuilt by hand load no old stylesheets, and link their own after them), the old pages link the fixes to
+// their own layout right before them, and none loads the theme header's files.
 func TestEveryPageLoadsTheParts(t *testing.T) {
 	for name, b := range pages(t) {
 		var styles []string
@@ -115,8 +115,8 @@ func TestEveryPageLoadsTheParts(t *testing.T) {
 			if i := slices.Index(styles, cleanup.PartsStyles[0]); i < 0 || i+n > len(styles) || !slices.Equal(styles[i:i+n], cleanup.PartsStyles) {
 				t.Errorf("%s: doesn't link the parts' stylesheets %v", name, cleanup.PartsStyles)
 			}
-		} else if len(styles) < n || !slices.Equal(styles[len(styles)-n:], cleanup.PartsStyles) {
-			t.Errorf("%s: the parts' stylesheets %v aren't the last in its head", name, cleanup.PartsStyles)
+		} else if want := append([]string{cleanup.OldPageStyles}, cleanup.PartsStyles...); len(styles) < n+1 || !slices.Equal(styles[len(styles)-n-1:], want) {
+			t.Errorf("%s: %v aren't the last stylesheets in its head", name, want)
 		}
 	}
 }
