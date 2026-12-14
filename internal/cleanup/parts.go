@@ -12,6 +12,10 @@ import (
 // where an old page's stylesheet and the parts' style the same thing, the parts' win.
 var PartsStyles = []string{"/assets/vendor/fonts/roboto-400-700.css", "/assets/css/qw-parts.css"}
 
+// OldPageStyles fixes the exported pages' own layout (pages that ran past the screen's edge) until each page type is
+// rebuilt in the new design. It goes right before PartsStyles, after the pages' own stylesheets.
+const OldPageStyles = "/assets/css/old-pages.css"
+
 // OldHeaderFiles are the files of the theme's header, which no page needs once the new design's header replaces it:
 // Max Mega Menu (its script, hoverIntent, which it needs, its stylesheet and the Genericons it offered), the theme's
 // two older menus (jQueryNav and navik), its menu stylesheet and script, and WordPress's Dashicons, which only the
@@ -106,7 +110,7 @@ func oldFiles(src []byte, log *Log) []byte {
 	return htmlscan.Apply(src, edits)
 }
 
-// partsStyles links PartsStyles at the end of the page's head.
+// partsStyles links OldPageStyles and PartsStyles at the end of the page's head.
 func partsStyles(src []byte, log *Log) []byte {
 	for _, t := range htmlscan.Scan(src) {
 		if t.Kind != htmlscan.EndTag || t.Name != "head" {
@@ -116,7 +120,7 @@ func partsStyles(src []byte, log *Log) []byte {
 		if t.Start > 0 && src[t.Start-1] != '\n' {
 			b.WriteString("\n")
 		}
-		for _, s := range PartsStyles {
+		for _, s := range append([]string{OldPageStyles}, PartsStyles...) {
 			b.WriteString(`<link rel="stylesheet" href="` + s + `">` + "\n")
 		}
 		log.Add("parts: the new header and footer's stylesheets linked", 1)

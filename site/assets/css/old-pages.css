@@ -1,0 +1,17 @@
+/* Fixes for the exported pages' own layout, until each page type is rebuilt in the new design. Every old page links
+   this after its own stylesheets; the home page doesn't. */
+
+/* Some pages put a Bootstrap .container inside another one (the privacy page's request form): Bootstrap gives it
+   its full width (1170px on a desktop), so it runs past its column and the page scrolls sideways. Inside another
+   container it takes its parent's width. */
+#qw-main .container .container {
+	width: auto;
+}
+
+/* A few blocks run a few pixels past the screen's edge: a Bootstrap row's negative margins in a container the theme
+   leaves without padding on phones (the old area pages), and Elementor's margins on a full-width block (/hackney/).
+   Nothing of theirs shows there, so the page is clipped there instead of scrolling sideways. "clip", unlike "hidden",
+   leaves sticky elements working. */
+#qw-main {
+	overflow-x: clip;
+}
