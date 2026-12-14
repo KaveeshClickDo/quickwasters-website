@@ -97,7 +97,8 @@ old addresses go straight to where they redirect), writes phone and WhatsApp lin
 in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
 Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep "Quickwasters"),
 takes the prices off (a price in a table becomes "Free quote", and titles, descriptions, headings, FAQ answers and
-text lose their price words, since a price is given once the customer gets in touch), points the fonts, styles and
+text lose their price words, since a price is given once the customer gets in touch), writes a spaced hyphen for
+the long dash "—" (in the text, descriptions and structured data alike), points the fonts, styles and
 image the pages took from other sites at the site's own copies, and copies the files the pages and the blog posts
 use. On the way, copied stylesheets get the site's own addresses in place of the live site's or another site's, one
 theme script loses a call to a library no page loads (AOS), and two set the old quote pop-up's button handlers only

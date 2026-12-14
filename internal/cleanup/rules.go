@@ -535,6 +535,51 @@ func brand(src []byte, log *Log) []byte {
 	return htmlscan.Apply(src, edits)
 }
 
+// LongDash is the "—" the site's text doesn't use (the user, 2026-12-14). The old pages' own text has it; dashes
+// writes a spaced hyphen instead.
+const LongDash = "—"
+
+var longDash = regexp.MustCompile(`\s*—\s*`)
+
+// dashes writes " - " for every long dash in a page: in its text, its attributes (descriptions, alt text) and its
+// structured data alike, so a page's FAQ markup still says what the page shows. Scripts and styles are left alone.
+func dashes(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	fix := func(start, end int) {
+		s := string(src[start:end])
+		if n := strings.Count(s, LongDash); n > 0 {
+			edits = append(edits, htmlscan.Edit{Start: start, End: end, New: longDash.ReplaceAllString(s, " - ")})
+			log.Add("dashes: long dash written as a hyphen", n)
+		}
+	}
+	inside := ""
+	for _, t := range toks {
+		switch t.Kind {
+		case htmlscan.StartTag:
+			inside = t.Name
+			if typ, _ := t.Attr("type"); t.Name == "script" && strings.EqualFold(typ, "application/ld+json") {
+				inside = "structured data"
+			}
+			for _, a := range t.Attrs {
+				if a.ValStart >= 0 {
+					fix(a.ValStart, a.ValEnd)
+				}
+			}
+		case htmlscan.EndTag:
+			inside = ""
+		case htmlscan.Text:
+			if inside != "script" && inside != "style" {
+				fix(t.Start, t.End)
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
+// LongDashes counts the long dashes in a page, a part or a text file.
+func LongDashes(src []byte) int { return bytes.Count(src, []byte(LongDash)) }
+
 // OldBrand counts the places in a cleaned page or part that still spell the brand "Quickwasters": the ones brand
 // would change, and the same in its JSON-LD.
 func OldBrand(src []byte) int {

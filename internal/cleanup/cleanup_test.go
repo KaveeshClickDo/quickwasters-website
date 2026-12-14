@@ -323,3 +323,22 @@ func TestRefsAndFilePath(t *testing.T) {
 		t.Errorf("cssRefs = %v", got)
 	}
 }
+
+// The long dash becomes a spaced hyphen in the text, the attributes and the structured data, and nowhere else.
+func TestDashes(t *testing.T) {
+	in := `<meta name="description" content="Hassle-free booking—get rid of it today!">` +
+		`<script type="application/ld+json">{"text":"Yes — we’re fully licensed"}</script>` +
+		`<script>var a = "—";</script><style>.x::after{content:"—"}</style>` +
+		`<p>Awkward to dispose of — especially in London.</p><img src="/a.png" alt="Before—after">`
+	want := `<meta name="description" content="Hassle-free booking - get rid of it today!">` +
+		`<script type="application/ld+json">{"text":"Yes - we’re fully licensed"}</script>` +
+		`<script>var a = "—";</script><style>.x::after{content:"—"}</style>` +
+		`<p>Awkward to dispose of - especially in London.</p><img src="/a.png" alt="Before - after">`
+	log := NewLog()
+	if got := string(dashes([]byte(in), log)); got != want {
+		t.Errorf("dashes:\n got %s\nwant %s", got, want)
+	}
+	if n := log.Counts["dashes: long dash written as a hyphen"]; n != 4 {
+		t.Errorf("counted %d long dashes, want 4", n)
+	}
+}

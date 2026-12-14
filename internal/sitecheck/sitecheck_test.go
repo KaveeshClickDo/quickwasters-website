@@ -418,6 +418,16 @@ func TestNoPrices(t *testing.T) {
 	}
 }
 
+// No page, part, error page or llms.txt uses the long dash "—" (the user, 2026-12-14): the old pages write a spaced
+// hyphen, and the new text has none.
+func TestNoLongDashes(t *testing.T) {
+	for name, b := range shown(t) {
+		if n := cleanup.LongDashes(b); n > 0 {
+			t.Errorf("%s: %d long dashes", name, n)
+		}
+	}
+}
+
 // The brand is spelled "Quick Wasters" in every page, part and error page and in llms.txt. Addresses, handles and
 // the reviews widget, which shows customers' own words, keep "Quickwasters".
 func TestBrandSpelledOneWay(t *testing.T) {
