@@ -89,7 +89,7 @@ func Clean(p Page, src []byte) (*Result, error) {
 	page.Write(src[fEnd:])
 
 	r := &Result{Page: p, Log: log}
-	r.HTML = partsStyles(prices(seo(cleanFragment(page.Bytes(), p.base(), log), p, log), p, log), log)
+	r.HTML = partsStyles(dashes(prices(seo(cleanFragment(page.Bytes(), p.base(), log), p, log), p, log), log), log)
 	return r, nil
 }
 

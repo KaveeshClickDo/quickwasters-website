@@ -204,6 +204,84 @@ func TestNewDesignIsPlainHTML(t *testing.T) {
 	}
 }
 
+// The header, the footer and the pages in the new design say how big every image is, so nothing jumps while the
+// pictures load, and give each one alt text: words for a picture that shows something, empty for one that decorates.
+func TestNewDesignImagesHaveSizesAndAlt(t *testing.T) {
+	files := map[string][]byte{"parts/header.html": part(t, "header.html"), "parts/footer.html": part(t, "footer.html")}
+	all := pages(t)
+	for _, f := range cleanup.HandBuilt {
+		files[f] = all[f]
+	}
+	for name, b := range files {
+		for _, tok := range htmlscan.Scan(b) {
+			if tok.Kind != htmlscan.StartTag || tok.Name != "img" {
+				continue
+			}
+			src, _ := tok.Attr("src")
+			for _, a := range []string{"width", "height", "alt"} {
+				if _, ok := tok.Attr(a); !ok {
+					t.Errorf("%s: <img src=%q> has no %s", name, src, a)
+				}
+			}
+		}
+	}
+}
+
+// The FAQ markup of a page in the new design carries the questions and answers the page shows, word for word, as
+// search engines ask.
+func TestFAQMarkupMatchesThePage(t *testing.T) {
+	all := pages(t)
+	for _, f := range cleanup.HandBuilt {
+		shown := pageText(all[f])
+		faqs := 0
+		for _, block := range ldBlocks(t, f, all[f]) {
+			for _, n := range nodes(block) {
+				if n["@type"] != "FAQPage" {
+					continue
+				}
+				faqs++
+				questions, _ := n["mainEntity"].([]any)
+				if len(questions) == 0 {
+					t.Errorf("%s: an FAQPage with no questions", f)
+				}
+				for _, q := range questions {
+					q, _ := q.(map[string]any)
+					answer, _ := q["acceptedAnswer"].(map[string]any)
+					for _, s := range []string{str(q["name"]), str(answer["text"])} {
+						if s == "" || !strings.Contains(shown, s) {
+							t.Errorf("%s: the FAQ markup says %q, which the page doesn't show", f, s)
+						}
+					}
+				}
+			}
+		}
+		if faqs > 1 {
+			t.Errorf("%s: %d FAQPage blocks, want one", f, faqs)
+		}
+	}
+}
+
+// pageText returns the words a page shows: the text of its body outside scripts and styles, entities decoded and
+// runs of white space made one space.
+func pageText(b []byte) string {
+	var sb strings.Builder
+	skip, inBody := "", false
+	for _, tok := range htmlscan.Scan(b) {
+		switch {
+		case tok.Kind == htmlscan.StartTag && tok.Name == "body":
+			inBody = true
+		case tok.Kind == htmlscan.StartTag && (tok.Name == "script" || tok.Name == "style"):
+			skip = tok.Name
+		case tok.Kind == htmlscan.EndTag && tok.Name == skip:
+			skip = ""
+		case tok.Kind == htmlscan.Text && inBody && skip == "":
+			sb.Write(b[tok.Start:tok.End])
+			sb.WriteByte(' ')
+		}
+	}
+	return strings.Join(strings.Fields(html.UnescapeString(sb.String())), " ")
+}
+
 // Every form that posts to the CMS carries its spam checks right after its start tag: the time stamp nginx writes in,
 // and the field people leave empty.
 func TestFormsCarryTheSpamChecks(t *testing.T) {
@@ -336,6 +414,16 @@ func TestNoPrices(t *testing.T) {
 		}
 		for _, w := range cleanup.PriceWordsLeft("/"+strings.TrimSuffix(name, "index.html"), b) {
 			t.Errorf("%s: still says «%s»", name, w)
+		}
+	}
+}
+
+// No page, part, error page or llms.txt uses the long dash "—" (the user, 2026-12-14): the old pages write a spaced
+// hyphen, and the new text has none.
+func TestNoLongDashes(t *testing.T) {
+	for name, b := range shown(t) {
+		if n := cleanup.LongDashes(b); n > 0 {
+			t.Errorf("%s: %d long dashes", name, n)
 		}
 	}
 }

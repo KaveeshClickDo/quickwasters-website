@@ -57,6 +57,7 @@ func TestThemeHeaderAndFooterReplaced(t *testing.T) {
 		`<body class="page">` + "\n" + `<style id="wp-custom-css">.page-header{text-align:center}</style>` + "\n" + HeaderInclude + "\n" + MainStart + "\n<article>",
 		"</article>\n" + MainEnd + "\n" + FooterInclude + "\n" + `<script src="/js/main.js"></script>` + "\n" + `<script type="speculationrules">`,
 		`<link rel="stylesheet" href="/assets/css/old-pages.css">` + "\n" + `<link rel="stylesheet" href="/assets/vendor/fonts/roboto-400-700.css">` + "\n" +
+			`<link rel="stylesheet" href="/assets/vendor/fonts/archivo-narrow-700.css">` + "\n" +
 			`<link rel="stylesheet" href="/assets/css/qw-parts.css">` + "\n</head>",
 	} {
 		if !strings.Contains(page, want) {
@@ -320,5 +321,24 @@ func TestRefsAndFilePath(t *testing.T) {
 	}
 	if got := cssRefs([]byte(`@import "b.css"; .a{background:url(../img/c.png)} .b{src:url(data:x)}`), "/css/a.css"); strings.Join(got, " ") != "/css/b.css /img/c.png" {
 		t.Errorf("cssRefs = %v", got)
+	}
+}
+
+// The long dash becomes a spaced hyphen in the text, the attributes and the structured data, and nowhere else.
+func TestDashes(t *testing.T) {
+	in := `<meta name="description" content="Hassle-free booking—get rid of it today!">` +
+		`<script type="application/ld+json">{"text":"Yes — we’re fully licensed"}</script>` +
+		`<script>var a = "—";</script><style>.x::after{content:"—"}</style>` +
+		`<p>Awkward to dispose of — especially in London.</p><img src="/a.png" alt="Before—after">`
+	want := `<meta name="description" content="Hassle-free booking - get rid of it today!">` +
+		`<script type="application/ld+json">{"text":"Yes - we’re fully licensed"}</script>` +
+		`<script>var a = "—";</script><style>.x::after{content:"—"}</style>` +
+		`<p>Awkward to dispose of - especially in London.</p><img src="/a.png" alt="Before - after">`
+	log := NewLog()
+	if got := string(dashes([]byte(in), log)); got != want {
+		t.Errorf("dashes:\n got %s\nwant %s", got, want)
+	}
+	if n := log.Counts["dashes: long dash written as a hyphen"]; n != 4 {
+		t.Errorf("counted %d long dashes, want 4", n)
 	}
 }
