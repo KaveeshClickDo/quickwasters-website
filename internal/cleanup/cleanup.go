@@ -1,6 +1,6 @@
-// Package cleanup turns a page from the WordPress export into a page of the new site: the header and footer are cut
-// out and replaced by include lines (nginx adds the shared parts, SSI), WordPress code is removed, forms post to the
-// CMS, addresses become root-relative and phone links are written one way.
+// Package cleanup turns a page from the WordPress export into a page of the new site: the theme's header and footer
+// are cut out and replaced by include lines for the new design's (nginx adds them, SSI), WordPress code is removed,
+// forms post to the CMS, addresses become root-relative and phone links are written one way.
 //
 // Until the content freeze every change to the pages is a rule here, so the script can run again on a fresh export.
 package cleanup
@@ -20,27 +20,25 @@ import (
 // the canonical and Open Graph addresses and the schema, which stay absolute.
 const LiveSite = "https://www.quickwasters.co.uk"
 
-// The lines that take the place of each page's own copy of the shared parts. nginx swaps them for the parts.
+// The lines that take the place of each page's own header and footer. nginx swaps them for the parts.
 const (
 	HeaderInclude = `<!--# include virtual="/parts/header.html" -->`
 	FooterInclude = `<!--# include virtual="/parts/footer.html" -->`
 	// SchemaInclude goes in each page's <head>: the business and the website as structured data, which every page's
-	// own schema points to. The part is our own file; the script doesn't write it.
+	// own schema points to.
 	SchemaInclude = `<!--# include virtual="/parts/schema.html" -->`
-	// MenuScript marks the current page in the menu, which each page did for itself before the header was shared.
-	MenuScript = `<script src="/assets/js/menu-current.js" defer></script>`
-	// The header and footer of the new design, which the pages rebuilt by hand call instead (HandBuilt).
-	QwHeaderInclude = `<!--# include virtual="/parts/qw-header.html" -->`
-	QwFooterInclude = `<!--# include virtual="/parts/qw-footer.html" -->`
+	// MainStart and MainEnd hold each page's own content, between the header and the footer. The header's "Skip to
+	// main content" link goes to it.
+	MainStart = `<main id="qw-main">`
+	MainEnd   = `</main>`
 )
 
-// OwnParts are the parts in site/parts written by hand; the script writes only the header and footer. schema.html is
-// in every page's head. qw-header.html and qw-footer.html are the header and footer of the new design. The others are
-// for the pages the CMS draws (the blog, its 404 page and its form replies), which have no head or scripts of their
-// own: head.html is the stylesheets the page files load in their head that the header, footer and blog need, foot.html
-// what the page files load after the footer (the quote pop-up's styles and the menu's scripts), and blog-quote.html and
-// blog-sidebar.html the quote box under every post and the post sidebar's picture.
-var OwnParts = []string{"schema.html", "qw-header.html", "qw-footer.html", "head.html", "foot.html", "blog-quote.html", "blog-sidebar.html"}
+// OwnParts are the parts in site/parts, all written by hand. header.html and footer.html are the new design's header
+// and footer, which every page and the blog call, and schema.html is in every page's head. The others are for the
+// pages the CMS draws (the blog, its 404 page and its form replies), which have no head of their own: head.html is
+// the stylesheets the blog needs (the old pages' fonts and theme, and the header and footer's), and blog-quote.html
+// and blog-sidebar.html the quote box under every post and the post sidebar's picture.
+var OwnParts = []string{"header.html", "footer.html", "schema.html", "head.html", "blog-quote.html", "blog-sidebar.html"}
 
 // HandBuilt are the page files rebuilt by hand in the new design. The script leaves them as they are: it doesn't
 // write them, but it keeps the files they use.
@@ -65,13 +63,11 @@ func (p Page) base() *url.URL {
 	return u
 }
 
-// Result is a cleaned page and its copy of the shared parts.
+// Result is a cleaned page.
 type Result struct {
-	Page   Page
-	HTML   []byte // the page, with include lines in place of the header and footer
-	Header []byte // the page's copy of the header, cleaned
-	Footer []byte // the page's copy of the footer and the theme's scripts after it, cleaned
-	Log    *Log
+	Page Page
+	HTML []byte // the page, with include lines in place of the theme's header and footer
+	Log  *Log
 }
 
 // Clean cleans one page.
@@ -83,25 +79,25 @@ func Clean(p Page, src []byte) (*Result, error) {
 	}
 	var page bytes.Buffer
 	page.Write(src[:hStart])
-	page.WriteString("\n" + HeaderInclude)
+	for _, s := range bodyStyles(src[hStart:hEnd]) {
+		page.WriteString("\n")
+		page.Write(s)
+	}
+	page.WriteString("\n" + HeaderInclude + "\n" + MainStart)
 	page.Write(src[hEnd:fStart])
-	page.WriteString(FooterInclude)
+	page.WriteString(MainEnd + "\n" + FooterInclude)
 	page.Write(src[fEnd:])
 
-	base := p.base()
 	r := &Result{Page: p, Log: log}
-	r.HTML = prices(seo(cleanFragment(page.Bytes(), base, log, "page"), p, log), p, log)
-	r.Header = cleanFragment(src[hStart:hEnd], base, log, "part")
-	r.Header = append(bytes.TrimLeft(r.Header, "\r\n"), []byte("\n"+MenuScript+"\n")...)
-	r.Footer = append(cleanFragment(src[fStart:fEnd], base, log, "part"), '\n')
+	r.HTML = partsStyles(prices(seo(cleanFragment(page.Bytes(), p.base(), log), p, log), p, log), log)
 	return r, nil
 }
 
-// findParts finds the shared header and footer in a page of the export.
+// findParts finds the theme's header and footer in a page of the export.
 //   - Header: from the end of the <body> tag to the end of the menu (div#mega-menu-wrap-primary). This is the theme's
-//     header: tracking leftovers, the quote pop-up, the phone and social bars, the logo and the menu.
-//   - Footer: the <footer> element and the theme's own scripts right after it (script tags with a src and no id;
-//     scripts WordPress adds always have an id).
+//     header: tracking leftovers, the quote pop-up, the phone and social bars, the logo and the menu, after a few of
+//     the page's own styles (bodyStyles keeps those).
+//   - Footer: the <footer> element. The theme's scripts after it stay in the page.
 func findParts(src []byte) (hStart, hEnd, fStart, fEnd int, err error) {
 	toks := htmlscan.Scan(src)
 	body := next(toks, 0, func(t htmlscan.Token) bool { return t.Kind == htmlscan.StartTag && t.Name == "body" })
@@ -138,38 +134,20 @@ func findParts(src []byte) (hStart, hEnd, fStart, fEnd int, err error) {
 	if last < 0 {
 		return 0, 0, 0, 0, errors.New("the footer has no end tag")
 	}
-	for k := last + 1; k < len(toks); k++ {
-		t := toks[k]
-		if t.Kind == htmlscan.Text && len(bytes.TrimSpace(src[t.Start:t.End])) == 0 {
-			continue
-		}
-		_, hasSrc := t.Attr("src")
-		_, hasID := t.Attr("id")
-		if t.Kind == htmlscan.StartTag && t.Name == "script" && hasSrc && !hasID {
-			if e := htmlscan.MatchingEnd(toks, k); e > 0 {
-				last, k = e, e
-				continue
-			}
-		}
-		break
-	}
 	return toks[body].End, toks[menuEnd].End, toks[foot].Start, toks[last].End, nil
 }
 
-// cleanFragment runs every rule over a page or a part. kind is "page" or "part".
-func cleanFragment(src []byte, base *url.URL, log *Log, kind string) []byte {
+// cleanFragment runs every rule over a page.
+func cleanFragment(src []byte, base *url.URL, log *Log) []byte {
 	src = removeWordPress(src, log)
 	src = apiKeys(src, log)
-	src = forms(src, log, kind)
+	src = forms(src, log)
 	src = rewriteURLs(src, base, log)
 	src = selfHost(src, log)
 	src = pageForms(src, log)
 	src = phones(src, log)
 	src = brand(src, log)
-	if kind == "part" {
-		src = menuMarkers(src, log)
-		src = quoteButtons(src, log)
-	}
+	src = oldFiles(src, log)
 	return src
 }
 

@@ -34,7 +34,7 @@ two together isn't set up for Linux yet.
 | Folder | What it is |
 |---|---|
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages and blog posts use, at their old addresses (`/wp-content/…`) |
-| `site/parts/` | The shared parts: `header.html` (top bar, logo, phone numbers, menu, quote pop-up), `footer.html` (footer and the theme's scripts) and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `foot.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
+| `site/parts/` | The shared parts, written by hand: `header.html` (logo, phone numbers, menu) and `footer.html` (footer and the phone bar) in the new design, and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
 | `site/assets/` | Our own CSS and JavaScript (`css/blog.css` is the blog's), and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
 | `site/errors/` | What nginx sends itself when the CMS isn't answering: a "back in a moment" page, and a saved copy of `robots.txt` |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
@@ -47,40 +47,47 @@ two together isn't set up for Linux yet.
 | `internal/nginxtest/` | Tests on `nginx/site.conf`: nginx in Docker, in front of a stand-in for the CMS |
 
 ## Shared header and footer
-Every page has two lines where its header and footer used to be:
+Every page has two lines where its header and footer used to be, around its own content:
 
 ```html
 <!--# include virtual="/parts/header.html" -->
-…the page…
+<main id="qw-main">…the page…</main>
 <!--# include virtual="/parts/footer.html" -->
 ```
 
 nginx replaces each line with the part as it sends the page (server-side includes, SSI), so visitors and search
 engines get the whole page. Change the menu, a phone number or the footer once in `site/parts/`, and every page and
-blog post has it. `/parts/` can't be opened directly. The menu highlight for the current page is added by
-`site/assets/js/menu-current.js`.
+blog post has it. `/parts/` can't be opened directly.
+
+The header and footer are the new design's, in plain HTML. The menu's dropdowns are `<details>` elements, so they
+open without JavaScript; `site/assets/js/qw-header.js` adds the rest (one open at a time, opening on hover, closing
+on Esc, marking the current page). Their styles are `site/assets/css/qw-parts.css`, on `qw-` classes only, and
+every page links it last in its head, after the old pages' stylesheets, so the parts look the same on every page. The
+home page is rebuilt in the new design by hand (`site/index.html`, with `qw-base.css`, `qw-home.css` and
+`qw-home.js`); the other pages keep their content and look until they're rebuilt too.
 
 A third line in each page's `<head>` includes `parts/schema.html`: the business and the website as structured data
 (JSON-LD), described once. Each page's own structured data (the page, its breadcrumbs, its FAQs, and the service it
 offers) points to them by their ids, `https://www.quickwasters.co.uk/#organization` and `…/#website`. The
 clean-up script doesn't write this part: edit it by hand.
 
-The pages the CMS draws (the blog, its 404 page and its form replies) include the same three parts, and four more
-written by hand for them, since they have no head or scripts of their own:
-- `head.html`, in their `<head>`: the stylesheets the page files load in theirs that the header, footer and blog
-  need, at the same addresses, so a browser that has seen a page has them already, and `assets/css/blog.css`, the
-  blog's own styles (WordPress's image placement classes, the post cards, the quote box);
-- `foot.html`, after the footer: what the page files load there, the quote pop-up's styles and the menu's scripts;
+The pages the CMS draws (the blog, its 404 page and its form replies) include the same three parts, and three more
+written for them, since they have no head of their own:
+- `head.html`, in their `<head>`: the stylesheets the page files load in theirs that the blog needs, at the same
+  addresses, so a browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles
+  (WordPress's image placement classes, the post cards, the quote box), and the header and footer's, last;
 - `blog-quote.html`: the quote box under every post, which links to `/quote-price/`;
 - `blog-sidebar.html`: the picture under the newest posts in a post's sidebar.
 
 The CMS writes each page's title, description and structured data itself. The clean-up script copies the files these
-parts name, and the tests check that `head.html` and `foot.html` load only stylesheets and scripts the page files load
-too. A new stylesheet for the pages needs adding to `head.html` as well, if the header or footer uses it.
+parts name, and the tests check that `head.html` loads only stylesheets the page files load too. A new stylesheet
+for the pages needs adding to `head.html` as well, if the header, footer or blog uses it.
 
 ## The clean-up script
-The pages come from the static export of the old WordPress site. The script cuts each page's own header and footer
-out and puts the include lines in, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
+The pages come from the static export of the old WordPress site. The script cuts the theme's header and footer out
+of each page and puts the include lines in (the page's own styles from the top of its body and the theme's scripts
+after its footer stay; the theme header's files, its quote pop-up's stylesheets and an unused AOS go), links the
+parts' stylesheets last in the head, removes WordPress code (plugin scripts, back-end calls, tokens, tracking that ran
 without consent), points forms at the CMS (`/api/forms/…`), makes the site's own addresses start with `/` (links to
 old addresses go straight to where they redirect), writes phone and WhatsApp links one way and the numbers
 in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
@@ -88,8 +95,9 @@ Wasters" (addresses, handles and the Google reviews widget, which shows customer
 takes the prices off (a price in a table becomes "Free quote", and titles, descriptions, headings, FAQ answers and
 text lose their price words, since a price is given once the customer gets in touch), points the fonts, styles and
 image the pages took from other sites at the site's own copies, and copies the files the pages and the blog posts
-use. On the way, copied stylesheets get the site's own addresses in place of the live site's or another site's, and
-one theme script loses a call to a library no page loads (AOS).
+use. On the way, copied stylesheets get the site's own addresses in place of the live site's or another site's, one
+theme script loses a call to a library no page loads (AOS), and two set the old quote pop-up's button handlers only
+when it's there (it went with the theme's header).
 
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling:

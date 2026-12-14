@@ -231,6 +231,7 @@ const livePage = `<!doctype html>
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
 <form method="POST" id="mail_form" action="/index.php"><input name="form-email"></form>
 <a href="www.quickwasters.co.uk">Quick Wasters</a>
+<a href="https://www.quickwasters.co.uk/same-day-rubbish-removal/">Same Day Rubbish Removal</a>
 <footer><a href="https://www.quickwasters.co.uk/same-day-rubbish-removal/">Same Day Rubbish Removal</a></footer>
 </body></html>`
 
@@ -239,8 +240,8 @@ func TestSavedLivePage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, header, footer := string(r.HTML), string(r.Header), string(r.Footer)
-	all := page + header + footer
+	page := string(r.HTML)
+	all := page
 	for _, gone := range []string{"fbq(", "facebook.com/tr", "<noscript>", "_gaq", "google-analytics", "getclicky",
 		"MonsterInsights", "rss+xml", "ajax.googleapis.com", "/index.php"} {
 		if strings.Contains(all, gone) {
@@ -254,16 +255,11 @@ func TestSavedLivePage(t *testing.T) {
 		`<script src="/wp-content/themes/clickdo-main-theme/js/jquery-3.3.1.min.js"></script>`,
 		`<form method="POST" id="mail_form" action="/api/forms/data-request">`,
 		`<a href="/">Quick Wasters</a>`,
+		`<a href="/">Same Day Rubbish Removal</a>`, // an old address, linked where it redirects
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page: missing %s", want)
 		}
-	}
-	if !strings.Contains(header, `<a class="get-free-quaote" href="/quote-price/#jump-here">`) {
-		t.Errorf("header: the quote button should open the quote form:\n%s", header)
-	}
-	if !strings.Contains(footer, `<a href="/">Same Day Rubbish Removal</a>`) {
-		t.Errorf("footer: a link to an old address should go where it redirects:\n%s", footer)
 	}
 	if left := Leftovers([]byte(all)); len(left) > 0 {
 		t.Errorf("leftovers: %v", left)

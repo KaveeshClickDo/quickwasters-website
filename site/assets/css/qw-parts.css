@@ -20,12 +20,35 @@
 	--qw-fast: .2s ease;
 }
 
-/* Resets, kept inside the parts. :where() keeps them weaker than the rules below. */
-:where(.qw-header, .qw-footer, .qw-bar) {
+/* The parts' own text settings, on their classes: the old pages set the body's size and font, and style bare
+   header, footer and nav elements, and a class beats those. */
+.qw-header,
+.qw-footer,
+.qw-bar {
 	font-family: var(--qw-font);
+	font-size: 16px;
 	line-height: 1.5;
+	text-align: left;
 	-webkit-font-smoothing: antialiased;
 }
+.qw-bar {
+	color: var(--qw-ink);
+}
+/* The old pages also style bare text elements ("footer p" is white, 14px). Inside the parts they take the parts'
+   settings instead: this rule weighs one class, so it beats those, and comes before the parts' own rules, which win
+   over it. */
+.qw-header :where(p, span, a, address, li, h2, h3, strong, button, summary),
+.qw-footer :where(p, span, a, address, li, h2, h3, strong, button, summary),
+.qw-bar :where(p, span, a, address, li, h2, h3, strong, button, summary) {
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	line-height: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+}
+
+/* Resets, kept inside the parts. :where() keeps them weaker than the rules below. */
 :where(.qw-header, .qw-footer, .qw-bar),
 :where(.qw-header, .qw-footer, .qw-bar) *,
 :where(.qw-header, .qw-footer, .qw-bar) *::before,
@@ -103,15 +126,19 @@
 }
 
 /* Header */
+/* On the inner pages the card sits on a band of the home page hero's green; on the home page it floats over the hero. */
 .qw-header {
 	position: relative;
 	z-index: 100;
-	padding-top: clamp(12px, 2.4vw, 36px);
+	padding-block: clamp(12px, 2.4vw, 36px) clamp(12px, 1.6vw, 24px);
+	background: #0f2a1a linear-gradient(160deg, #123a23 0%, #0f2a1a 60%, #0a1d12 100%);
 	color: var(--qw-ink);
 }
 .qw-home .qw-header {
 	position: absolute;
 	inset: 0 0 auto;
+	padding-bottom: 0;
+	background: none;
 }
 .qw-header-card {
 	position: relative;
@@ -667,8 +694,10 @@ a.qw-mega-title[aria-current="page"] {
 	color: inherit;
 	overflow-wrap: anywhere;
 }
+/* !important: six old pages (custom-new.css) take every link's underline away with !important, and these links
+   need it to stand apart from the text around them. */
 .qw-footer-legal a {
-	text-decoration: underline;
+	text-decoration: underline !important;
 	text-decoration-color: rgba(243, 248, 244, .4);
 	text-underline-offset: 3px;
 }

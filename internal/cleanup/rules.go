@@ -202,8 +202,9 @@ var dropHidden = map[string]bool{
 }
 
 // forms points each Forminator form at the CMS: the form is shown (the plugin hid it until its script ran), posts to
-// /api/forms/<name> without JavaScript, loses the fields only WordPress used and the reCAPTCHA box, and gets fixed ids.
-func forms(src []byte, log *Log, kind string) []byte {
+// /api/forms/<name> without JavaScript, loses the fields only WordPress used and the reCAPTCHA box, and gets fixed ids
+// ending in "-page" (the theme's header once carried a copy of the quote form, whose ids ended without it).
+func forms(src []byte, log *Log) []byte {
 	toks := htmlscan.Scan(src)
 	var edits []htmlscan.Edit
 	uids := map[string]string{}
@@ -237,10 +238,7 @@ func forms(src []byte, log *Log, kind string) []byte {
 			name = "form-" + fid
 			log.Note("Forminator form %s has no name yet: it posts to /api/forms/%s", fid, name)
 		}
-		suffix := name
-		if kind == "page" {
-			suffix = name + "-page"
-		}
+		suffix := name + "-page"
 		seen[suffix]++
 		if seen[suffix] > 1 {
 			suffix += strings.Repeat("x", seen[suffix]-1)
@@ -598,62 +596,6 @@ func brandName(s string) (string, int) {
 
 func wordByte(c byte) bool {
 	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-}
-
-// WordPress's marks for the menu item of the page being shown (Max Mega Menu prefixes them with "mega-").
-var currentMarker = regexp.MustCompile(`^(mega-)?(current[-_]|page_item$|page-item-\d+$)`)
-
-// menuMarkers removes the "this is the current page" marks from the shared header; menu-current.js adds them back.
-func menuMarkers(src []byte, log *Log) []byte {
-	toks := htmlscan.Scan(src)
-	var edits []htmlscan.Edit
-	for _, t := range toks {
-		if t.Kind != htmlscan.StartTag {
-			continue
-		}
-		for _, a := range t.Attrs {
-			switch a.Name {
-			case "class":
-				f := strings.Fields(a.Value)
-				keep := f[:0:0]
-				for _, c := range f {
-					if !currentMarker.MatchString(c) {
-						keep = append(keep, c)
-					}
-				}
-				if len(keep) != len(f) {
-					edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: strings.Join(keep, " ")})
-					log.Add("menu: current-page mark removed", 1)
-				}
-			case "aria-current":
-				start := a.Start
-				if start > 0 && src[start-1] == ' ' {
-					start--
-				}
-				edits = append(edits, htmlscan.Edit{Start: start, End: a.End})
-				log.Add("menu: current-page mark removed", 1)
-			}
-		}
-	}
-	return htmlscan.Apply(src, edits)
-}
-
-// quoteButtons points the header's "Get Free Quote" buttons at the quote page's form, as on the live site
-// ("quote-price.php?#jump-here"). The export had dropped the "#jump-here", so the buttons opened the top of the page.
-func quoteButtons(src []byte, log *Log) []byte {
-	var edits []htmlscan.Edit
-	for _, t := range htmlscan.Scan(src) {
-		if t.Kind != htmlscan.StartTag || t.Name != "a" || !t.HasClass("get-free-quaote") {
-			continue
-		}
-		for _, a := range t.Attrs {
-			if a.Name == "href" && a.Value == "/quote-price/" {
-				edits = append(edits, htmlscan.Edit{Start: a.ValStart, End: a.ValEnd, New: "/quote-price/#jump-here"})
-				log.Add("header: quote buttons open the quote form", 1)
-			}
-		}
-	}
-	return htmlscan.Apply(src, edits)
 }
 
 // pageForms sends the forms that open a page of the site with GET. The old theme's postcode boxes post to the quote

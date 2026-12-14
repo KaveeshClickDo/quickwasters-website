@@ -42,7 +42,7 @@ func TestSelfHost(t *testing.T) {
 }
 
 func TestFixCSS(t *testing.T) {
-	in := `@import url('https://fonts.googleapis.com/css?family=Roboto');
+	in := `@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap');
 @import "https://fonts.googleapis.com/css?family=Karla";
 .a{background:url(https://www.quickwasters.co.uk/wp-content/a.png)}
 .b{background:url("http://quickwasters.co.uk/wp-content/b.png")}
@@ -51,7 +51,7 @@ func TestFixCSS(t *testing.T) {
 .e{background:url(https://example.com/e.png)}
 .f{background:url(data:image/svg+xml;base64,AAAA)}
 .g{background:url(https://www.quickwasters.co.uk.example.com/g.png)}`
-	want := `@import url('/assets/vendor/fonts/roboto.css');
+	want := `@import url('/assets/vendor/fonts/poppins.css');
 @import "/assets/vendor/fonts/karla.css";
 .a{background:url(/wp-content/a.png)}
 .b{background:url("/wp-content/b.png")}

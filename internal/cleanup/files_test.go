@@ -30,7 +30,7 @@ func TestCopyFiles(t *testing.T) {
 	t.Cleanup(func() { fileEdits = saved })
 	writeFiles(t, export, map[string]string{
 		// A stylesheet saved from the live site: a font import from Google and one image by its live address.
-		"wp-content/a.css": `@import url('https://fonts.googleapis.com/css?family=Roboto');` +
+		"wp-content/a.css": `@import url('https://fonts.googleapis.com/css?family=Karla');` +
 			`.a{background:url(img/b.png)}.c{background:url("https://www.quickwasters.co.uk/wp-content/img/c.png")}`,
 		"wp-content/img/b.png":           "png",
 		"wp-content/img/c.png":           "png c",
@@ -49,7 +49,7 @@ func TestCopyFiles(t *testing.T) {
 		"favicon.ico":                            "icon",
 	})
 	// The site's own copy of the font stylesheet is in the site folder already.
-	writeFiles(t, site, map[string]string{"assets/vendor/fonts/roboto.css": "our copy"})
+	writeFiles(t, site, map[string]string{"assets/vendor/fonts/karla.css": "our copy"})
 	refs := []string{"/favicon.ico", "/wp-content/a.css", "/wp-content/x.js", "/" + el + "js/frontend.min.js", "/" + el + "js/webpack.runtime.min.js", "/wp-content/gone.js"}
 
 	c, err := CopyFiles([]string{export, extra}, site, refs)
@@ -60,7 +60,7 @@ func TestCopyFiles(t *testing.T) {
 	// runtime's chunk and the frontend's three libraries, found in either folder.
 	want := map[string]string{
 		"favicon.ico": "icon",
-		"wp-content/a.css": `@import url('/assets/vendor/fonts/roboto.css');` +
+		"wp-content/a.css": `@import url('/assets/vendor/fonts/karla.css');` +
 			`.a{background:url(img/b.png)}.c{background:url("/wp-content/img/c.png")}`,
 		"wp-content/x.js":                        "a();b();",
 		"wp-content/img/b.png":                   "png",
@@ -69,7 +69,7 @@ func TestCopyFiles(t *testing.T) {
 		el + "lib/swiper/v8/swiper.min.js":       "swiper js",
 		el + "lib/swiper/v8/css/swiper.min.css":  "swiper css",
 		el + "css/conditionals/lightbox.min.css": "lightbox css",
-		"assets/vendor/fonts/roboto.css":         "our copy",
+		"assets/vendor/fonts/karla.css":          "our copy",
 	}
 	for p, body := range want {
 		b, err := os.ReadFile(filepath.Join(site, filepath.FromSlash(p)))

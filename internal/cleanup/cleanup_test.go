@@ -6,30 +6,35 @@ import (
 	"testing"
 )
 
-// A page shaped like the export: the theme's header up to the menu, the page, the footer and the theme's scripts,
-// then the scripts WordPress adds.
+// A page shaped like the export: the theme's header up to the menu (after a style of the page's), the page, the
+// footer and the theme's scripts, then the scripts WordPress adds.
 const samplePage = `<!DOCTYPE html><html><head>
 <link rel="canonical" href="https://www.quickwasters.co.uk/house-clearance/">
 <meta property="og:image" content="../wp-content/uploads/a.jpg">
 <meta name="ti-site-data" content="x">
+<link rel="stylesheet" id="megamenu-css" href="../wp-content/uploads/maxmegamenu/style.css?ver=9a8f72" media="all">
 <script id="cookie-law-info-js-extra">var Cli_Data = {};</script>
 <script id="cookie-law-info-js" src="../wp-content/plugins/cookie-law-info/a.js"></script>
 </head><body class="page"><img src="https://www.facebook.com/tr?id=1">
 <!-- Facebook Pixel Code -->
+<style id="wp-custom-css">.page-header{text-align:center}</style>
 <div class="top"><a href="tel:0203 538 0765">0203 5380765</a></div>
+<div id="myModal" class="modal"><button id="myBtn">Get a Quote</button></div>
+<div id="mega-menu-wrap-primary"><ul><li class="mega-menu-item mega-current-menu-item"><a aria-current="page" href="../house-clearance/index.html">House clearance</a></li></ul></div>
+<article><h1>House clearance</h1><a href="https://www.quickwasters.co.uk/flat-clearance/">Flat</a>
+<img src="../wp-content/uploads/b.png" srcset="../wp-content/uploads/b.png 1x, ../wp-content/uploads/b2.png 2x">
+<a href="https://api.whatsapp.com/send?phone=+44 7554 002511">WhatsApp</a><a href="tel:+0800 567 7755">0800 567 7755</a>
+<p><a href="tel:0203 538 0765">0203 5380765</a> <a href="Licensed_Waste_Disposal_Company.php">Licensed</a></p>
 <form id="forminator-module-189" class="forminator-ui" method="post" style="display: none;" data-uid="abc123def4567">
 <input type="text" name="name-1" id="field-name_abc123def4567" aria-required="true">
 <div id="captcha-1" class="forminator-field-captcha"><div class="forminator-g-recaptcha" data-sitekey="k"></div></div>
 <input type="hidden" name="forminator_nonce" value="n">
 <input type="hidden" name="page_id" value="6093">
 <button>Send</button></form>
-<div id="mega-menu-wrap-primary"><ul><li class="mega-menu-item mega-current-menu-item"><a aria-current="page" href="../house-clearance/index.html">House clearance</a></li></ul></div>
-<article><h1>House clearance</h1><a href="https://www.quickwasters.co.uk/flat-clearance/">Flat</a>
-<img src="../wp-content/uploads/b.png" srcset="../wp-content/uploads/b.png 1x, ../wp-content/uploads/b2.png 2x">
-<a href="https://api.whatsapp.com/send?phone=+44 7554 002511">WhatsApp</a><a href="tel:+0800 567 7755">0800 567 7755</a>
 </article>
 <footer><p><a href="Licensed_Waste_Disposal_Company.php">Licensed</a></p></footer>
 <script src="../js/main.js"></script>
+<script src="../wp-content/themes/clickdo-main-theme/js/jQueryNav.js" type="text/javascript"></script>
 <script type="speculationrules">{}</script>
 <script id="eael-general-js-extra">var localize = {"ajaxurl":"https:\/\/www.quickwasters.co.uk\/wp-admin\/admin-ajax.php","nonce":"081842f232"};</script>
 <script type="application/ld+json">{"url":"https://www.quickwasters.co.uk/house-clearance/"}</script>
@@ -44,29 +49,55 @@ func clean(t *testing.T) *Result {
 	return r
 }
 
-func TestPartsAreCutOut(t *testing.T) {
-	r := clean(t)
-	page, header, footer := string(r.HTML), string(r.Header), string(r.Footer)
-	if !strings.Contains(page, `<body class="page">`+"\n"+HeaderInclude) || !strings.Contains(page, FooterInclude) {
-		t.Fatalf("include lines missing:\n%s", page)
+// The theme's header and footer give way to the new design's: the page keeps its own styles and the theme's
+// scripts, its content goes in <main>, and the old header's files go.
+func TestThemeHeaderAndFooterReplaced(t *testing.T) {
+	page := string(clean(t).HTML)
+	for _, want := range []string{
+		`<body class="page">` + "\n" + `<style id="wp-custom-css">.page-header{text-align:center}</style>` + "\n" + HeaderInclude + "\n" + MainStart + "\n<article>",
+		"</article>\n" + MainEnd + "\n" + FooterInclude + "\n" + `<script src="/js/main.js"></script>` + "\n" + `<script type="speculationrules">`,
+		`<link rel="stylesheet" href="/assets/vendor/fonts/roboto-400-700.css">` + "\n" + `<link rel="stylesheet" href="/assets/css/qw-parts.css">` + "\n</head>",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing %q in\n%s", want, page)
+		}
 	}
-	if strings.Contains(page, "mega-menu-wrap-primary") || strings.Contains(page, "<footer>") {
-		t.Error("the page still has its own header or footer")
+	for _, gone := range []string{"mega-menu-wrap-primary", "<footer>", "myModal", `class="top"`, "maxmegamenu", "jQueryNav"} {
+		if strings.Contains(page, gone) {
+			t.Errorf("%q is still there", gone)
+		}
 	}
-	if !strings.Contains(header, `id="mega-menu-wrap-primary"`) || !strings.HasSuffix(header, MenuScript+"\n") {
-		t.Error("the header part is incomplete")
+}
+
+// The old header's files and the unused scripts go from every page, and the quote pop-up's stylesheets from the pages
+// without a form.
+func TestOldHeaderFiles(t *testing.T) {
+	const head = `<link rel="stylesheet" id="dashicons-css" href="/wp-includes/css/dashicons.min.css?ver=7.1.5" media="all">
+<link rel="stylesheet" id="megamenu-fontawesome6-css" href="/wp-content/plugins/megamenu-pro/icons/fontawesome6/css/all.min.css">
+<link rel="stylesheet" id="forminator-icons-css" href="/wp-content/plugins/forminator/assets/forminator-ui/css/forminator-icons.min.css">
+<link rel="stylesheet" id="buttons-css" href="/wp-includes/css/buttons.min.css?ver=7.1.5" media="all">
+<script id="megamenu-js" src="/wp-content/plugins/megamenu/js/maxmegamenu.js?ver=3.9.2.1"></script>
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+`
+	const kept = `<link rel="stylesheet" id="megamenu-fontawesome6-css" href="/wp-content/plugins/megamenu-pro/icons/fontawesome6/css/all.min.css">
+`
+	log := NewLog()
+	if got := string(oldFiles([]byte(head), log)); got != kept {
+		t.Errorf("a page without a form: got\n%s", got)
 	}
-	if !strings.Contains(footer, "<footer>") || !strings.Contains(footer, `<script src="/js/main.js"></script>`) {
-		t.Errorf("the footer part should hold the footer and the theme's scripts:\n%s", footer)
+	if log.Counts["parts: the theme header's files removed"] != 2 || log.Counts["parts: the quote pop-up's stylesheets removed"] != 2 ||
+		log.Counts["parts: unused scripts removed"] != 1 {
+		t.Errorf("log = %v", log.Counts)
 	}
-	if strings.Contains(footer, "speculationrules") {
-		t.Error("scripts WordPress adds must stay in the page")
+	withForm := head + `<div class="forminator-ui"></div>`
+	if got := string(oldFiles([]byte(withForm), NewLog())); strings.Contains(got, "dashicons") || !strings.Contains(got, "forminator-icons") || !strings.Contains(got, "buttons-css") {
+		t.Errorf("a page with a form keeps the form's stylesheets only:\n%s", got)
 	}
 }
 
 func TestWordPressRemoved(t *testing.T) {
 	r := clean(t)
-	all := string(r.HTML) + string(r.Header) + string(r.Footer)
+	all := string(r.HTML)
 	for _, gone := range []string{"facebook.com/tr", "Facebook Pixel", "ti-site-data", "cookie-law-info", "Cli_Data",
 		"forminator_nonce", `name="page_id"`, "recaptcha", "data-sitekey", "admin-ajax.php", "081842f232", "display: none"} {
 		if strings.Contains(all, gone) {
@@ -105,12 +136,12 @@ func TestAPIKeysRemoved(t *testing.T) {
 }
 
 func TestFormPostsToCMS(t *testing.T) {
-	h := string(clean(t).Header)
-	if !strings.Contains(h, `action="/api/forms/quote"`) {
-		t.Errorf("form action missing:\n%s", h)
+	page := string(clean(t).HTML)
+	if !strings.Contains(page, `action="/api/forms/quote"`) {
+		t.Errorf("form action missing:\n%s", page)
 	}
-	if !strings.Contains(h, `id="field-name_quote" aria-required="true" required>`) {
-		t.Errorf("fixed ids and required mark missing:\n%s", h)
+	if !strings.Contains(page, `id="field-name_quote-page" aria-required="true" required>`) {
+		t.Errorf("fixed ids and required mark missing:\n%s", page)
 	}
 }
 
@@ -143,16 +174,16 @@ func TestAddresses(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if f := string(r.Footer); !strings.Contains(f, `<a href="/">Licensed</a>`) {
-		t.Errorf("the licence link should go where its old address redirects, the home page:\n%s", f)
+	if !strings.Contains(page, `<a href="/">Licensed</a>`) {
+		t.Errorf("the licence link should go where its old address redirects, the home page:\n%s", page)
 	}
 }
 
 func TestPhones(t *testing.T) {
 	r := clean(t)
-	page, header := string(r.HTML), string(r.Header)
-	if !strings.Contains(header, `<a href="tel:+442035380765">020 3538 0765</a>`) {
-		t.Errorf("phone link or text not written one way:\n%s", header)
+	page := string(r.HTML)
+	if !strings.Contains(page, `<a href="tel:+442035380765">020 3538 0765</a>`) {
+		t.Errorf("phone link or text not written one way:\n%s", page)
 	}
 	if !strings.Contains(page, `href="https://wa.me/447554002511"`) || !strings.Contains(page, `href="tel:+448005677755"`) {
 		t.Errorf("WhatsApp or broken 0800 link not fixed")
@@ -246,16 +277,6 @@ func TestBrandInTextAndParts(t *testing.T) {
 	}
 	if n := log.Counts["brand: spelled Quick Wasters"]; n != 5 {
 		t.Errorf("logged %d, want 5", n)
-	}
-}
-
-func TestMenuMarksRemoved(t *testing.T) {
-	h := string(clean(t).Header)
-	if strings.Contains(h, "current-menu") || strings.Contains(h, "aria-current") {
-		t.Errorf("current-page marks left in the shared header:\n%s", h)
-	}
-	if !strings.Contains(h, `<li class="mega-menu-item"><a href="/house-clearance/">`) {
-		t.Errorf("menu item damaged:\n%s", h)
 	}
 }
 

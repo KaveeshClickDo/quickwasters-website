@@ -30,17 +30,11 @@ const root = "../.."
 func TestSiteConf(t *testing.T) {
 	s := start(t)
 	header, footer := read(t, "site/parts/header.html"), read(t, "site/parts/footer.html")
-	qwHeader, qwFooter := read(t, "site/parts/qw-header.html"), read(t, "site/parts/qw-footer.html")
 
-	// whole checks that nginx filled in the shared parts: the new design's on the home page, which is rebuilt in it,
-	// and the old ones on the other pages.
+	// whole checks that nginx filled in the shared parts.
 	whole := func(t *testing.T, path string, r response) {
 		t.Helper()
-		h, f := header, footer
-		if p, _, _ := strings.Cut(path, "?"); p == "/" {
-			h, f = qwHeader, qwFooter
-		}
-		if !strings.Contains(r.body, h) || !strings.Contains(r.body, f) {
+		if !strings.Contains(r.body, header) || !strings.Contains(r.body, footer) {
 			t.Errorf("%s: the header or the footer is missing", path)
 		}
 		if strings.Contains(r.body, "<!--#") {
@@ -114,7 +108,7 @@ func TestSiteConf(t *testing.T) {
 	t.Run("WordPress's folders hold only the site's files", func(t *testing.T) {
 		for path, want := range map[string]int{
 			"/wp-content/uploads/2014/03/Waste-Removal-Watford-300x227.jpg": http.StatusOK,
-			"/wp-includes/css/dashicons.min.css":                            http.StatusOK,
+			"/wp-includes/js/jquery/jquery.min.js":                          http.StatusOK,
 			"/wp-content/uploads/2019/05/gone.jpg":                          http.StatusNotFound,
 			"/wp-content/plugins/revslider/readme.txt":                      http.StatusNotFound,
 			"/wp-content/debug.log":                                         http.StatusNotFound,
