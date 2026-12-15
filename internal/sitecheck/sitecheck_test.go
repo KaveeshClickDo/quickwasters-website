@@ -400,6 +400,15 @@ func TestPrivacyMenuLinks(t *testing.T) {
 	}
 }
 
+// No page or part has an image tag without an address, in a comment or not.
+func TestNoImagesWithoutAnAddress(t *testing.T) {
+	for name, b := range pagesAndParts(t) {
+		if n := cleanup.EmptyImageTags(b); n > 0 {
+			t.Errorf("%s: %d image tags with no address", name, n)
+		}
+	}
+}
+
 // Search engines may index every page. The export hid the prices, contact and privacy pages.
 func TestEveryPageMayBeIndexed(t *testing.T) {
 	for name, b := range pages(t) {
