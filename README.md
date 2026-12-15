@@ -105,6 +105,9 @@ use. On the way, copied stylesheets get the site's own addresses in place of the
 theme script loses a call to a library no page loads (AOS), and two set the old quote pop-up's button handlers only
 when it's there (it went with the theme's header).
 
+It also fixes faults the pages have on the live site: the privacy page's side menu, tabs whose scripts are missing,
+links to its sections (which all stay shown).
+
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling:
 - `lang="en-GB"`, and share tags for a website's page (`og:type` website, `og:locale` en_GB), not an article;
@@ -206,7 +209,7 @@ tags, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
 live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no price, that
-the sitemaps match the pages, and that `llms.txt` lists the pages.
+the privacy page's menu links reach their sections, that the sitemaps match the pages, and that `llms.txt` lists the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

@@ -382,6 +382,24 @@ func TestOneTitleAtEverySize(t *testing.T) {
 	}
 }
 
+// The privacy page's side menu links to its three sections, which are on the page (they were tabs whose scripts the
+// live site lacks).
+func TestPrivacyMenuLinks(t *testing.T) {
+	const name = "privacy-policy/index.html"
+	b, ok := pages(t)[name]
+	if !ok || !bytes.Contains(b, []byte("pp_side_menu")) {
+		t.Fatalf("%s: no side menu", name)
+	}
+	for _, p := range cleanup.PrivacyMenuProblems(b) {
+		t.Errorf("%s: %s", name, p)
+	}
+	for _, id := range []string{"data-request-form", "terms-and-condition", "data-privacy"} {
+		if !bytes.Contains(b, []byte(`<a href="#`+id+`">`)) {
+			t.Errorf("%s: no menu link to #%s", name, id)
+		}
+	}
+}
+
 // Search engines may index every page. The export hid the prices, contact and privacy pages.
 func TestEveryPageMayBeIndexed(t *testing.T) {
 	for name, b := range pages(t) {
