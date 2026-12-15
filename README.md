@@ -105,12 +105,19 @@ use. On the way, copied stylesheets get the site's own addresses in place of the
 theme script loses a call to a library no page loads (AOS), and two set the old quote pop-up's button handlers only
 when it's there (it went with the theme's header).
 
+It also fixes faults the pages have on the live site: the privacy page's side menu, tabs whose scripts are missing,
+links to its sections (which all stay shown); image tags with no address go; and two spelling mistakes are fixed
+("Get a Quate" on the phone postcode button, and "Rubish").
+
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling:
 - `lang="en-GB"`, and share tags for a website's page (`og:type` website, `og:locale` en_GB), not an article;
 - the prices, contact and privacy pages may be indexed: the export marked them noindex;
 - one H1 on every page: where a page had none, its main heading (most often its first H2) becomes the H1, and a
   repeated H1 becomes an H2;
+- the H1 shown at every screen size, once: the old theme hid the banner's title on phones and showed a copy below the
+  postcode box. The copy goes, and on phones the banner's title sits just under its picture, in the copy's band
+  (`old-pages.css`); a page whose only title was the phone copy shows it at every size;
 - the structured data: each page's graph loses the business and the website (the schema part has them), its
   addresses become the live ones, its language is en-GB, and a page that offers a service gets a Service node.
 
@@ -198,11 +205,13 @@ every form posts to the CMS, the CMS's parts hold only what they should, every f
 and so is every file those files ask for (a stylesheet's fonts and images, the scripts Elementor loads by name) and
 every file the blog posts use. Every file in `site/` is used that way, so nothing is kept that no page or post needs,
 and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
-page's search tags: one H1, `lang="en-GB"`, the share tags, no noindex, and structured data that parses, has no
+page's search tags: one H1, shown at every screen size and with no copy for phones, `lang="en-GB"`, the share
+tags, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
 live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
-part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no price, that
-the sitemaps match the pages, and that `llms.txt` lists the pages.
+part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no price or
+known spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
+that the sitemaps match the pages, and that `llms.txt` lists the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

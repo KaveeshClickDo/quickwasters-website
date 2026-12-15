@@ -372,6 +372,52 @@ func TestHeadingsLanguageAndShareTags(t *testing.T) {
 	}
 }
 
+// Each page shows its title at every screen size, once: its H1 isn't inside a block that a screen size hides, and no
+// copy of it shows on phones only, as the old theme wrote them.
+func TestOneTitleAtEverySize(t *testing.T) {
+	for name, b := range pages(t) {
+		for _, p := range cleanup.TitleProblems(b) {
+			t.Errorf("%s: %s", name, p)
+		}
+	}
+}
+
+// The privacy page's side menu links to its three sections, which are on the page (they were tabs whose scripts the
+// live site lacks).
+func TestPrivacyMenuLinks(t *testing.T) {
+	const name = "privacy-policy/index.html"
+	b, ok := pages(t)[name]
+	if !ok || !bytes.Contains(b, []byte("pp_side_menu")) {
+		t.Fatalf("%s: no side menu", name)
+	}
+	for _, p := range cleanup.PrivacyMenuProblems(b) {
+		t.Errorf("%s: %s", name, p)
+	}
+	for _, id := range []string{"data-request-form", "terms-and-condition", "data-privacy"} {
+		if !bytes.Contains(b, []byte(`<a href="#`+id+`">`)) {
+			t.Errorf("%s: no menu link to #%s", name, id)
+		}
+	}
+}
+
+// No page or part has an image tag without an address, in a comment or not.
+func TestNoImagesWithoutAnAddress(t *testing.T) {
+	for name, b := range pagesAndParts(t) {
+		if n := cleanup.EmptyImageTags(b); n > 0 {
+			t.Errorf("%s: %d image tags with no address", name, n)
+		}
+	}
+}
+
+// The live site's spelling mistakes stay fixed: "Get a Quate" and "Rubish".
+func TestSpellingMistakesFixed(t *testing.T) {
+	for name, b := range shown(t) {
+		if n := cleanup.Misspelled(b); n > 0 {
+			t.Errorf("%s: %d spelling mistakes", name, n)
+		}
+	}
+}
+
 // Search engines may index every page. The export hid the prices, contact and privacy pages.
 func TestEveryPageMayBeIndexed(t *testing.T) {
 	for name, b := range pages(t) {

@@ -25,13 +25,14 @@ const (
 )
 
 // seo fixes what search engines and share previews read wrong, and nothing else: the page's language, its share
-// tags, whether it may be indexed, its main heading and its structured data. Titles, descriptions and text stay as
-// they are.
+// tags, whether it may be indexed, its main heading (one, shown at every screen size) and its structured data.
+// Titles, descriptions and text stay as they are.
 func seo(src []byte, p Page, log *Log) []byte {
 	src = language(src, log)
 	src = shareTags(src, log)
 	src = robots(src, p, log)
 	src = headings(src, p, log)
+	src = titles(src, p, log)
 	return schema(src, p, log)
 }
 
