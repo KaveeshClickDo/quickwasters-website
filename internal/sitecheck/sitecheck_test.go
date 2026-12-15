@@ -409,6 +409,15 @@ func TestNoImagesWithoutAnAddress(t *testing.T) {
 	}
 }
 
+// The live site's spelling mistakes stay fixed: "Get a Quate" and "Rubish".
+func TestSpellingMistakesFixed(t *testing.T) {
+	for name, b := range shown(t) {
+		if n := cleanup.Misspelled(b); n > 0 {
+			t.Errorf("%s: %d spelling mistakes", name, n)
+		}
+	}
+}
+
 // Search engines may index every page. The export hid the prices, contact and privacy pages.
 func TestEveryPageMayBeIndexed(t *testing.T) {
 	for name, b := range pages(t) {
