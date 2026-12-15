@@ -111,6 +111,9 @@ apart from the brand's spelling:
 - the prices, contact and privacy pages may be indexed: the export marked them noindex;
 - one H1 on every page: where a page had none, its main heading (most often its first H2) becomes the H1, and a
   repeated H1 becomes an H2;
+- the H1 shown at every screen size, once: the old theme hid the banner's title on phones and showed a copy below the
+  postcode box. The copy goes, and on phones the banner's title sits just under its picture, in the copy's band
+  (`old-pages.css`); a page whose only title was the phone copy shows it at every size;
 - the structured data: each page's graph loses the business and the website (the schema part has them), its
   addresses become the live ones, its language is en-GB, and a page that offers a service gets a Service node.
 
@@ -198,7 +201,8 @@ every form posts to the CMS, the CMS's parts hold only what they should, every f
 and so is every file those files ask for (a stylesheet's fonts and images, the scripts Elementor loads by name) and
 every file the blog posts use. Every file in `site/` is used that way, so nothing is kept that no page or post needs,
 and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
-page's search tags: one H1, `lang="en-GB"`, the share tags, no noindex, and structured data that parses, has no
+page's search tags: one H1, shown at every screen size and with no copy for phones, `lang="en-GB"`, the share
+tags, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
 live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no price, that

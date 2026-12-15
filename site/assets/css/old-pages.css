@@ -15,3 +15,37 @@
 #qw-main {
 	overflow-x: clip;
 }
+
+/* One page title at every screen size. The theme hid the banner's title, the page's H1, on phones (under 768px)
+   and showed a copy in a green band below the postcode box. The clean-up removes the copy and marks the banner
+   .qw-title-banner: on phones its title now sits just under its picture, in the band's colour and lettering, and its
+   desktop postcode box stays hidden, as before. Desktops don't change. */
+@media (max-width: 767px) {
+	.banner-content.qw-title-banner {
+		position: static;
+	}
+	.qw-title-banner > .container {
+		display: none;
+	}
+	.qw-title-banner .banner-ribbon {
+		margin-top: 0;
+		padding: 15px 0;
+		background: #72b93f;
+	}
+	.qw-title-banner .banner-ribbon h1 {
+		font-size: 26px;
+	}
+}
+
+/* The pages whose only title is the band (/coverage/, /view-clients/) show it at every size, drawn as the theme
+   draws it on phones (it styles the band only under 481px), with the band's lettering for their H1. */
+.page-mobile-title {
+	padding: 15px 0;
+	color: #fff;
+	text-align: center;
+	background: #72b93f;
+}
+.page-mobile-title h1 {
+	font-family: 'Oswald', sans-serif;
+	font-size: 26px;
+}

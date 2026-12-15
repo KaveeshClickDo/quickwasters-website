@@ -372,6 +372,16 @@ func TestHeadingsLanguageAndShareTags(t *testing.T) {
 	}
 }
 
+// Each page shows its title at every screen size, once: its H1 isn't inside a block that a screen size hides, and no
+// copy of it shows on phones only, as the old theme wrote them.
+func TestOneTitleAtEverySize(t *testing.T) {
+	for name, b := range pages(t) {
+		for _, p := range cleanup.TitleProblems(b) {
+			t.Errorf("%s: %s", name, p)
+		}
+	}
+}
+
 // Search engines may index every page. The export hid the prices, contact and privacy pages.
 func TestEveryPageMayBeIndexed(t *testing.T) {
 	for name, b := range pages(t) {
