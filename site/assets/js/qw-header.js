@@ -1,12 +1,13 @@
 // The header's menus. Without this script they still work: each dropdown is a <details>, and the phone menu button is
 // a link that shows the menu (#qw-nav:target). With it: the button opens and closes the menu in place, one dropdown is
-// open at a time, a mouse opens them on hover, Esc or a click outside closes them, and the link to the page you are on
-// is marked.
+// open at a time, a mouse opens them on hover, Esc or a click outside closes them (on phones, a tap on the dimmed page
+// behind the menu), and the link to the page you are on is marked.
 (() => {
 	const header = document.querySelector(".qw-header");
 	if (!header) return;
 	const nav = header.querySelector("#qw-nav");
 	const toggle = header.querySelector(".qw-nav-toggle");
+	const overlay = document.querySelector(".qw-nav-overlay"); // dims the page behind the open phone menu
 	const menus = [...header.querySelectorAll(".qw-dd")];
 	const wide = window.matchMedia("(min-width: 1024px)");
 
@@ -19,6 +20,7 @@
 	const setOpen = (open) => {
 		nav.classList.toggle("qw-nav--open", open);
 		toggle.setAttribute("aria-expanded", String(open));
+		if (overlay) overlay.classList.toggle("qw-nav-overlay--open", open);
 	};
 	if (nav && toggle) {
 		toggle.setAttribute("role", "button");
