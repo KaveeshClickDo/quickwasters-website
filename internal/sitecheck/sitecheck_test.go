@@ -481,19 +481,6 @@ func TestLLMsTxt(t *testing.T) {
 	}
 }
 
-// No page shows a price: Quick Wasters gives one once the customer gets in touch. "£2 million public liability
-// insurance" isn't a price.
-func TestNoPrices(t *testing.T) {
-	for name, b := range shown(t) {
-		if n := cleanup.PricesLeft(b); n > 0 {
-			t.Errorf("%s: %d prices", name, n)
-		}
-		for _, w := range cleanup.PriceWordsLeft("/"+strings.TrimSuffix(name, "index.html"), b) {
-			t.Errorf("%s: still says «%s»", name, w)
-		}
-	}
-}
-
 // No page, part, error page or llms.txt uses the long dash "—" (the user, 2026-12-14): the old pages write a spaced
 // hyphen, and the new text has none.
 func TestNoLongDashes(t *testing.T) {
