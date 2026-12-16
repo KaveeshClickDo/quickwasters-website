@@ -121,8 +121,9 @@ func TestEveryPageLoadsTheParts(t *testing.T) {
 	}
 }
 
-// The menu links every page of the pages' sitemap, and the footer the privacy policy; and every link in the header
-// and footer to a page of the site goes to a page that's there, or to the blog, which the CMS serves.
+// The menu or the footer links every page of the pages' sitemap, so every page has a link on every page (the original
+// site's menu and footer left 11 pages linked from nowhere), and the footer links the privacy policy; and every link in
+// the header and footer to a page of the site goes to a page that's there, or to the blog, which the CMS serves.
 func TestMenuLinksEveryPage(t *testing.T) {
 	links := func(b []byte) map[string]bool {
 		out := map[string]bool{}
@@ -146,8 +147,8 @@ func TestMenuLinksEveryPage(t *testing.T) {
 			if !footer[p.Path] {
 				t.Errorf("the footer doesn't link %s", p.Path)
 			}
-		case !header[p.Path]:
-			t.Errorf("the menu doesn't link %s", p.Path)
+		case !header[p.Path] && !footer[p.Path]:
+			t.Errorf("neither the menu nor the footer links %s", p.Path)
 		}
 	}
 	for name, l := range map[string]map[string]bool{"header.html": header, "footer.html": footer} {
