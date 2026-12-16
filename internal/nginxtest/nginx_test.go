@@ -232,6 +232,28 @@ func TestSiteConf(t *testing.T) {
 		}
 	})
 
+	t.Run("an emailed link's token stays out of the access log", func(t *testing.T) {
+		for _, path := range []string{"/admin/invite/INVITETOKEN234567ABCDEFGHIJ", "/admin/reset/RESETTOKEN234567ABCDEFGHIJ"} {
+			if r := s.get(t, path, nil); !fromCMS(r) {
+				t.Errorf("%s didn't reach the CMS: %d", path, r.status)
+			}
+		}
+		s.get(t, "/admin/login", nil) // logged, as any other address is
+		var logs string
+		for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(200 * time.Millisecond) {
+			out, _ := exec.Command("docker", "logs", s.id).CombinedOutput()
+			if logs = string(out); strings.Contains(logs, "/admin/login") || time.Now().After(deadline) {
+				break
+			}
+		}
+		if !strings.Contains(logs, "GET /admin/login") {
+			t.Fatalf("the access log has nothing to check: %s", logs)
+		}
+		if strings.Contains(logs, "TOKEN234567") {
+			t.Errorf("a link's token is in the access log:\n%s", logs)
+		}
+	})
+
 	t.Run("forms may send photos, pages may not", func(t *testing.T) {
 		big := bytes.Repeat([]byte("x"), 2<<20)
 		if r := s.do(t, http.MethodPost, "/api/forms/quote", big, nil); r.status != http.StatusOK || r.body != fmt.Sprintf("length=%d", len(big)) {
@@ -265,6 +287,7 @@ type response struct {
 }
 
 type site struct {
+	id     string // the container, whose log the access log is
 	base   string // http://127.0.0.1:port
 	client *http.Client
 }
@@ -337,7 +360,7 @@ func start(t *testing.T) *site {
 		_ = exec.Command("docker", "rm", "--force", id).Run()
 	})
 
-	s := &site{client: &http.Client{
+	s := &site{id: id, client: &http.Client{
 		Timeout:   15 * time.Second,
 		Transport: &http.Transport{DisableCompression: true}, // the tests ask for gzip themselves
 		CheckRedirect: func(*http.Request, []*http.Request) error {
