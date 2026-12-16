@@ -66,7 +66,7 @@ on Esc, marking the current page). Their styles are `site/assets/css/qw-parts.cs
 every page links it last in its head, after the old pages' stylesheets, so the parts look the same on every page. The
 home page is the new design's own (`site/index.html`, with `qw-base.css`, `qw-home.css` and `qw-home.js`): its
 sections, styles and pictures, with the class names given the `qw-` prefix and the wording fitted to the site's facts
-(no prices, real reviews, the site's addresses). The design's text is Open Sans and its headings Anton, self-hosted;
+(the live site's starting prices, real reviews, the site's addresses). The design's text is Open Sans and its headings Anton, self-hosted;
 the footer's wordmark is Roboto. The other pages keep their content and look until they're rebuilt too.
 
 A third line in each page's `<head>` includes `parts/schema.html`: the business and the website as structured data
@@ -96,8 +96,8 @@ each form as it sends the page, and a hidden field people leave empty), makes th
 old addresses go straight to where they redirect), writes phone and WhatsApp links one way and the numbers
 in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
 Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep "Quickwasters"),
-takes the prices off (a price in a table becomes "Free quote", and titles, descriptions, headings, FAQ answers and
-text lose their price words, since a price is given once the customer gets in touch), writes a spaced hyphen for
+keeps the live site's prices, which say "starting from" (only old prices the theme left in a comment, which never
+showed, go), writes a spaced hyphen for
 the long dash "—" (in the text, descriptions and structured data alike), points the fonts, styles and
 image the pages took from other sites at the site's own copies, and copies the files the pages and the blog posts
 use. On the way, copied stylesheets get the site's own addresses in place of the live site's or another site's, one
@@ -208,8 +208,8 @@ page's search tags: one H1, shown at every screen size and with no copy for phon
 tags, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
 live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
-part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no price or
-known spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
+part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
+spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
 that the sitemaps match the pages, and that `llms.txt` lists the pages.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
