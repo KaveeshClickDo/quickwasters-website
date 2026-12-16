@@ -79,7 +79,7 @@ written for them, since they have no head of their own:
 - `head.html`, in their `<head>`: the stylesheets the page files load in theirs that the blog needs, at the same
   addresses, so a browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles
   (WordPress's image placement classes, the post cards, the quote box), and the header and footer's, last;
-- `blog-quote.html`: the quote box under every post, which links to `/quote-price/`;
+- `blog-quote.html`: the quote box under every post (same-day rubbish clearance from £60), which links to `/quote-price/`;
 - `blog-sidebar.html`: the picture under the newest posts in a post's sidebar.
 
 The CMS writes each page's title, description and structured data itself. The clean-up script copies the files these
