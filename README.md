@@ -79,7 +79,7 @@ written for them, since they have no head of their own:
 - `head.html`, in their `<head>`: the stylesheets the page files load in theirs that the blog needs, at the same
   addresses, so a browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles
   (WordPress's image placement classes, the post cards, the quote box), and the header and footer's, last;
-- `blog-quote.html`: the quote box under every post, which links to `/quote-price/`;
+- `blog-quote.html`: the quote box under every post (same-day rubbish clearance from £60), which links to `/quote-price/`;
 - `blog-sidebar.html`: the picture under the newest posts in a post's sidebar.
 
 The CMS writes each page's title, description and structured data itself. The clean-up script copies the files these
@@ -97,7 +97,7 @@ old addresses go straight to where they redirect), writes phone and WhatsApp lin
 in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
 Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep "Quickwasters"),
 keeps the live site's prices, which say "starting from" (only old prices the theme left in a comment, which never
-showed, go), writes a spaced hyphen for
+showed, go; the prices page's table of loads gets "Starting from" before each price, as the other pages say it), writes a spaced hyphen for
 the long dash "—" (in the text, descriptions and structured data alike), points the fonts, styles and
 image the pages took from other sites at the site's own copies, and copies the files the pages and the blog posts
 use. On the way, copied stylesheets get the site's own addresses in place of the live site's or another site's, one

@@ -418,6 +418,20 @@ func TestSpellingMistakesFixed(t *testing.T) {
 	}
 }
 
+// The prices page's table of loads says "Starting from" before each price, as the home page and the service pages
+// do: a price there is the least a load of that size costs.
+func TestPricesSayStartingFrom(t *testing.T) {
+	cells := cleanup.LoadPrices(pages(t)["prices/index.html"])
+	if len(cells) == 0 {
+		t.Fatal("prices/index.html: no table of loads with prices")
+	}
+	for _, c := range cells {
+		if !strings.HasPrefix(c, "Starting from ") {
+			t.Errorf("prices/index.html: a price in the table of loads reads %q", c)
+		}
+	}
+}
+
 // Search engines may index every page. The export hid the prices, contact and privacy pages.
 func TestEveryPageMayBeIndexed(t *testing.T) {
 	for name, b := range pages(t) {
