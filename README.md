@@ -67,9 +67,7 @@ every page links it last in its head, after the old pages' stylesheets, so the p
 home page is the new design's own (`site/index.html`, with `qw-base.css`, `qw-home.css` and `qw-home.js`): its
 sections, styles and pictures, with the class names given the `qw-` prefix and the wording fitted to the site's facts
 (no prices, real reviews, the site's addresses). The design's text is Open Sans and its headings Anton, self-hosted;
-the footer's wordmark is Roboto. The home page's own headings still use Arial Narrow where the device has it and
-Archivo Narrow, which has the same widths, everywhere else. The other pages keep their content and look until they're
-rebuilt too.
+the footer's wordmark is Roboto. The other pages keep their content and look until they're rebuilt too.
 
 A third line in each page's `<head>` includes `parts/schema.html`: the business and the website as structured data
 (JSON-LD), described once. Each page's own structured data (the page, its breadcrumbs, its FAQs, and the service it
@@ -156,7 +154,7 @@ browser fetches only what a page's text needs), with the font files' addresses c
 
 | Copy | From | Licence |
 |---|---|---|
-| `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins, Roboto, Anton and Archivo Narrow | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
+| `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins, Roboto and Anton | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
 | `animate.css/4.1.1/` | cdnjs | MIT (Animate.css) |
 
 Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
