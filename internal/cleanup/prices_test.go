@@ -1,6 +1,9 @@
 package cleanup
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // The prices the pages show stay as they are; the old ones left in comments go.
 func TestOldPrices(t *testing.T) {
@@ -39,5 +42,37 @@ func TestHasPrice(t *testing.T) {
 		if got := hasPrice([]byte(in)); got != want {
 			t.Errorf("hasPrice(%q) = %v, want %v", in, got, want)
 		}
+	}
+}
+
+// "Starting from" goes before the prices in /prices/'s table of loads, and nowhere else.
+func TestStartingFrom(t *testing.T) {
+	const src = `<table><tr><!--<th>Load Size</th>--><th>Cubic Yards</th><th>Price (Ex-VAT)</th></tr>
+<tr><!--<td>Min</td>--><td>1</td><td>£60.00 </td></tr>
+<tr><td>2</td><td> &pound;80.00</td></tr>
+<tr><td>3</td><td>Starting from £100.00</td></tr>
+</table>
+<table><tr><th>Task</th><th>Price (Ex-VAT)</th></tr>
+<tr><td>Mattress</td><td>£25 each</td></tr></table>`
+	const want = `<table><tr><!--<th>Load Size</th>--><th>Cubic Yards</th><th>Price (Ex-VAT)</th></tr>
+<tr><!--<td>Min</td>--><td>1</td><td>Starting from £60.00 </td></tr>
+<tr><td>2</td><td> Starting from &pound;80.00</td></tr>
+<tr><td>3</td><td>Starting from £100.00</td></tr>
+</table>
+<table><tr><th>Task</th><th>Price (Ex-VAT)</th></tr>
+<tr><td>Mattress</td><td>£25 each</td></tr></table>`
+	log := NewLog()
+	if got := string(startingFrom([]byte(src), Page{Path: "/prices/"}, log)); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	if n := log.Counts[`prices: "Starting from" written before a price in /prices/'s table of loads`]; n != 2 {
+		t.Errorf("log: %v", log.Counts)
+	}
+	if got := string(startingFrom([]byte(src), Page{Path: "/house-clearance/"}, NewLog())); got != src {
+		t.Errorf("another page changed:\n%s", got)
+	}
+	got, wantCells := LoadPrices([]byte(want)), []string{"Starting from £60.00", "Starting from &pound;80.00", "Starting from £100.00"}
+	if strings.Join(got, "|") != strings.Join(wantCells, "|") {
+		t.Errorf("LoadPrices = %q, want %q", got, wantCells)
 	}
 }

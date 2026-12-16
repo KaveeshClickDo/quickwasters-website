@@ -97,7 +97,7 @@ old addresses go straight to where they redirect), writes phone and WhatsApp lin
 in the text in the usual UK format ("020 3538 0765", "0800 567 7755", "07554 002511"), spells the brand "Quick
 Wasters" (addresses, handles and the Google reviews widget, which shows customers' own words, keep "Quickwasters"),
 keeps the live site's prices, which say "starting from" (only old prices the theme left in a comment, which never
-showed, go), writes a spaced hyphen for
+showed, go; the prices page's table of loads gets "Starting from" before each price, as the other pages say it), writes a spaced hyphen for
 the long dash "—" (in the text, descriptions and structured data alike), points the fonts, styles and
 image the pages took from other sites at the site's own copies, and copies the files the pages and the blog posts
 use. On the way, copied stylesheets get the site's own addresses in place of the live site's or another site's, one
