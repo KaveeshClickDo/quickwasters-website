@@ -508,7 +508,7 @@ func brand(src []byte, log *Log) []byte {
 	for i := 0; i < len(toks); i++ {
 		switch t := toks[i]; t.Kind {
 		case htmlscan.StartTag:
-			if t.HasClass("wp-gr") || t.HasClass("qw-review") { // the reviews
+			if t.HasClass("wp-gr") || t.HasClass("qw-review-card") { // the reviews
 				if e := htmlscan.MatchingEnd(toks, i); e > i {
 					i = e
 				}

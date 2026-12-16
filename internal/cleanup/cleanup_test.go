@@ -56,8 +56,8 @@ func TestThemeHeaderAndFooterReplaced(t *testing.T) {
 	for _, want := range []string{
 		`<body class="page">` + "\n" + `<style id="wp-custom-css">.page-header{text-align:center}</style>` + "\n" + HeaderInclude + "\n" + MainStart + "\n<article>",
 		"</article>\n" + MainEnd + "\n" + FooterInclude + "\n" + `<script src="/js/main.js"></script>` + "\n" + `<script type="speculationrules">`,
-		`<link rel="stylesheet" href="/assets/css/old-pages.css">` + "\n" + `<link rel="stylesheet" href="/assets/vendor/fonts/roboto-400-700.css">` + "\n" +
-			`<link rel="stylesheet" href="/assets/vendor/fonts/archivo-narrow-700.css">` + "\n" +
+		`<link rel="stylesheet" href="/assets/css/old-pages.css">` + "\n" + `<link rel="stylesheet" href="/assets/vendor/fonts/open-sans-400-700.css">` + "\n" +
+			`<link rel="stylesheet" href="/assets/vendor/fonts/anton.css">` + "\n" + `<link rel="stylesheet" href="/assets/vendor/fonts/roboto-400-700.css">` + "\n" +
 			`<link rel="stylesheet" href="/assets/css/qw-parts.css">` + "\n</head>",
 	} {
 		if !strings.Contains(page, want) {

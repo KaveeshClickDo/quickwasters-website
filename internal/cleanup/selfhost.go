@@ -24,11 +24,10 @@ var SelfHosted = map[string]string{
 	"https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap":                   VendorDir + "fonts/poppins.css",
 	"https://fonts.bunny.net/css?family=Roboto&ver=1.0":                                            VendorDir + "fonts/roboto-bunny.css",
 	"https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css":                     VendorDir + "animate.css/4.1.1/animate.min.css",
-	// The pages in the new design (the home page first) use Roboto from regular to bold.
-	"https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap": VendorDir + "fonts/roboto-400-700.css",
-	// The design's narrow headings show in Arial Narrow Bold; devices without it get Archivo Narrow Bold, which has
-	// the same widths, so the headings break their lines in the same places.
-	"https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&display=swap": VendorDir + "fonts/archivo-narrow-700.css",
+	// The new design's text is Open Sans, its headings Anton, and its footer wordmark Roboto.
+	"https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap": VendorDir + "fonts/open-sans-400-700.css",
+	"https://fonts.googleapis.com/css2?family=Anton&display=swap":                          VendorDir + "fonts/anton.css",
+	"https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap":    VendorDir + "fonts/roboto-400-700.css",
 }
 
 // fontHosts serve the font files named by the font stylesheets in SelfHosted.

@@ -10,7 +10,7 @@ import (
 
 // PartsStyles are the stylesheets the new design's header and footer need. They go last in every page's head, so
 // where an old page's stylesheet and the parts' style the same thing, the parts' win.
-var PartsStyles = []string{"/assets/vendor/fonts/roboto-400-700.css", "/assets/vendor/fonts/archivo-narrow-700.css", "/assets/css/qw-parts.css"}
+var PartsStyles = []string{"/assets/vendor/fonts/open-sans-400-700.css", "/assets/vendor/fonts/anton.css", "/assets/vendor/fonts/roboto-400-700.css", "/assets/css/qw-parts.css"}
 
 // OldPageStyles fixes the exported pages' own layout (pages that ran past the screen's edge) until each page type is
 // rebuilt in the new design. It goes right before PartsStyles, after the pages' own stylesheets.

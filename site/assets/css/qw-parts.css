@@ -9,7 +9,8 @@
 	--qw-ink: #1b2420;
 	--qw-ink-soft: #5b6670;
 	--qw-line: #dfe2e0;
-	--qw-font: "Roboto", "Segoe UI", Arial, sans-serif;
+	--qw-font: "Open Sans", "Segoe UI", Arial, sans-serif;
+	--qw-font-heading: "Anton", "Arial Narrow", sans-serif;
 	--qw-container: 1620px;
 	--qw-gutter: clamp(18px, 5.13vw, 82px);
 	--qw-radius-sm: 8px;
@@ -155,7 +156,7 @@
 	width: calc(100% - 2 * var(--qw-gutter));
 	max-width: 1456px;
 	margin-inline: auto;
-	border-top: 2px solid var(--qw-green);
+	border-top: 2.5px solid var(--qw-green);
 	border-radius: 13px;
 	background: #fff;
 	box-shadow: var(--qw-shadow-header);
@@ -201,16 +202,18 @@
 .qw-contact-label {
 	color: var(--qw-ink-soft);
 	font-size: 11px;
+	font-weight: 400;
 }
 .qw-contact-value {
 	color: #153d25;
 	font-size: clamp(12px, .9vw, 14px);
-	font-weight: 500;
+	font-weight: 400;
 	white-space: nowrap;
 	transition: color var(--qw-fast);
 }
 .qw-contact:hover .qw-contact-value {
 	color: var(--qw-green-dark);
+	font-weight: 500;
 }
 
 /* The phone menu button: a link to the menu, so it still opens the menu (#qw-nav:target) without scripts. */
@@ -221,7 +224,7 @@
 .qw-nav-toggle {
 	align-items: center;
 	gap: 9px;
-	padding: 10px 8px;
+	padding: 8px;
 	border-radius: var(--qw-radius-sm);
 	color: #153d25;
 	font-size: 13px;
@@ -239,7 +242,7 @@
 .qw-nav-toggle-bars span {
 	display: block;
 	width: 22px;
-	height: 2px;
+	height: 2.5px;
 	border-radius: 2px;
 	background: currentColor;
 	transition: transform var(--qw-fast), opacity var(--qw-fast);
@@ -279,6 +282,7 @@
 	font-size: clamp(12px, .92vw, 14px);
 	font-weight: 700;
 	line-height: 1.2;
+	letter-spacing: -.025em;
 	text-transform: uppercase;
 	white-space: nowrap;
 	cursor: pointer;
@@ -316,7 +320,7 @@ summary.qw-nav-link::-webkit-details-marker {
 }
 .qw-nav-cta {
 	gap: 6px;
-	padding: 9px 16px;
+	padding: 9px 15px;
 	font-size: clamp(11px, .8vw, 13px);
 	text-transform: uppercase;
 }
@@ -640,7 +644,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-footer {
 	position: relative;
 	isolation: isolate;
-	padding-block: clamp(36px, 4.55vw, 76px);
+	padding-block: clamp(36px, 4.55vw, 40px);
 	background: #0b1911;
 	color: #f3f8f4;
 }
@@ -661,16 +665,16 @@ a.qw-mega-title[aria-current="page"] {
 	padding-inline: var(--qw-gutter);
 }
 .qw-footer-panel {
-	padding: clamp(24px, 3.4vw, 56px) clamp(20px, 2.4vw, 40px) clamp(16px, 1.2vw, 22px);
+	padding: clamp(24px, 3.2vw, 50px) clamp(20px, 2.4vw, 40px) clamp(16px, 1.2vw, 22px);
 	border: 1px solid rgba(190, 224, 201, .28);
 	border-radius: clamp(16px, 1.7vw, 28px);
 	background: rgba(25, 34, 30, .62);
-	-webkit-backdrop-filter: blur(12px);
-	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
 }
 .qw-footer-grid {
 	display: grid;
-	grid-template-columns: minmax(0, 27fr) minmax(0, 15fr) minmax(0, 22fr) minmax(0, 14fr) minmax(0, 22fr);
+	grid-template-columns: minmax(0, 25fr) minmax(0, 15fr) minmax(0, 22fr) minmax(0, 14fr) minmax(0, 22fr);
 }
 .qw-footer-grid > * {
 	min-width: 0;
@@ -692,8 +696,8 @@ a.qw-mega-title[aria-current="page"] {
 .qw-footer-company p,
 .qw-footer-col li,
 .qw-footer-col address {
-	font-size: clamp(15px, 1.05vw, 17px);
-	line-height: 1.4;
+	font-size: clamp(15px, 1.05vw, 16px);
+	line-height: 1.55;
 }
 .qw-footer-company p {
 	margin-bottom: 18px;
@@ -701,12 +705,13 @@ a.qw-mega-title[aria-current="page"] {
 .qw-footer-col h2 {
 	margin-bottom: clamp(18px, 1.2vw, 25px);
 	color: #fff;
-	font: 600 clamp(20px, 1.55vw, 26px)/1.2 "Arial Narrow", "Archivo Narrow", sans-serif;
+	font: 400 clamp(20px, 1.55vw, 24px)/1.2 var(--qw-font-heading);
+	letter-spacing: .05em;
 	text-transform: uppercase;
 }
 .qw-footer-col ul {
 	display: grid;
-	gap: clamp(8px, .7vw, 12px);
+	gap: clamp(8px, .7vw, 10px);
 }
 /* The footer's links take its light text colour, whatever colour a page gives links. */
 .qw-footer a {
@@ -722,7 +727,7 @@ a.qw-mega-title[aria-current="page"] {
 }
 .qw-footer a[href]:hover,
 .qw-footer a[href]:focus {
-	color: #b8e8bd;
+	color: var(--qw-green);
 	text-decoration: underline;
 }
 .qw-footer a:focus-visible {
@@ -745,7 +750,7 @@ a.qw-mega-title[aria-current="page"] {
 }
 .qw-footer .qw-footer-social a:hover,
 .qw-footer .qw-footer-social a:focus {
-	background: #286e40;
+	background: var(--qw-green-darker);
 	color: #fff;
 }
 .qw-footer-social svg {
@@ -789,10 +794,11 @@ a.qw-mega-title[aria-current="page"] {
 	overflow: visible;
 	filter: drop-shadow(0 0 18px rgba(49, 159, 75, .35));
 }
+/* Filled with the gradient the markup defines. */
 .qw-footer-wordmark text {
-	fill: #fff;
-	font: 800 190px "Arial Narrow", "Archivo Narrow", sans-serif;
-	letter-spacing: -6px;
+	font: 600 225px Roboto, sans-serif;
+	letter-spacing: -3px;
+	text-transform: uppercase;
 }
 .qw-footer-legal {
 	margin-top: 8px;
@@ -835,7 +841,7 @@ a.qw-mega-title[aria-current="page"] {
 	}
 	/* Finger-sized, as in the design */
 	.qw-footer .qw-footer-social a {
-		width: 44px;
+		width: 37px;
 	}
 }
 @media (max-width: 479.98px) {
@@ -898,6 +904,22 @@ a.qw-mega-title[aria-current="page"] {
 	.qw-bar-space {
 		display: block;
 		height: calc(66px + env(safe-area-inset-bottom));
+	}
+}
+
+/* Behind the open phone menu, the page is dimmed and blurred; a tap on it closes the menu (qw-header.js). */
+.qw-nav-overlay {
+	display: none;
+}
+@media (max-width: 1023.98px) {
+	.qw-nav-overlay.qw-nav-overlay--open {
+		position: fixed;
+		inset: 0;
+		z-index: 95; /* over the phone bar (90), under the header (100) */
+		display: block;
+		background: rgba(8, 18, 12, .35);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(5px);
 	}
 }
 
