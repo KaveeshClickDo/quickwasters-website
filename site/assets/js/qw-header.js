@@ -120,12 +120,13 @@
 		if (nav && toggle && isOpen()) setOpen(false);
 	});
 
-	// Mark the link to this page, and the menu item it's under. "/" is both Home and Same Day Rubbish Removal; only
-	// Home marks its menu item.
+	// Mark the link to this page, and the menu item it's under. "/" is also Same Day Rubbish Removal, which marks
+	// only Home; the Services menu's "Get a free quote" link is also Quote Price, which marks only Quote Price.
 	const here = window.location.pathname.replace(/index\.html$/, "");
 	for (const a of nav ? nav.querySelectorAll("a[href]") : []) {
 		if (a.getAttribute("href") !== here) continue;
 		a.setAttribute("aria-current", "page");
+		if (a.classList.contains("qw-mega-promo-quote")) continue;
 		const item = a.closest(".qw-nav-list > li");
 		if (item && (here !== "/" || a.classList.contains("qw-nav-link"))) item.classList.add("qw-nav-item--current");
 	}
