@@ -1,7 +1,8 @@
-// The header's menus. Without this script they still work: each dropdown is a <details>, and the phone menu button is
-// a link that shows the menu (#qw-nav:target). With it: the button opens and closes the menu in place, one dropdown is
-// open at a time, a mouse opens them on hover, Esc or a click outside closes them (on phones, a tap on the dimmed page
-// behind the menu), and the link to the page you are on is marked.
+// The header's menus. Without this script they still work: the Services menu is a <details>, every group in it shows
+// open, and the phone menu button is a link that shows the menu (#qw-nav:target). With it: the button opens and
+// closes the menu in place, a mouse opens Services on hover, Esc or a click outside closes it (on phones, a tap on the
+// dimmed page behind the menu), its height stays inside the window on wide screens, its groups fold on phones, and the
+// link to the page you are on is marked.
 (() => {
 	const header = document.querySelector(".qw-header");
 	if (!header) return;
@@ -75,6 +76,28 @@
 		summary.addEventListener("click", (e) => {
 			if (d.open && Date.now() - hoverOpened < 700) e.preventDefault();
 		});
+	}
+
+	// The Services menu. On a wide screen it keeps inside the window and scrolls in itself if the window is short. On
+	// phones each group folds to its title, which goes to its page, and an arrow that shows its pages.
+	const mega = header.querySelector(".qw-mega");
+	if (mega) {
+		const d = mega.closest(".qw-dd");
+		const fit = () => {
+			if (d.open && wide.matches) mega.style.maxHeight = Math.max(100, window.innerHeight - mega.getBoundingClientRect().top - 16) + "px";
+			else mega.style.removeProperty("max-height");
+		};
+		d.addEventListener("toggle", fit);
+		window.addEventListener("resize", fit);
+		wide.addEventListener("change", fit);
+		mega.classList.add("qw-mega--folds");
+		for (const button of mega.querySelectorAll(".qw-mega-toggle")) {
+			button.addEventListener("click", () => {
+				const open = button.getAttribute("aria-expanded") !== "true";
+				button.setAttribute("aria-expanded", String(open));
+				button.closest(".qw-mega-group").classList.toggle("qw-mega-group--open", open);
+			});
+		}
 	}
 
 	// Esc closes the open dropdown and puts focus back on its button, or closes the phone menu.

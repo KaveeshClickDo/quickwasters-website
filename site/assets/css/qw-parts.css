@@ -1,4 +1,4 @@
-/* The shared parts of the new design: the header with its card menus, the footer and the phone bar. Every rule is
+/* The shared parts of the new design: the header with its services menu, the footer and the phone bar. Every rule is
    scoped to them (qw- class names), so they also work on pages that still load the old theme's styles. */
 
 :root {
@@ -141,7 +141,7 @@
 .qw-header {
 	position: relative;
 	z-index: 100;
-	padding-block: clamp(12px, 2.4vw, 36px) clamp(12px, 1.6vw, 24px);
+	padding-block: clamp(14px, 2.4vw, 36px) clamp(12px, 1.6vw, 24px);
 	background: #0f2a1a linear-gradient(160deg, #123a23 0%, #0f2a1a 60%, #0a1d12 100%);
 	color: var(--qw-ink);
 }
@@ -166,8 +166,8 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 20px;
-	min-height: clamp(58px, 4.3vw, 70px);
-	padding: 6px clamp(12px, 1.45vw, 24px);
+	min-height: clamp(50px, 4.3vw, 70px);
+	padding: 1px clamp(12px, 1.45vw, 24px);
 }
 .qw-logo {
 	display: flex;
@@ -266,7 +266,7 @@
 	display: flex;
 	align-items: center;
 	gap: clamp(10px, 1.5vw, 26px);
-	min-height: clamp(44px, 3.15vw, 50px);
+	min-height: clamp(37px, 3.15vw, 49px);
 }
 .qw-nav-item {
 	display: flex;
@@ -277,9 +277,9 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	padding-block: 13px;
+	padding-block: 12px;
 	color: #12391e;
-	font-size: clamp(12px, .92vw, 14px);
+	font-size: clamp(12px, .9vw, 14px);
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: -.025em;
@@ -312,7 +312,7 @@ summary.qw-nav-link::-webkit-details-marker {
 .qw-chev {
 	transition: transform var(--qw-fast);
 }
-.qw-dd[open] .qw-chev {
+.qw-dd[open] > .qw-nav-link .qw-chev {
 	transform: rotate(180deg);
 }
 .qw-nav-cta-item {
@@ -321,242 +321,267 @@ summary.qw-nav-link::-webkit-details-marker {
 .qw-nav-cta {
 	gap: 6px;
 	padding: 9px 15px;
-	font-size: clamp(11px, .8vw, 13px);
+	font-size: clamp(11px, .8vw, 12px);
 	text-transform: uppercase;
 }
 
-/* Dropdown panels. The Services and Coverage panels span the header; the About panel sits under its link. */
+/* The Services menu: the design's full menu, across the header under the menu row. Four columns of service cards
+   (House Clearance's pages in two set columns), a green card with the phone and a quote button, and the popular
+   services in a row under them. */
 .qw-dd-panel {
 	position: absolute;
 	z-index: 10;
 	top: 100%;
 	right: 0;
 	left: 0;
-	padding: 20px clamp(14px, 1.45vw, 24px) 22px;
-	border-top: 1px solid var(--qw-line);
-	border-radius: 0 0 13px 13px;
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 1px solid #e1e8e2;
+	border-radius: 0 0 16px 16px;
 	background: #fff;
-	box-shadow: var(--qw-shadow-card);
+	box-shadow: 0 18px 45px #10241826;
+	color: #153d25;
 	cursor: auto;
+	animation: qw-mega-in .22s ease both;
 }
-.qw-nav-item--small {
-	position: relative;
+@keyframes qw-mega-in {
+	from {
+		opacity: 0;
+		transform: translateY(-5px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
-.qw-nav-item--small .qw-dd-panel {
-	top: calc(100% + 1px);
-	right: auto;
-	left: -14px;
-	width: 280px;
-	padding: 10px;
-	border: 1px solid var(--qw-line);
-	border-radius: 12px;
+.qw-header-card:has(.qw-dd[open]) {
+	border-bottom-right-radius: 0;
+	border-bottom-left-radius: 0;
 }
-.qw-icon-tile {
+.qw-mega-columns {
 	display: grid;
-	flex: 0 0 36px;
-	place-items: center;
-	width: 36px;
-	height: 36px;
-	border-radius: 10px;
-	background: var(--qw-green-light);
-	color: var(--qw-green-dark);
-}
-.qw-dd-cards {
-	display: grid;
-	gap: 6px;
-}
-.qw-dd-card {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 9px 12px;
-	border: 1px solid transparent;
-	border-radius: 10px;
-	color: #1d3527;
-	font-size: 15px;
-	font-weight: 600;
-	line-height: 1.25;
-	transition: background var(--qw-fast), border-color var(--qw-fast);
-}
-.qw-dd-card:hover,
-.qw-dd-card:focus,
-.qw-dd-card[aria-current="page"] {
-	border-color: #cfe9d6;
-	background: var(--qw-green-light);
-	color: var(--qw-green-darker);
-}
-.qw-dd-card:hover .qw-icon-tile,
-.qw-dd-card[aria-current="page"] .qw-icon-tile {
-	background: #fff;
-}
-
-/* Services: a card for each service with its own pages, and the services without sub-pages as picture cards. */
-.qw-mega {
-	display: grid;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr);
+	grid-template-columns: minmax(0, 1.6fr) minmax(0, .92fr) minmax(0, .92fr) minmax(0, 1.02fr);
 	align-items: start;
-	gap: 14px;
-}
-.qw-mega-feature {
-	order: 4;
-	padding: 14px;
-	border-radius: 12px;
-	background: var(--qw-green-light);
+	gap: clamp(10px, 1.4vw, 15px);
+	padding: clamp(16px, 2.2vw, 20px);
 }
 .qw-mega-col {
-	display: grid;
-	gap: 14px;
+	min-width: 0;
 }
-.qw-mega-card {
-	padding: 14px 16px 12px;
-	border: 1px solid var(--qw-line);
+.qw-mega-group {
+	min-width: 0;
+	padding: 12px;
+	border: 1px solid #e8ece8;
 	border-radius: 12px;
-	background: #fff;
-	transition: border-color var(--qw-fast), box-shadow var(--qw-fast);
 }
-.qw-mega-card:hover {
-	border-color: #bfdfc8;
-	box-shadow: 0 10px 24px rgba(16, 24, 18, .08);
+.qw-mega-group + .qw-mega-group {
+	margin-top: 12px;
 }
-.qw-mega-title {
+.qw-mega-head {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	margin-bottom: 8px;
-	padding-bottom: 10px;
-	border-bottom: 1px solid var(--qw-line);
-	color: var(--qw-green-darker);
-	font-size: 15px;
+	gap: 8px;
+	margin-bottom: 5px;
+	padding-bottom: 9px;
+	border-bottom: 1px solid #edf0ed;
+	color: #17492b;
+	font-size: clamp(12px, .95vw, 15px);
 	font-weight: 700;
-	line-height: 1.25;
+	line-height: 1.5;
+}
+.qw-mega-icon {
+	display: inline-flex;
+	flex: 0 0 32px;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: #e8f4ea;
+	color: #168b39;
 }
 a.qw-mega-title:hover,
-a.qw-mega-title:focus,
+a.qw-mega-title:focus-visible,
 a.qw-mega-title[aria-current="page"] {
-	color: var(--qw-green-dark);
-	text-decoration: underline;
+	color: #168b39;
+}
+/* The arrows that fold the groups, on phones only (below). */
+.qw-mega-toggle {
+	display: none;
+}
+.qw-mega-house {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
 }
 .qw-mega-links a {
 	display: block;
-	padding: 4px 0;
-	color: #2c3b32;
-	font-size: 14px;
-	line-height: 1.35;
+	padding: 3px 0;
+	border-radius: 5px;
+	color: #35473a;
+	font-size: clamp(11px, .88vw, 14px);
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	transition: background var(--qw-fast), color var(--qw-fast);
 }
 .qw-mega-links a:hover,
-.qw-mega-links a:focus,
+.qw-mega-links a:focus-visible,
 .qw-mega-links a[aria-current="page"] {
-	color: var(--qw-green-dark);
-	text-decoration: underline;
+	padding-left: 4px;
+	background: #eaf5ec;
+	color: #11782e;
 }
-.qw-mega-links--cols {
-	columns: 2;
-	column-gap: 26px;
+.qw-mega-sub {
+	margin-top: 5px;
 }
-.qw-mega-links--cols > li {
-	break-inside: avoid;
-}
-.qw-mega-sub > a {
-	color: #1d3527;
-	font-weight: 600;
-}
-.qw-mega-sub ul {
-	margin: 0 0 4px 4px;
-	padding-left: 12px;
-	border-left: 2px solid var(--qw-green-light);
-}
-.qw-mega-sub ul a {
-	padding: 3px 0;
-	font-size: 13.5px;
-}
-.qw-mega-picks {
-	display: grid;
-	gap: 8px;
-}
-.qw-mega-pick {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 9px 10px;
-	border-radius: 10px;
-	background: #fff;
-	color: #1d3527;
-	font-size: 14.5px;
-	font-weight: 600;
-	line-height: 1.3;
-	transition: box-shadow var(--qw-fast), color var(--qw-fast);
-}
-.qw-mega-pick:hover,
-.qw-mega-pick:focus,
-.qw-mega-pick[aria-current="page"] {
-	box-shadow: 0 8px 18px rgba(16, 24, 18, .1);
-	color: var(--qw-green-darker);
-}
-.qw-mega-quote {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	margin-top: 12px;
-	padding: 4px 2px;
-	color: var(--qw-green-dark);
-	font-size: 14px;
+.qw-mega-links .qw-mega-sub > a {
+	color: #17492b;
 	font-weight: 700;
 }
-.qw-mega-quote:hover,
-.qw-mega-quote:focus {
-	color: var(--qw-green-darker);
-	text-decoration: underline;
+.qw-mega-sub ul {
+	margin-left: 9px;
+	padding-left: 7px;
+	border-left: 1px solid #dce9de;
 }
-
-/* Coverage: the coverage page, then a card for each area page. */
-.qw-areas {
-	display: grid;
-	grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr);
-	gap: 16px;
+.qw-mega-promo {
+	position: relative;
+	isolation: isolate;
+	align-self: stretch;
+	min-width: 0;
+	min-height: 200px;
+	padding: clamp(14px, 1.7vw, 25px);
+	padding-bottom: 145px;
+	overflow: hidden;
+	border-radius: 14px;
+	background: #124e2f;
+	color: #fff;
 }
-.qw-areas-lead {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	gap: 12px;
-	padding: 18px;
-	border-radius: 12px;
-	background: var(--qw-green-light);
-	color: #1d3527;
+.qw-mega-promo-logo {
+	width: 120px;
+	max-width: 75%;
+	margin-bottom: 12px;
 }
-.qw-areas-lead:hover,
-.qw-areas-lead:focus,
-.qw-areas-lead[aria-current="page"] {
-	color: #1d3527;
+.qw-mega-promo-title {
+	margin-bottom: 12px;
+	color: #fff;
+	font-size: clamp(19px, 1.65vw, 26px);
+	font-weight: 800;
+	line-height: 1.15;
 }
-.qw-areas-lead .qw-icon-tile {
-	background: #fff;
-}
-.qw-areas-lead strong {
+.qw-mega-promo-phone {
 	display: block;
-	color: var(--qw-green-darker);
-	font-size: 17px;
+	margin-bottom: 12px;
+	color: #d9eee0;
+	font-size: 13px;
+	line-height: 1.5;
 }
-.qw-areas-lead:hover strong,
-.qw-areas-lead[aria-current="page"] strong {
-	text-decoration: underline;
+.qw-mega-promo-phone:hover,
+.qw-mega-promo-phone:focus {
+	color: #fff;
 }
-.qw-areas-note {
-	color: var(--qw-ink-soft);
+.qw-mega-promo-quote {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 9px 15px;
+	border-radius: 99px;
+	background: #fff;
+	color: #124e2f;
 	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.5;
+	transition: background var(--qw-fast);
 }
-.qw-areas-grid {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	align-content: center;
-	gap: 8px;
+.qw-mega-promo-quote:hover,
+.qw-mega-promo-quote:focus {
+	background: #d9eee0;
+	color: #124e2f;
 }
-.qw-areas-grid .qw-dd-card {
-	border-color: var(--qw-line);
+.qw-mega-promo-van {
+	position: absolute;
+	z-index: -1;
+	right: -5%;
+	bottom: 0;
+	width: 90%;
+	max-height: 44%;
+	object-fit: contain;
+	object-position: right bottom;
+	pointer-events: none;
+}
+.qw-mega-popular {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 14px clamp(16px, 2.2vw, 32px);
+	border-top: 1px solid #e3ebe4;
+	background: #f1f8f2;
+}
+.qw-mega-popular-label {
+	color: #17492b;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+.qw-mega-popular-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	min-width: 0;
+}
+.qw-mega-popular-links a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 7px 10px;
+	border: 1px solid #e2ebe3;
+	border-radius: 99px;
+	background: #fff;
+	color: #153d25;
+	font-size: clamp(11px, .8vw, 13px);
+	line-height: 1.3;
+	transition: background var(--qw-fast), border-color var(--qw-fast);
+}
+.qw-mega-popular-links svg {
+	color: #168b39;
+}
+.qw-mega-popular-links a:hover,
+.qw-mega-popular-links a:focus-visible {
+	border-color: #a5cfae;
+	background: #e3f3e6;
 }
 
-/* Phones and tablets: the menu folds into one panel, and the dropdowns open in place. */
+/* Small laptops: three columns, and the green card as a banner across the bottom. */
+@media (min-width: 1024px) and (max-width: 1100px) {
+	.qw-mega-columns {
+		grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+	}
+	.qw-mega-icon {
+		flex-basis: 27px;
+		width: 27px;
+		height: 27px;
+	}
+	.qw-mega-promo {
+		grid-column: 1 / -1;
+		min-height: 150px;
+		padding: 18px 35% 18px 20px;
+	}
+	.qw-mega-promo-logo {
+		width: 90px;
+		margin-bottom: 8px;
+	}
+	.qw-mega-promo-van {
+		right: 0;
+		width: 33%;
+		max-height: 100%;
+	}
+}
+
+/* Phones and tablets: the menu is its own card under the header card, and Services opens in place. */
 @media (max-width: 1023.98px) {
+	.qw-header-top {
+		min-height: 58px;
+	}
 	.qw-contacts {
 		display: none;
 	}
@@ -564,13 +589,21 @@ a.qw-mega-title[aria-current="page"] {
 		display: inline-flex;
 	}
 	.qw-nav {
+		position: absolute;
+		top: 105%;
+		right: 0;
+		left: 0;
 		display: none;
 		/* It ends above the call and quote bar, which shows at the same widths. */
-		max-height: calc(100vh - 176px);
-		max-height: calc(100dvh - 176px - env(safe-area-inset-bottom, 0px));
-		padding: 4px 16px 18px;
+		max-height: min(75vh, calc(100vh - 176px));
+		max-height: min(75vh, calc(100dvh - 176px - env(safe-area-inset-bottom, 0px)));
+		padding: 12px 16px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
+		border-top: 0;
+		border-radius: 10px;
+		background: #fff;
+		box-shadow: var(--qw-shadow-card);
 	}
 	.qw-nav--open,
 	.qw-nav:target {
@@ -595,48 +628,128 @@ a.qw-mega-title[aria-current="page"] {
 		display: flex;
 		justify-content: space-between;
 		width: 100%;
-		padding-block: 14px;
-		font-size: 14px;
+		padding-block: 13px;
+		font-size: 13px;
 	}
 	.qw-nav-item--current .qw-nav-link::after {
 		display: none;
 	}
-	.qw-dd-panel,
-	.qw-nav-item--small .qw-dd-panel {
+	.qw-header-card:has(.qw-dd[open]) {
+		border-radius: 13px;
+	}
+	.qw-dd-panel {
 		position: static;
-		width: auto;
-		padding: 2px 0 14px;
+		padding: 8px 0 14px;
+		overflow: visible;
 		border: 0;
 		border-radius: 0;
 		box-shadow: none;
+		animation: none;
 	}
-	.qw-mega,
-	.qw-areas {
+	.qw-mega-columns {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 10px;
+		gap: 0;
+		padding: 0;
 	}
-	.qw-mega-feature {
-		order: 0;
+	.qw-mega-group,
+	.qw-mega-group + .qw-mega-group {
+		margin: 0 0 8px;
+		padding: 0 10px;
+		border-radius: 9px;
 	}
-	.qw-mega-col {
-		gap: 10px;
+	.qw-mega-head {
+		min-height: 48px;
+		margin: 0;
+		padding: 4px 0;
+		border-bottom: 1px solid #e0e5e1;
+		font-size: 14px;
 	}
-	.qw-areas-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.qw-mega-title {
+		flex: 1;
+	}
+	.qw-mega-body {
+		padding-bottom: 10px;
+	}
+	/* With the script, each group folds to its title, which goes to its page, and an arrow that shows its pages.
+	   Without it every group shows open. */
+	.qw-mega--folds .qw-mega-toggle {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: #168b39;
+		cursor: pointer;
+	}
+	.qw-mega--folds .qw-mega-group:not(.qw-mega-group--open) .qw-mega-head {
+		border-bottom: 0;
+	}
+	.qw-mega--folds .qw-mega-group:not(.qw-mega-group--open) .qw-mega-body {
+		display: none;
+	}
+	.qw-mega-toggle[aria-expanded="true"] .qw-chev {
+		transform: rotate(180deg);
+	}
+	.qw-mega-links a {
+		padding: 8px 4px;
+		font-size: 14px;
+	}
+	.qw-mega-promo {
+		min-height: 170px;
+		margin-top: 4px;
+		padding: 18px 36% 18px 16px;
+	}
+	.qw-mega-promo-logo {
+		width: 100px;
+		margin-bottom: 10px;
+	}
+	.qw-mega-promo-van {
+		right: 0;
+		width: 37%;
+		max-height: 80%;
+	}
+	.qw-mega-popular {
+		flex-direction: column;
+		align-items: flex-start;
+		margin-top: 12px;
+		padding: 12px;
+		border-radius: 10px;
+	}
+	.qw-mega-popular-links a {
+		min-height: 36px;
+		font-size: 13px;
 	}
 	.qw-nav-list > .qw-nav-cta-item {
-		margin: 14px 0 0;
+		margin: 0;
+		padding-top: 10px;
 		border-bottom: 0;
 	}
 	.qw-nav-cta {
 		width: 100%;
-		padding: 14px;
-		font-size: 14px;
+		padding: 13px 14px;
+		font-size: 13px;
 	}
 }
 @media (max-width: 479.98px) {
-	.qw-mega-links--cols {
-		columns: 1;
+	.qw-mega-house {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.qw-mega-promo {
+		padding-right: 16px;
+		padding-bottom: 110px;
+	}
+	.qw-mega-promo-van {
+		width: 55%;
+		max-height: 45%;
+	}
+	.qw-mega-popular-links {
+		flex-direction: column;
+		width: 100%;
+	}
+	.qw-mega-popular-links a {
+		display: flex;
 	}
 }
 
@@ -930,5 +1043,8 @@ a.qw-mega-title[aria-current="page"] {
 	}
 	.qw-btn:hover {
 		transform: none;
+	}
+	.qw-dd-panel {
+		animation: none;
 	}
 }
