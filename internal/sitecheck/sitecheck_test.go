@@ -160,12 +160,12 @@ func TestMenuLinksEveryPage(t *testing.T) {
 	}
 }
 
-// The header, the footer and the pages rebuilt in the new design are plain HTML: the parts' classes all start with
-// "qw-" (so the old theme's styles can't reach them), and neither has inline scripts, event handler attributes or
-// style attributes. Scripts come from files, and the only script blocks are structured data.
+// The header, the footer, the blog's parts and the pages rebuilt in the new design are plain HTML: the parts'
+// classes all start with "qw-" (so the old theme's styles can't reach them), and none has inline scripts, event
+// handler attributes or style attributes. Scripts come from files, and the only script blocks are structured data.
 func TestNewDesignIsPlainHTML(t *testing.T) {
 	files := map[string][]byte{}
-	for _, p := range []string{"header.html", "footer.html"} {
+	for _, p := range []string{"header.html", "footer.html", "blog-banner.html", "blog-quote.html", "blog-sidebar.html"} {
 		files["parts/"+p] = part(t, p)
 	}
 	all := pages(t)
@@ -717,7 +717,7 @@ func TestParts(t *testing.T) {
 			case tok.Kind == htmlscan.EndTag && tok.Name == "script":
 			case tok.Kind == htmlscan.StartTag && loads(tok) != "":
 				addr := loads(tok)
-				if path, _, _ := strings.Cut(addr, "?"); !loaded[addr] && path != "/assets/css/blog.css" {
+				if path, _, _ := strings.Cut(addr, "?"); !loaded[addr] && path != "/assets/css/blog.css" && path != "/assets/js/qw-blog.js" {
 					t.Errorf("parts/%s loads %s, which no page file loads", name, addr)
 				}
 				if tok.Name == "script" && (i+1 >= len(toks) || toks[i+1].Kind != htmlscan.EndTag) {
