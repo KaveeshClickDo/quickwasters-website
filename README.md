@@ -196,6 +196,32 @@ crawlers read a robots.txt that fails as "disallow everything". Keep the copy th
 page in the sitemap but the home page and the privacy policy, and to the blog. Change it with the pages it lists; the
 tests fail when a page is missing from it or it links an address that isn't a page.
 
+## Deploying to the server
+`deploy/deploy.sh` puts a commit of the site on the server, from this PC (Git Bash, with git, Go and ssh):
+
+```
+deploy/deploy.sh --dry-run          # make the server's config and print what would run; nothing changes
+deploy/deploy.sh                    # deploy origin/main
+deploy/deploy.sh <commit>           # deploy another commit
+deploy/deploy.sh --rollback         # go back to the release before
+```
+
+Its settings are in `deploy/deploy.env`, which git leaves out (`deploy.env.example` lists them): the SSH login,
+the site's address, whether the test site's guard is on, and the test password for the checks. No address is in the
+repo. Each deploy is a new release folder on the server (`/srv/qw/website/releases/`), with `site/`, `nginx/` and
+`server.conf`, the config `cmd/serverconf` makes from `nginx/site.conf`: the same server block on 443 with the
+site's certificate, its name, the release's files, and for a test site the guard. nginx's
+`/etc/nginx/conf.d/20-qw-site.conf` links to `current/server.conf`, so files and config change together. The
+`current` link moves only once nginx accepts the config; after the reload the site is checked through https on the
+server, and if a check fails the release before comes back. The last 5 releases are kept.
+
+`deploy/nginx/` holds the server's other nginx files: where the CMS listens and TLS sessions (`00-qw-http.conf`),
+port 80 (`10-qw-redirect.conf`: certificate checks, and everything else to https), any other name or the bare
+address (`99-qw-default.conf`: no answer), and the test site's guard (`qw-guard.conf`: a password, and a noindex
+header on every answer). `deploy/qw-website.sudoers` is all the deploy user may run as root: `nginx -t` and reloading
+nginx. A check (`TestServerSetUp`, with nginx) runs this set-up in Docker on every change. To try the script without
+the server, `DEPLOY_STANDIN=<container>` runs its server side in a local container instead of over ssh.
+
 ## Checks
 ```
 go test ./...                # the clean-up rules and site/

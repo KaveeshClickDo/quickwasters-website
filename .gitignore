@@ -10,3 +10,6 @@
 # Local editor and tool files
 .vscode/
 .idea/
+
+# The deploy's own settings (deploy/deploy.env.example lists them)
+/deploy/deploy.env
