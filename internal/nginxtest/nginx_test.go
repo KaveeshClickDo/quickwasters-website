@@ -254,10 +254,18 @@ func TestSiteConf(t *testing.T) {
 		}
 	})
 
-	t.Run("forms may send photos, pages may not", func(t *testing.T) {
+	t.Run("forms and the admin may send photos, pages may not", func(t *testing.T) {
 		big := bytes.Repeat([]byte("x"), 2<<20)
 		if r := s.do(t, http.MethodPost, "/api/forms/quote", big, nil); r.status != http.StatusOK || r.body != fmt.Sprintf("length=%d", len(big)) {
 			t.Errorf("2 MiB to a form = %d %q, want it to reach the CMS whole", r.status, r.body)
+		}
+		// A cover image may be up to 10 MB. Over that, the CMS answers itself, with its own message.
+		cover := bytes.Repeat([]byte("x"), 12<<20)
+		if r := s.do(t, http.MethodPost, "/admin/blogs/1/image", cover, nil); r.status != http.StatusOK || r.body != fmt.Sprintf("length=%d", len(cover)) {
+			t.Errorf("12 MiB to the admin = %d %q, want it to reach the CMS whole", r.status, r.body)
+		}
+		if r := s.do(t, http.MethodPost, "/admin/blogs/1/image", bytes.Repeat([]byte("x"), 21<<20), nil); r.status != http.StatusRequestEntityTooLarge {
+			t.Errorf("21 MiB to the admin = %d, want 413", r.status)
 		}
 		if r := s.do(t, http.MethodPost, "/some-page/", big, nil); r.status != http.StatusRequestEntityTooLarge {
 			t.Errorf("2 MiB to a page = %d, want 413", r.status)
