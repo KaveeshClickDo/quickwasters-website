@@ -254,6 +254,13 @@ func TestSiteConf(t *testing.T) {
 		}
 	})
 
+	t.Run("the dashboard's address reaches the CMS as it is", func(t *testing.T) {
+		r := s.get(t, "/admin", nil)
+		if got := r.header.Get("Location"); !fromCMS(r) || r.status != http.StatusSeeOther || got != "/admin/login?next=%2Fadmin" {
+			t.Errorf("/admin = %d to %q (from the CMS: %v), want the CMS's 303 to its sign-in page", r.status, got, fromCMS(r))
+		}
+	})
+
 	t.Run("forms and the admin may send photos, pages may not", func(t *testing.T) {
 		big := bytes.Repeat([]byte("x"), 2<<20)
 		if r := s.do(t, http.MethodPost, "/api/forms/quote", big, nil); r.status != http.StatusOK || r.body != fmt.Sprintf("length=%d", len(big)) {
