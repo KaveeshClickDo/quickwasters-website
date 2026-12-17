@@ -36,9 +36,9 @@ const (
 // OwnParts are the parts in site/parts, all written by hand. header.html and footer.html are the new design's header
 // and footer, which every page and the blog call, and schema.html is in every page's head. The others are for the
 // pages the CMS draws (the blog, its 404 page and its form replies), which have no head of their own: head.html is
-// the stylesheets the blog needs (the old pages' fonts and theme, and the header and footer's), and blog-quote.html
-// and blog-sidebar.html the quote box under every post and the post sidebar's picture.
-var OwnParts = []string{"header.html", "footer.html", "schema.html", "head.html", "blog-quote.html", "blog-sidebar.html"}
+// the stylesheets and script they need (the new design's fonts, base and blog styles), blog-banner.html their
+// banner's photo, blog-quote.html the quote box under every post, and blog-sidebar.html the sidebar's quote card.
+var OwnParts = []string{"header.html", "footer.html", "schema.html", "head.html", "blog-banner.html", "blog-quote.html", "blog-sidebar.html"}
 
 // HandBuilt are the page files rebuilt by hand in the new design. The script leaves them as they are: it doesn't
 // write them, but it keeps the files they use.

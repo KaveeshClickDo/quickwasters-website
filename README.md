@@ -74,17 +74,20 @@ A third line in each page's `<head>` includes `parts/schema.html`: the business 
 offers) points to them by their ids, `https://www.quickwasters.co.uk/#organization` and `…/#website`. The
 clean-up script doesn't write this part: edit it by hand.
 
-The pages the CMS draws (the blog, its 404 page and its form replies) include the same three parts, and three more
-written for them, since they have no head of their own:
-- `head.html`, in their `<head>`: the stylesheets the page files load in theirs that the blog needs, at the same
-  addresses, so a browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles
-  (WordPress's image placement classes, the post cards, the quote box), and the header and footer's, last;
+The pages the CMS draws (the blog, its 404 page and its form replies) are in the new design (its blog pages). They
+include the same three parts, and four more written for them, since they have no head of their own:
+- `head.html`, in their `<head>`: the new design's fonts and styles at the same addresses as the pages', so a
+  browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles (ported from the
+  design's blog pages, with WordPress's image placement classes and the quote box), and `assets/js/qw-blog.js`,
+  which shows a post's "copy link" button and the back-to-top button;
+- `blog-banner.html`: the banner's photo, at three widths (`assets/img/blog/`);
 - `blog-quote.html`: the quote box under every post (same-day rubbish clearance from £60), which links to `/quote-price/`;
-- `blog-sidebar.html`: the picture under the newest posts in a post's sidebar.
+- `blog-sidebar.html`: the quote card in the blog's sidebar.
 
 The CMS writes each page's title, description and structured data itself. The clean-up script copies the files these
-parts name, and the tests check that `head.html` loads only stylesheets the page files load too. A new stylesheet
-for the pages needs adding to `head.html` as well, if the header, footer or blog uses it.
+parts name, and the tests check that `head.html` loads only stylesheets and scripts the page files load too (but
+the blog's own). A new stylesheet for the pages needs adding to `head.html` as well, if the header, footer or blog
+uses it.
 
 ## The clean-up script
 The pages come from the static export of the old WordPress site. The script cuts the theme's header and footer out
