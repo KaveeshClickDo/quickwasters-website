@@ -643,13 +643,19 @@ func wordByte(c byte) bool {
 	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
+// TrapField names the forms' spam trap, a field people leave empty and bots fill in. The CMS reads it by this name
+// and keeps a form that fills it as spam. It is no name that autofill or a password manager fills: a browser that
+// filled the old one ("website") sent a person's message to spam.
+const TrapField = "qw-extra"
+
 // FormGuard goes right after the start tag of each form that posts to the CMS: its spam checks. The CMS's signed
-// time stamp, which nginx writes in as it sends the page (nothing when the CMS doesn't answer), and a field people
-// leave empty, out of their sight, which a bot fills in. The attribute is in single quotes, so the include's double
-// quotes leave it whole for the tools that read the page files.
+// time stamp, which nginx writes in as it sends the page (nothing when the CMS doesn't answer), and the trap. The
+// trap is out of the page's layout (hidden, and display: none in qw-parts.css), where autofill doesn't reach it and
+// people never see it, while a bot reading the page's HTML still finds it. The attribute is in single quotes, so the
+// include's double quotes leave it whole for the tools that read the page files.
 const FormGuard = `<!--# block name="qw-no-stamp" --><!--# endblock -->` +
 	`<input type="hidden" name="t" value='<!--# include virtual="/api/forms/stamp" stub="qw-no-stamp" -->'>` +
-	`<div class="qw-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label></div>`
+	`<div class="qw-hp" hidden aria-hidden="true"><label>Leave this empty <input type="text" name="` + TrapField + `" value="" tabindex="-1" autocomplete="off"></label></div>`
 
 // formGuards adds FormGuard to each form that posts to the CMS.
 func formGuards(src []byte, log *Log) []byte {

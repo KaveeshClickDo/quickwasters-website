@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"quickwasters-website/internal/htmlscan"
 )
 
 // A page shaped like the export: the theme's header up to the menu (after a style of the page's), the page, the
@@ -144,6 +146,42 @@ func TestFormPostsToCMS(t *testing.T) {
 	}
 	if !strings.Contains(page, `id="field-name_quote-page" aria-required="true" required>`) {
 		t.Errorf("fixed ids and required mark missing:\n%s", page)
+	}
+}
+
+// The spam trap is out of the page's layout, and its name is none that autofill fills: the CMS keeps a form that
+// fills it as spam, so a person's browser mustn't fill it.
+func TestFormTrap(t *testing.T) {
+	var div, input *htmlscan.Token
+	toks := htmlscan.Scan([]byte(FormGuard))
+	for i, tok := range toks {
+		if tok.Kind != htmlscan.StartTag {
+			continue
+		}
+		if tok.HasClass("qw-hp") {
+			div = &toks[i]
+		}
+		if name, _ := tok.Attr("name"); tok.Name == "input" && name == TrapField {
+			input = &toks[i]
+		}
+	}
+	if div == nil || input == nil {
+		t.Fatalf("no trap in %s", FormGuard)
+	}
+	if _, ok := div.Attr("hidden"); !ok {
+		t.Error("the trap isn't hidden: autofill fills a field the page lays out, even off the screen")
+	}
+	for attr, want := range map[string]string{"type": "text", "value": "", "tabindex": "-1", "autocomplete": "off"} {
+		if got, _ := input.Attr(attr); got != want {
+			t.Errorf("the trap's %s is %q, want %q", attr, got, want)
+		}
+	}
+	// Words autofill and password managers look for in a field's name.
+	for _, w := range []string{"name", "mail", "phone", "tel", "address", "street", "city", "town", "post", "zip",
+		"country", "company", "organi", "web", "site", "url", "user", "login", "pass", "card", "birth"} {
+		if strings.Contains(strings.ToLower(TrapField), w) {
+			t.Errorf("the trap's name %q has %q in it, which autofill may fill", TrapField, w)
+		}
 	}
 }
 
