@@ -1,0 +1,3 @@
+# What the deploy user may run as root for the website's deploys (/etc/sudoers.d/qw-website, mode 0440, checked with
+# visudo -cf): check nginx's config and reload it. Nothing else.
+deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx
