@@ -314,7 +314,7 @@ func TestOwnFilesHaveVersions(t *testing.T) {
 }
 
 // Every form that posts to the CMS carries its spam checks right after its start tag: the time stamp nginx writes in,
-// and the field people leave empty.
+// and the field people leave empty, which the page's stylesheet keeps out of the layout, away from autofill.
 func TestFormsCarryTheSpamChecks(t *testing.T) {
 	forms := 0
 	for name, b := range pages(t) {
@@ -327,10 +327,21 @@ func TestFormsCarryTheSpamChecks(t *testing.T) {
 			if !bytes.HasPrefix(b[tok.End:], []byte(cleanup.FormGuard)) {
 				t.Errorf("%s: the form posting to %s has no spam checks", name, action)
 			}
+			if !bytes.Contains(b, []byte(`href="/assets/css/qw-parts.css?v=`)) {
+				t.Errorf("%s: no qw-parts.css, which keeps the form's trap out of the layout", name)
+			}
 		}
 	}
 	if forms != 3 {
 		t.Errorf("%d forms post to the CMS, want 3 (contact, quote and data request)", forms)
+	}
+	css, err := os.ReadFile(filepath.Join(site, "assets", "css", "qw-parts.css"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := regexp.MustCompile(`(?s)\.qw-hp\s*\{([^}]*)\}`).FindSubmatch(css)
+	if rule == nil || !regexp.MustCompile(`display:\s*none\s*!important`).Match(rule[1]) {
+		t.Error("qw-parts.css: .qw-hp should be display: none !important, or autofill can fill the forms' trap")
 	}
 }
 
