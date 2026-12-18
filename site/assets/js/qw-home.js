@@ -130,32 +130,32 @@
 		}
 	}
 
-	// The reviews carousel: arrows and a dot for each stop. As in the design, it moves on by itself every 4 seconds while
-	// it's on screen; it waits while the pointer or the keyboard is on it, when the tab is hidden and for visitors who ask
-	// for less motion, and its pause button stops it for good (anything that moves by itself needs one).
+	// The reviews carousel: arrows step card by card, dots jump to a page. As in the design, it moves on by itself
+	// every 4 seconds while it's on screen; it waits while the pointer or the keyboard is on it, when the tab is
+	// hidden and for visitors who ask for less motion.
 	for (const root of document.querySelectorAll(".qw-testimonials [data-carousel]")) {
 		const track = root.querySelector(".qw-carousel-track");
 		const cards = [...track.children];
 		const prev = root.querySelector('[data-direction="prev"]');
 		const next = root.querySelector('[data-direction="next"]');
 		const dots = root.querySelector(".qw-carousel-dots");
-		let stops = [0];
+		let stops = [0]; // a handful of page positions, for the dots and autoplay
+		let cardStops = [0]; // every card's own position, for the arrows
 		let dotButtons = [];
-		const go = (i) => track.scrollTo({ left: stops[i], behavior: reduced.matches ? "instant" : "smooth" });
-		const current = () => stops.reduce((best, x, i) => (Math.abs(x - track.scrollLeft) < Math.abs(stops[best] - track.scrollLeft) ? i : best), 0);
+		const goTo = (x) => track.scrollTo({ left: x, behavior: reduced.matches ? "instant" : "smooth" });
+		const go = (i) => goTo(stops[i]);
+		const nearest = (list) => list.reduce((best, x, i) => (Math.abs(x - track.scrollLeft) < Math.abs(list[best] - track.scrollLeft) ? i : best), 0);
+		const current = () => nearest(stops);
+		const currentCard = () => nearest(cardStops);
 		const sync = () => {
-			const i = current();
-			prev.disabled = i === 0;
-			next.disabled = i === stops.length - 1;
-			dotButtons.forEach((dot, j) => dot.setAttribute("aria-current", String(i === j)));
+			const cardIndex = currentCard();
+			prev.disabled = cardIndex === 0;
+			next.disabled = cardIndex === cardStops.length - 1;
+			const dotIndex = current();
+			dotButtons.forEach((dot, j) => dot.setAttribute("aria-current", String(dotIndex === j)));
 		};
 
-		const pause = document.createElement("button");
-		pause.type = "button";
-		pause.className = "qw-carousel-pause";
-		pause.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="qw-pause-icon" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="qw-play-icon" d="M8 5v14l11-7z"/></svg>';
 		let timer = null;
-		let paused = false; // by its button
 		let held = false; // the pointer or the keyboard is on it
 		let seen = false; // it's on screen
 		const stop = () => {
@@ -164,24 +164,12 @@
 		};
 		const start = () => {
 			stop();
-			pause.hidden = reduced.matches;
-			if (paused || held || !seen || reduced.matches || document.hidden) return;
+			if (held || !seen || reduced.matches || document.hidden) return;
 			timer = setInterval(() => {
 				const i = current();
 				go(i >= stops.length - 1 ? 0 : i + 1);
 			}, 4000);
 		};
-		const label = () => {
-			pause.setAttribute("aria-pressed", String(paused));
-			pause.setAttribute("aria-label", paused ? "Play the reviews" : "Pause the reviews");
-		};
-		label();
-		pause.addEventListener("click", () => {
-			paused = !paused;
-			label();
-			if (!paused) held = false;
-			start();
-		});
 		root.addEventListener("pointerenter", () => {
 			held = true;
 			stop();
@@ -206,14 +194,26 @@
 			start();
 		}, { threshold: 0.2 }).observe(root);
 
+		const maxDots = 8;
 		const layout = () => {
 			const max = Math.max(0, track.scrollWidth - track.clientWidth);
-			stops = [0];
+			cardStops = [0];
 			for (const card of cards) {
 				const x = Math.min(max, Math.max(0, card.offsetLeft - cards[0].offsetLeft));
-				if (x - stops[stops.length - 1] > 2) stops.push(x);
+				if (x - cardStops[cardStops.length - 1] > 2) cardStops.push(x);
 			}
-			if (max - stops[stops.length - 1] > 2) stops.push(max);
+			if (max - cardStops[cardStops.length - 1] > 2) cardStops.push(max);
+
+			// With more cards than dots would be useful for, spread a fixed number of dots evenly across the
+			// full scrollable width instead of one per card, each still snapped to a real card's position.
+			if (cardStops.length <= maxDots) {
+				stops = cardStops;
+			} else {
+				stops = [...new Set(Array.from({ length: maxDots }, (_, i) => {
+					const target = (max * i) / (maxDots - 1);
+					return cardStops.reduce((best, x) => Math.abs(x - target) < Math.abs(best - target) ? x : best);
+				}))];
+			}
 			dotButtons = stops.map((_, i) => {
 				const dot = document.createElement("button");
 				dot.type = "button";
@@ -221,11 +221,11 @@
 				dot.addEventListener("click", () => go(i));
 				return dot;
 			});
-			dots.replaceChildren(pause, ...dotButtons);
+			dots.replaceChildren(...dotButtons);
 			sync();
 		};
-		prev.addEventListener("click", () => go(Math.max(0, current() - 1)));
-		next.addEventListener("click", () => go(Math.min(stops.length - 1, current() + 1)));
+		prev.addEventListener("click", () => goTo(cardStops[Math.max(0, currentCard() - 1)]));
+		next.addEventListener("click", () => goTo(cardStops[Math.min(cardStops.length - 1, currentCard() + 1)]));
 		track.addEventListener("scroll", sync, { passive: true });
 		new ResizeObserver(layout).observe(track);
 		layout();

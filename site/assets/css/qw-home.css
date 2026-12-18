@@ -1959,7 +1959,7 @@
 
 .qw-environment-banner {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1250px;
   margin-inline: auto;
   min-height: clamp(256px, 21.48vw, 399px);
   padding: clamp(28px, 3.2vw, 58px) clamp(24px, 3vw, 54px) clamp(16px, 1.5vw, 45px);
@@ -1972,7 +1972,7 @@
 }
 
 .qw-environment-content {
-  width: 67%;
+  width: 61%;
   min-width: 0;
 }
 
@@ -5151,45 +5151,8 @@
   vertical-align: middle;
 }
 
-/* The reviews' pause button (anything that moves by itself needs one): at the start of the dots' row, drawn like the
-   arrows. qw-home.js adds it, and hides it for visitors who ask for less motion, as nothing moves then. */
 .qw-carousel-dots {
   align-items: center;
-}
-
-.qw-carousel-dots .qw-carousel-pause {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-right: 6px;
-  border: 1.5px solid #ffffffa0;
-  border-radius: 50%;
-  background: transparent;
-  color: #fff;
-}
-
-.qw-carousel-dots .qw-carousel-pause[hidden] {
-  display: none;
-}
-
-.qw-carousel-dots .qw-carousel-pause:hover {
-  border-color: #fff;
-  background: #ffffff26;
-}
-
-.qw-carousel-pause svg {
-  width: 12px;
-  height: 12px;
-}
-
-.qw-carousel-pause .qw-play-icon,
-.qw-carousel-pause[aria-pressed="true"] .qw-pause-icon {
-  display: none;
-}
-
-.qw-carousel-pause[aria-pressed="true"] .qw-play-icon {
-  display: inline;
 }
 
 /* Reviews show their first four lines, as in the design's cards; the whole text is in the page. */
