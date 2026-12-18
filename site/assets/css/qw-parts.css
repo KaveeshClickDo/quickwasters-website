@@ -137,14 +137,23 @@
 /* Header */
 /* On the inner pages the card sits on a band of the home page hero's green; on the home page it floats over the hero. */
 .qw-header {
-	position: relative;
+	position: sticky;
+	top: 0;
 	z-index: 100;
 	padding-block: clamp(14px, 2.4vw, 36px) clamp(12px, 1.6vw, 24px);
 	background: #0f2a1a linear-gradient(160deg, #123a23 0%, #0f2a1a 60%, #0a1d12 100%);
 	color: var(--qw-ink);
+	transition: padding-top .25s ease;
 }
+/* Once the page has scrolled a little (qw-header.js), the gap above the card closes, so the header settles a
+   little higher instead of keeping the large gap the design gives it at the very top of the page. */
+.qw-header.qw-header--scrolled {
+	padding-top: clamp(6px, .8vw, 14px);
+}
+/* Home page only: fixed, not sticky, so it floats over the hero from the very top of the page (transparent outside
+   its white card, qw-header-card below) instead of sitting in a green band in the normal flow like the inner pages. */
 .qw-home .qw-header {
-	position: absolute;
+	position: fixed;
 	inset: 0 0 auto;
 	padding-bottom: 0;
 	background: none;
@@ -158,6 +167,12 @@
 	border-radius: 13px;
 	background: #fff;
 	box-shadow: var(--qw-shadow-header);
+	transition: box-shadow .25s ease;
+}
+/* Once scrolled (qw-header.js), a plain shadow under the now one-row header lifts it off the page scrolling
+   beneath it, on top of the card's own resting shadow above. */
+.qw-header--scrolled .qw-header-card {
+	box-shadow: var(--qw-shadow-header), 0 10px 15px rgba(13, 34, 22, 0.08);
 }
 .qw-header-top {
 	display: flex;
@@ -321,6 +336,45 @@ summary.qw-nav-link::-webkit-details-marker {
 	padding: 9px 15px;
 	font-size: clamp(11px, .8vw, 12px);
 	text-transform: uppercase;
+}
+
+/* Every page, wide screens, once scrolled (qw-header.js): the two rows (logo/contacts, then the menu) become one —
+   the logo stays left, the contacts hide to make room, the CTA (still the menu row's last item) is pinned to the
+   card's right edge with the same inset the logo has from the left, and the other links are centred not in the
+   menu row itself (which would skew them off-centre, next to the logo) but in the row with the logo's own width
+   reserved again on the right (--qw-header-side-w, kept in step with the logo by qw-header.js), so they sit in the
+   middle of the whole card. That mirrored space costs the menu row a second logo's width on top of the real one,
+   which the menu (all 8 links plus the CTA) doesn't have room for between 1024px and about 1280px; below 1280px it
+   keeps the two-row menu instead (still sticky, still with the closing gap above it). */
+@media (min-width: 1080px) {
+	.qw-header--scrolled .qw-header-card {
+		display: flex;
+		align-items: center;
+	}
+	.qw-header--scrolled .qw-header-top {
+		flex: 0 0 auto;
+	}
+	.qw-header--scrolled .qw-contacts {
+		display: none;
+	}
+	.qw-header--scrolled .qw-nav {
+		/* Not position: relative here: the Services dropdown (.qw-dd-panel) positions itself against the nearest
+		   positioned ancestor, which must stay .qw-header-card (full card width) and not this narrower box (just
+		   the menu, beside the logo), or the dropdown opens at only the menu's width instead of the whole header. */
+		flex: 1 1 auto;
+		border-top: 0;
+		padding-right: var(--qw-header-side-w, 0px);
+	}
+	.qw-header--scrolled .qw-nav-list {
+		justify-content: center;
+	}
+	.qw-header--scrolled .qw-nav-cta-item {
+		position: absolute;
+		top: 50%;
+		right: clamp(12px, 1.45vw, 24px);
+		margin-left: 0;
+		transform: translateY(-50%);
+	}
 }
 
 /* The Services menu: the design's full menu, across the header under the menu row. Four columns of service cards
@@ -576,7 +630,7 @@ a.qw-mega-title[aria-current="page"] {
 }
 
 /* Phones and tablets: the menu is its own card under the header card, and Services opens in place. */
-@media (max-width: 1023.98px) {
+@media (max-width: 1080px) {
 	.qw-header-top {
 		min-height: 58px;
 	}
@@ -971,7 +1025,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-bar {
 	display: none;
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 1080px) {
 	.qw-bar {
 		position: fixed;
 		z-index: 90;
@@ -1022,7 +1076,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-nav-overlay {
 	display: none;
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 1080px) {
 	.qw-nav-overlay.qw-nav-overlay--open {
 		position: fixed;
 		inset: 0;
@@ -1035,6 +1089,7 @@ a.qw-mega-title[aria-current="page"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.qw-header,
 	:where(.qw-header, .qw-footer, .qw-bar) *,
 	.qw-btn {
 		transition: none !important;

@@ -120,6 +120,31 @@
 		if (nav && toggle && isOpen()) setOpen(false);
 	});
 
+	// Once the page has scrolled a little, the header settles closer to the top (qw-parts.css).
+	{
+		let ticking = false;
+		const update = () => {
+			header.classList.toggle("qw-header--scrolled", window.scrollY > 10);
+			ticking = false;
+		};
+		update();
+		window.addEventListener("scroll", () => {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(update);
+		}, { passive: true });
+
+		// The logo's own width, kept on a custom property, so the scrolled, single-row layout can reserve the same
+		// width again on the menu's right, and so centre its links in the whole row rather than next to the logo.
+		// offsetWidth, not the ResizeObserver entry's own contentRect, which excludes the column's padding.
+		const logoColumn = header.querySelector(".qw-header-top");
+		if (logoColumn) {
+			new ResizeObserver(() => {
+				header.style.setProperty("--qw-header-side-w", `${logoColumn.offsetWidth}px`);
+			}).observe(logoColumn);
+		}
+	}
+
 	// Mark the link to this page, and the menu item it's under. "/" is also Same Day Rubbish Removal, which marks
 	// only Home; the Services menu's "Get a free quote" link is also Quote Price, which marks only Quote Price.
 	const here = window.location.pathname.replace(/index\.html$/, "");

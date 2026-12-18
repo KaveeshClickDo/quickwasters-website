@@ -6,6 +6,33 @@
 
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+	// The search field's placeholder cycles through a few examples instead of showing only one hint. It pauses
+	// while the field has focus (so it doesn't change under someone reading or editing it), while the tab is
+	// hidden, and for visitors who ask for less motion (the first, plainest example then just stays put).
+	const searchInput = document.querySelector(".qw-search-bar input[name=search]");
+	if (searchInput) {
+		const examples = ["Enter Postcode or Waste Type", "Try SW1A 1AA", "E.g. Sofa Removal", "E.g. House Clearance"];
+		let i = 0;
+		let timer = null;
+		const stop = () => {
+			clearInterval(timer);
+			timer = null;
+		};
+		const start = () => {
+			stop();
+			if (reduced.matches || document.hidden || document.activeElement === searchInput) return;
+			timer = setInterval(() => {
+				i = (i + 1) % examples.length;
+				searchInput.placeholder = examples[i];
+			}, 2600);
+		};
+		start();
+		searchInput.addEventListener("focus", stop);
+		searchInput.addEventListener("blur", start);
+		document.addEventListener("visibilitychange", start);
+		reduced.addEventListener("change", start);
+	}
+
 	// The search bar's dropdowns: a button and a list, as in the design; the choice goes in a hidden field.
 	const selects = [...document.querySelectorAll("[data-select]")];
 	const parts = (select) => ({

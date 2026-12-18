@@ -1021,9 +1021,10 @@
 
 /* The site's own rules, after the design's. */
 
-/* The header floats over the banner, as it does over the home page's hero. */
+/* The header floats over the banner, as it does over the home page's hero: fixed, not absolute, so it stays docked
+   to the top of the window as the page scrolls under it instead of scrolling away with the banner. */
 .qw-blog .qw-header {
-	position: absolute;
+	position: fixed;
 	inset: 0 0 auto;
 	padding-bottom: 0;
 	background: none;
