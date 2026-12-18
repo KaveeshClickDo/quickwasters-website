@@ -670,6 +670,64 @@
 		}
 	}
 
+	// Process timeline: stagger the three steps and draw the active underline.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const group of document.querySelectorAll(".qw-process-steps")) {
+			const steps = [...group.querySelectorAll(".qw-process-step")];
+			if (!steps.length) continue;
+			let observer;
+
+			function reveal(step, skip = false) {
+				if (skip) {
+					step.classList.add("qw-process-skip-reveal");
+					step.style.removeProperty("--qw-process-line-delay");
+				}
+				if (step.classList.contains("qw-process-seen")) return;
+
+				const delay = steps.indexOf(step) * 130;
+				step.style.setProperty("--qw-process-delay", delay + "ms");
+				if (step.open && !skip) {
+					// Start the underline near the end of this step's entrance.
+					step.style.setProperty("--qw-process-line-delay", (delay + 500) + "ms");
+				}
+				step.classList.add("qw-process-seen");
+				observer.unobserve(step);
+			}
+
+			observer = new IntersectionObserver(entries => {
+				entries.filter(entry => entry.isIntersecting)
+					.sort((a, b) => steps.indexOf(a.target) - steps.indexOf(b.target))
+					.forEach(entry => reveal(entry.target));
+			}, { threshold: 0.12 });
+
+			group.classList.add("qw-process-motion");
+			steps.forEach(step => {
+				observer.observe(step);
+				// Once closed, subsequent opens draw the line with a shorter delay.
+				step.addEventListener("toggle", () => {
+					if (!step.open) step.style.removeProperty("--qw-process-line-delay");
+				});
+
+				// Never leave a keyboard-focused step hidden or delayed.
+				step.addEventListener("focusin", () => {
+					// Skip unfinished entrance, but still allow future underline animations.
+					reveal(step, true);
+				}, { once: true });
+				if (step.contains(document.activeElement)) reveal(step, true);
+			});
+
+			function stopMotion() {
+				if (!reduced.matches) return;
+				observer.disconnect();
+				group.classList.remove("qw-process-motion");
+				if (reduced.removeEventListener) reduced.removeEventListener("change", stopMotion);
+				else if (reduced.removeListener) reduced.removeListener(stopMotion);
+			}
+			if (reduced.addEventListener) reduced.addEventListener("change", stopMotion);
+			else if (reduced.addListener) reduced.addListener(stopMotion);
+		}
+	}
+
 	// Back to top, once the page has scrolled past its first screen or so.
 	const up = document.querySelector(".qw-scroll-top");
 	if (up) {

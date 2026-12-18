@@ -1842,6 +1842,114 @@
 }
 
 /* =========================================
+   PROCESS STEPS - SCROLL REVEAL
+========================================= */
+.qw-process-steps.qw-process-motion {
+  --qw-process-reveal-x: 16px;
+  --qw-process-reveal-y: 0px;
+}
+
+.qw-process-motion .qw-process-step:not(.qw-process-seen) {
+  opacity: 0;
+  translate: var(--qw-process-reveal-x) var(--qw-process-reveal-y);
+}
+
+/* Individual translate keeps the existing height animation independent. */
+.qw-process-motion .qw-process-step.qw-process-seen {
+  animation: qwProcessStepReveal 550ms cubic-bezier(.2,.65,.3,1)
+    var(--qw-process-delay, 0ms) both;
+}
+
+@keyframes qwProcessStepReveal {
+  from {
+    opacity: 0;
+    translate: var(--qw-process-reveal-x) var(--qw-process-reveal-y);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Preserve the original gradient, border spacing and shadow. */
+.qw-process-motion .qw-process-answer {
+  border-image: none;
+  box-shadow: none;
+}
+
+.qw-process-motion .qw-process-answer::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 3px;
+  background: linear-gradient(90deg, #26b94c, #b8e5c1);
+  box-shadow: 0 5px 8px -3px #387f4455;
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.qw-process-motion .qw-process-step.qw-process-seen[open] .qw-process-answer::after {
+  animation: qwProcessLineReveal 650ms ease var(--qw-process-line-delay, 150ms) both;
+}
+
+@keyframes qwProcessLineReveal {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Make focused steps immediately visible without replaying their entry. */
+.qw-process-motion .qw-process-step.qw-process-skip-reveal,
+.qw-process-motion .qw-process-step:focus-within {
+  opacity: 1;
+  translate: none;
+  animation: none;
+}
+
+.qw-process-motion .qw-process-step.qw-process-skip-reveal[open] .qw-process-answer::after {
+  animation-delay: 150ms;
+}
+
+.qw-process-steps .qw-process-number,
+.qw-process-steps .qw-process-icon,
+.qw-process-steps .qw-process-indicator {
+  transition: color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-process-steps summary:hover .qw-process-number,
+  .qw-process-steps summary:hover .qw-process-icon,
+  .qw-process-steps summary:hover .qw-process-indicator {
+    color: var(--qw-process-green);
+  }
+}
+
+@media (max-width: 850px) {
+  .qw-process-steps.qw-process-motion {
+    --qw-process-reveal-x: 0px;
+    --qw-process-reveal-y: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-process-motion .qw-process-step {
+    opacity: 1 !important;
+    translate: none !important;
+    animation: none !important;
+  }
+
+  .qw-process-motion .qw-process-answer::after {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .qw-process-steps .qw-process-number,
+  .qw-process-steps .qw-process-icon,
+  .qw-process-steps .qw-process-indicator {
+    transition: none;
+  }
+}
+
+/* =========================================
    ENVIRONMENTAL COMMITMENT
 ========================================= */
 .qw-environment-section {
