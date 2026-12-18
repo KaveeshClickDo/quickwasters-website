@@ -275,102 +275,220 @@
 			if (e.key === "Escape" && !card.querySelector(".qw-video-player").hidden) close(card, true);
 		});
 	}
-	// "Cleared today": each photo's before and after, as in the design. A mouse resting on a photo shows them over the
-	// gallery; a press opens them in a dialog (Esc, its close button or a click outside shuts it). The page names them in a
-	// <template> in each photo's button, so they load only then.
-	const grid = document.querySelector(".qw-clearance-grid");
-	if (grid) {
-		const photos = [...grid.querySelectorAll("button[data-clearance]")];
-		const hover = window.matchMedia("(hover: hover) and (pointer: fine)");
-		const loads = new Map();
-		const preview = document.createElement("div");
-		preview.className = "qw-clearance-preview";
-		preview.setAttribute("aria-hidden", "true");
-		preview.innerHTML = '<p class="qw-clearance-preview-heading"></p><div class="qw-clearance-preview-images"></div>';
-		grid.append(preview);
-		const dialog = document.createElement("dialog");
-		dialog.className = "qw-clearance-preview-dialog";
-		dialog.setAttribute("aria-labelledby", "qw-clearance-dialog-title");
-		dialog.innerHTML = '<div class="qw-clearance-dialog-header"><h3 class="qw-clearance-preview-heading" id="qw-clearance-dialog-title"></h3><button type="button" class="qw-clearance-dialog-close" aria-label="Close image preview">&times;</button></div><div class="qw-clearance-preview-images"></div>';
-		document.body.append(dialog);
-		const versions = new WeakMap();
-		let opener = null;
-		let timer;
-		const title = (photo) => photo.dataset.clearance.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " clearance";
-		const pair = (photo) => [...(photo.querySelector(".qw-clearance-pair")?.content.querySelectorAll("img") || [])];
-		const load = (img) => {
-			const key = img.getAttribute("src");
-			if (!loads.has(key)) {
-				loads.set(key, new Promise((resolve) => {
-					const image = document.importNode(img);
-					image.onload = () => resolve(true);
-					image.onerror = () => resolve(false);
-				}));
+
+	/* Quick Wasters — clearance gallery (hover, filmstrip, and touch dialog). */
+	(() => {
+		"use strict";
+
+		function initGallery(grid) {
+			if (grid.dataset.galleryReady) return;
+			const tiles = [...grid.querySelectorAll(".qw-results-photo[data-qw-result]")];
+			if (!tiles.length) return;
+			grid.dataset.galleryReady = "true";
+
+			const names = {
+				driveway: "Driveway clearance", garden: "Garden clearance",
+				garage: "Garage clearance", office: "Office clearance",
+				"living-room": "Living room clearance", hallway: "Hallway clearance"
+			};
+			const projects = tiles.map(tile => ({
+				tile,
+				title: names[tile.dataset.qwResult] || "Waste clearance",
+				thumb: tile.querySelector(":scope > img"),
+				images: [...(tile.querySelector(".qw-results-pair")?.content.querySelectorAll("img") || [])]
+			}));
+			const hoverMedia = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 851px)");
+			const columns = [...grid.querySelectorAll(":scope > .qw-clearance-column")];
+			let hoverTimer = 0, leaveTimer = 0, suppressHover = false;
+			let inlineOpen = false, inlinePinned = false, activeIndex = 0;
+			let dialogTrigger = null, lastInlineTrigger = null;
+
+			const icons = {
+				close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+				prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+				next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+			};
+			function makePanel(modal) {
+				const panel = document.createElement(modal ? "dialog" : "div");
+				panel.className = modal ? "qw-gallery-panel qw-gallery-dialog" : "qw-gallery-panel qw-gallery-inline";
+				panel.setAttribute("aria-label", "Before and after clearance results");
+				if (!modal) { panel.setAttribute("aria-hidden", "true"); panel.inert = true; }
+				panel.innerHTML = `
+    <div class="qw-gallery-header">
+      <h3 class="qw-gallery-title" aria-live="polite"></h3>
+      <button type="button" class="qw-gallery-close" aria-label="Close comparison">${icons.close}</button>
+    </div>
+    <div class="qw-gallery-images"></div>
+    <div class="qw-gallery-filmstrip">
+      <button type="button" class="qw-gallery-step qw-gallery-prev" aria-label="Previous clearance">${icons.prev}</button>
+      <div class="qw-gallery-thumbnails" role="group" aria-label="Choose a clearance result"></div>
+      <button type="button" class="qw-gallery-step qw-gallery-next" aria-label="Next clearance">${icons.next}</button>
+    </div>`;
+				const thumbnailList = panel.querySelector(".qw-gallery-thumbnails");
+				const thumbButtons = projects.map((project, index) => {
+					const button = document.createElement("button");
+					button.type = "button";
+					button.className = "qw-gallery-thumb";
+					button.setAttribute("aria-label", project.title);
+					button.setAttribute("aria-pressed", "false");
+					if (project.thumb) {
+						const img = project.thumb.cloneNode(false);
+						img.alt = "";
+						img.removeAttribute("id");
+						img.sizes = "64px";
+						img.loading = "lazy";
+						button.append(img);
+					}
+					button.addEventListener("click", () => {
+						if (!modal) inlinePinned = true;
+						render(panel, index);
+					});
+					thumbnailList.append(button);
+					return button;
+				});
+				panel.thumbButtons = thumbButtons;
+				panel.querySelector(".qw-gallery-prev").addEventListener("click", () => {
+					if (!modal) inlinePinned = true;
+					render(panel, (activeIndex + projects.length - 1) % projects.length);
+				});
+				panel.querySelector(".qw-gallery-next").addEventListener("click", () => {
+					if (!modal) inlinePinned = true;
+					render(panel, (activeIndex + 1) % projects.length);
+				});
+				panel.querySelector(".qw-gallery-close").addEventListener("click", () => {
+					if (modal) closeDialog(panel); else hideInline(true);
+				});
+				panel.addEventListener("keydown", event => {
+					if (!modal && event.key === "Escape") { event.preventDefault(); hideInline(true); }
+					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+						event.preventDefault();
+						if (!modal) inlinePinned = true;
+						render(panel, (activeIndex + (event.key === "ArrowLeft" ? -1 : 1) + projects.length) % projects.length);
+					}
+				});
+				return panel;
 			}
-			return loads.get(key);
-		};
-		const figure = (img, label) => {
-			const fig = document.createElement("figure");
-			const image = document.importNode(img);
-			image.removeAttribute("loading");
-			fig.append(image);
-			if (label) {
-				const cap = document.createElement("figcaption");
-				cap.textContent = label;
-				fig.append(cap);
+			function render(panel, index) {
+				activeIndex = index;
+				const project = projects[index];
+				panel.querySelector(".qw-gallery-title").textContent = project.title;
+				panel.thumbButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+				const images = panel.querySelector(".qw-gallery-images");
+				images.replaceChildren();
+				const sources = project.images.length === 2 ? project.images : (project.thumb ? [project.thumb] : []);
+				images.classList.toggle("qw-gallery-combined", sources.length === 1);
+				sources.forEach((source, i) => {
+					const figure = document.createElement("figure");
+					figure.className = i === 1 ? "qw-gallery-after" : "qw-gallery-before";
+					const frame = document.createElement("div");
+					frame.className = "qw-gallery-photo-frame";
+					const image = source.cloneNode(false);
+					image.loading = "eager";
+					image.decoding = "async";
+					image.sizes = "(max-width: 550px) 45vw, (max-width: 1100px) 40vw, 500px";
+					image.addEventListener("error", () => {
+						frame.textContent = "Image unavailable";
+						frame.classList.add("qw-gallery-image-error");
+					}, { once: true });
+					frame.append(image);
+					const caption = document.createElement("figcaption");
+					caption.textContent = sources.length === 1 ? "Before and after" : (i === 0 ? "Before" : "After");
+					figure.append(frame, caption);
+					images.append(figure);
+				});
 			}
-			return fig;
-		};
-		const render = (target, photo) => {
-			const version = (versions.get(target) || 0) + 1;
-			versions.set(target, version);
-			target.querySelector(".qw-clearance-preview-heading").textContent = title(photo);
-			const images = target.querySelector(".qw-clearance-preview-images");
-			const [before, after] = pair(photo);
-			images.classList.add("qw-is-combined");
-			images.replaceChildren(figure(photo.querySelector(":scope > img"), ""));
-			if (!before || !after) return;
-			Promise.all([load(before), load(after)]).then(([a, b]) => {
-				if (versions.get(target) !== version || !a || !b) return;
-				images.classList.remove("qw-is-combined");
-				images.replaceChildren(figure(before, "Before"), figure(after, "After"));
+
+			const inline = makePanel(false);
+			const dialog = makePanel(true);
+			grid.append(inline);
+			document.body.append(dialog);
+
+			function showInline(index) {
+				if (suppressHover || !hoverMedia.matches || inlineOpen || dialog.open) return;
+				lastInlineTrigger = projects[index].tile;
+				inlinePinned = false;
+				render(inline, index);
+				inlineOpen = true;
+				inline.inert = false;
+				inline.setAttribute("aria-hidden", "false");
+				columns.forEach(column => { column.inert = true; });
+				inline.classList.add("qw-is-visible");
+				grid.classList.add("qw-gallery-active");
+			}
+			function hideInline(restoreFocus = false) {
+				clearTimeout(hoverTimer); clearTimeout(leaveTimer);
+				if (!inlineOpen) return;
+				const hadFocus = inline.contains(document.activeElement);
+				inlineOpen = false; inlinePinned = false;
+				inline.classList.remove("qw-is-visible");
+				grid.classList.remove("qw-gallery-active");
+				columns.forEach(column => { column.inert = false; });
+				if (restoreFocus || hadFocus) {
+					suppressHover = grid.matches(":hover");
+					lastInlineTrigger?.focus({ preventScroll: true });
+				}
+				inline.inert = true;
+				inline.setAttribute("aria-hidden", "true");
+			}
+			function openDialog(index) {
+				hideInline(false);
+				dialogTrigger = projects[index].tile;
+				render(dialog, index);
+				if (typeof dialog.showModal === "function") dialog.showModal();
+				else dialog.setAttribute("open", "");
+				dialog.querySelector(".qw-gallery-close").focus({ preventScroll: true });
+			}
+			function closeDialog(panel) {
+				if (typeof panel.close === "function") panel.close();
+				else {
+					panel.removeAttribute("open");
+					dialogTrigger?.focus({ preventScroll: true });
+				}
+			}
+			dialog.addEventListener("close", () => {
+				suppressHover = grid.matches(":hover");
+				dialogTrigger?.focus({ preventScroll: true });
 			});
-		};
-		const hide = () => {
-			clearTimeout(timer);
-			preview.classList.remove("qw-is-visible");
-		};
-		for (const photo of photos) {
-			photo.addEventListener("pointerenter", (e) => {
-				if (!hover.matches || e.pointerType === "touch" || dialog.open) return;
-				clearTimeout(timer);
-				timer = setTimeout(() => {
-					render(preview, photo);
-					preview.classList.add("qw-is-visible");
-				}, 160);
+			dialog.addEventListener("click", event => {
+				if (event.target !== dialog) return;
+				const rect = dialog.getBoundingClientRect();
+				if (event.clientX < rect.left || event.clientX > rect.right ||
+					event.clientY < rect.top || event.clientY > rect.bottom) closeDialog(dialog);
 			});
-			photo.addEventListener("pointerleave", hide);
-			photo.addEventListener("click", () => {
-				hide();
-				opener = photo;
-				render(dialog, photo);
-				dialog.showModal();
+			projects.forEach((project, index) => {
+				const tile = project.tile;
+				tile.addEventListener("pointerenter", event => {
+					if (event.pointerType !== "mouse" || !hoverMedia.matches || suppressHover) return;
+					clearTimeout(hoverTimer);
+					hoverTimer = setTimeout(() => showInline(index), 130);
+				});
+				tile.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
+				tile.addEventListener("click", () => openDialog(index));
 			});
+			grid.addEventListener("pointerenter", () => clearTimeout(leaveTimer));
+			grid.addEventListener("pointerleave", event => {
+				clearTimeout(hoverTimer);
+				suppressHover = false;
+				if (event.pointerType === "mouse" && inlineOpen && !inlinePinned) {
+					leaveTimer = setTimeout(() => hideInline(), 100);
+				}
+			});
+			function handleMediaChange() { if (!hoverMedia.matches) hideInline(); }
+			if (hoverMedia.addEventListener) hoverMedia.addEventListener("change", handleMediaChange);
+			else hoverMedia.addListener(handleMediaChange);
+			document.addEventListener("keydown", event => {
+				if (event.key === "Escape" && inlineOpen) hideInline(true);
+			});
+			document.addEventListener("pointerdown", event => {
+				if (inlineOpen && inlinePinned && !grid.contains(event.target)) hideInline();
+			});
+
 		}
-		grid.addEventListener("pointerleave", hide);
-		hover.addEventListener("change", hide);
-		dialog.querySelector(".qw-clearance-dialog-close").addEventListener("click", () => dialog.close());
-		dialog.addEventListener("click", (e) => {
-			if (e.target !== dialog) return;
-			const r = dialog.getBoundingClientRect();
-			if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-		});
-		dialog.addEventListener("close", () => {
-			opener?.focus({ preventScroll: true });
-			opener = null;
-		});
-		document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
-	}
+
+		function init() { document.querySelectorAll(".qw-results-grid").forEach(initGallery); }
+		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+		else init();
+	})();
 
 	// Back to top, once the page has scrolled past its first screen or so.
 	const up = document.querySelector(".qw-scroll-top");
