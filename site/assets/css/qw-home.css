@@ -1104,6 +1104,77 @@
 }
 
 /* =========================================
+   WHY QUICK WASTERS - ACCORDION SCROLL REVEAL
+   Only the right-side accordion panels animate.
+========================================= */
+.qw-why-accordion.qw-why-reveal-enabled .qw-why-item {
+  --qw-why-reveal-x: 14px;
+  --qw-why-reveal-y: 0px;
+}
+
+.qw-why-accordion.qw-why-reveal-enabled .qw-why-item:not(.qw-why-revealed) {
+  opacity: 0;
+  translate: var(--qw-why-reveal-x) var(--qw-why-reveal-y);
+}
+
+.qw-why-accordion.qw-why-reveal-enabled .qw-why-item.qw-why-revealed {
+  animation: qwWhyPanelReveal 550ms cubic-bezier(.2,.68,.32,1)
+    var(--qw-why-reveal-delay, 0ms) both;
+}
+
+/* Use translate rather than height, so the existing accordion animation
+   remains independent of the scroll effect. */
+@keyframes qwWhyPanelReveal {
+  from {
+    opacity: 0;
+    translate: var(--qw-why-reveal-x) var(--qw-why-reveal-y);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Keyboard navigation must never land on an invisible panel. */
+.qw-why-accordion.qw-why-reveal-enabled .qw-why-item.qw-why-skip-reveal,
+.qw-why-accordion.qw-why-reveal-enabled .qw-why-item:focus-within {
+  opacity: 1;
+  translate: none;
+  animation: none;
+}
+
+/* Match the preview's subtle hover feedback on the accordion only. */
+@media (hover: hover) and (pointer: fine) {
+  .qw-why-item summary:hover {
+    background-color: #f2f8f3;
+  }
+
+  .qw-why-item summary:hover .qw-why-icon svg {
+    transform: translateX(2px);
+  }
+}
+
+/* Stacked layout: reveal upward instead of sliding sideways. */
+@media (max-width: 850px) {
+  .qw-why-accordion.qw-why-reveal-enabled .qw-why-item {
+    --qw-why-reveal-x: 0px;
+    --qw-why-reveal-y: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-why-accordion.qw-why-reveal-enabled .qw-why-item {
+    opacity: 1 !important;
+    translate: none !important;
+    animation: none !important;
+  }
+
+  .qw-why-item summary:hover .qw-why-icon svg {
+    transform: none;
+  }
+}
+
+/* =========================================
    RUBBISH REMOVAL PRICES
 ========================================= */
 .qw-pricing-section {

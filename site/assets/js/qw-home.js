@@ -560,6 +560,48 @@
 		else if (reduced.addListener) reduced.addListener(finishWithoutMotion);
 	}
 
+	// Why Quick Wasters: reveal only the accordion panels, once per page load.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const accordion of document.querySelectorAll(".qw-why-accordion")) {
+			const panels = [...accordion.querySelectorAll(".qw-why-item")];
+			if (!panels.length) continue;
+
+			const observer = new IntersectionObserver(entries => {
+				entries
+					.filter(entry => entry.isIntersecting)
+					.sort((a, b) => panels.indexOf(a.target) - panels.indexOf(b.target))
+					.forEach(entry => {
+						const panel = entry.target;
+						const index = panels.indexOf(panel);
+						const delay = (window.innerWidth <= 850 ? Math.min(index, 2) : index) * 85;
+						panel.style.setProperty("--qw-why-reveal-delay", delay + "ms");
+						panel.classList.add("qw-why-revealed");
+						observer.unobserve(panel);
+					});
+			}, { threshold: 0.12 });
+
+			accordion.classList.add("qw-why-reveal-enabled");
+			panels.forEach(panel => {
+				observer.observe(panel);
+
+				// Make a panel visible immediately if reached via keyboard.
+				panel.addEventListener("focusin", () => {
+					panel.classList.add("qw-why-revealed", "qw-why-skip-reveal");
+					observer.unobserve(panel);
+				}, { once: true });
+			});
+
+			const stopMotion = () => {
+				if (!reduced.matches) return;
+				observer.disconnect();
+				accordion.classList.remove("qw-why-reveal-enabled");
+			};
+
+			if (reduced.addEventListener) reduced.addEventListener("change", stopMotion);
+			else if (reduced.addListener) reduced.addListener(stopMotion);
+		}
+	}
+
 	// Back to top, once the page has scrolled past its first screen or so.
 	const up = document.querySelector(".qw-scroll-top");
 	if (up) {
