@@ -4112,6 +4112,103 @@
 }
 
 /* =========================================
+   YOUTUBE SHOWCASE - SCROLL REVEAL
+========================================= */
+.qw-showcase.qw-showcase-motion .qw-showcase-reveal {
+  --qw-showcase-rise: 10px;
+  --qw-showcase-duration: 450ms;
+}
+
+.qw-showcase.qw-showcase-motion .qw-showcase-feature.qw-showcase-reveal {
+  --qw-showcase-rise: 12px;
+  --qw-showcase-duration: 600ms;
+}
+
+/* Only hide elements when JavaScript has enabled the observer. */
+.qw-showcase.qw-showcase-motion .qw-showcase-reveal:not(.qw-showcase-seen) {
+  opacity: 0;
+  translate: 0 var(--qw-showcase-rise);
+}
+
+.qw-showcase.qw-showcase-motion .qw-showcase-reveal.qw-showcase-seen {
+  animation: qwShowcaseRise var(--qw-showcase-duration) ease
+    var(--qw-showcase-delay, 0ms) both;
+}
+
+/* Individual translate leaves the existing card hover transform intact. */
+@keyframes qwShowcaseRise {
+  from {
+    opacity: 0;
+    translate: 0 var(--qw-showcase-rise);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.qw-showcase.qw-showcase-motion .qw-showcase-reveal.qw-showcase-skip,
+.qw-showcase.qw-showcase-motion .qw-showcase-reveal:focus-within {
+  opacity: 1;
+  translate: none;
+  animation: none;
+}
+
+/* Thumbnail and play-button feedback; the iframe remains untouched. */
+.qw-showcase .qw-video-play img {
+  transition: transform 400ms ease, filter 400ms ease;
+}
+
+.qw-showcase .qw-video-play-icon {
+  transition: transform 250ms ease, background-color 250ms ease, color 250ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-showcase .qw-video-play:hover img {
+    transform: scale(1.035);
+    filter: brightness(1.12);
+  }
+
+  .qw-showcase .qw-video-play:hover .qw-video-play-icon {
+    transform: translate(-50%, -50%) scale(1.1);
+    background-color: var(--qw-green);
+    color: #fff;
+  }
+
+  .qw-showcase .qw-showcase-footer a:hover .qw-showcase-footer-arrow svg {
+    transform: translateX(4px);
+  }
+}
+
+.qw-showcase .qw-video-play:focus-visible .qw-video-play-icon {
+  background-color: var(--qw-green);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-showcase.qw-showcase-motion .qw-showcase-reveal {
+    opacity: 1 !important;
+    translate: none !important;
+    animation: none !important;
+  }
+
+  .qw-showcase .qw-video-play img,
+  .qw-showcase .qw-video-play-icon,
+  .qw-showcase .qw-showcase-footer-arrow svg {
+    transition: none;
+  }
+
+  .qw-showcase .qw-video-play:hover img,
+  .qw-showcase .qw-showcase-footer a:hover .qw-showcase-footer-arrow svg {
+    transform: none;
+  }
+
+  .qw-showcase .qw-video-play:hover .qw-video-play-icon {
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* =========================================
    TRUSTED PARTNERS
 ========================================= */
 .qw-partners {

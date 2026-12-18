@@ -728,6 +728,56 @@
 		}
 	}
 
+	// YouTube showcase: feature first, then the three video previews.
+	// Playback remains entirely controlled by the existing video handlers.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const showcase of document.querySelectorAll(".qw-showcase")) {
+			const feature = showcase.querySelector(".qw-showcase-feature");
+			const sideCards = [...showcase.querySelectorAll(".qw-showcase-side .qw-showcase-card")];
+			const targets = [feature, ...sideCards].filter(Boolean);
+			if (!targets.length) continue;
+			let observer;
+
+			function reveal(target, skip = false) {
+				if (skip) target.classList.add("qw-showcase-skip");
+				if (target.classList.contains("qw-showcase-seen")) return;
+				const index = sideCards.indexOf(target);
+				// Side previews start 200ms later and stagger by 120ms.
+				// Narrow phones show stacked cards, so each starts promptly.
+				const delay = index < 0 ? 0 : window.innerWidth <= 560 ? 0 : 200 + index * 120;
+				target.style.setProperty("--qw-showcase-delay", delay + "ms");
+				target.classList.add("qw-showcase-seen");
+				observer.unobserve(target);
+			}
+
+			observer = new IntersectionObserver(entries => {
+				entries.filter(entry => entry.isIntersecting)
+					.sort((a, b) => targets.indexOf(a.target) - targets.indexOf(b.target))
+					.forEach(entry => reveal(entry.target));
+			}, { threshold: 0.12 });
+
+			showcase.classList.add("qw-showcase-motion");
+			targets.forEach(target => {
+				target.classList.add("qw-showcase-reveal");
+				observer.observe(target);
+				// Keyboard focus or video activation must not wait for a reveal.
+				target.addEventListener("focusin", () => reveal(target, true), { once: true });
+				if (target.contains(document.activeElement)) reveal(target, true);
+			});
+
+			function stopMotion() {
+				if (!reduced.matches) return;
+				observer.disconnect();
+				showcase.classList.remove("qw-showcase-motion");
+				if (reduced.removeEventListener) reduced.removeEventListener("change", stopMotion);
+				else if (reduced.removeListener) reduced.removeListener(stopMotion);
+			}
+
+			if (reduced.addEventListener) reduced.addEventListener("change", stopMotion);
+			else if (reduced.addListener) reduced.addListener(stopMotion);
+		}
+	}
+
 	// Back to top, once the page has scrolled past its first screen or so.
 	const up = document.querySelector(".qw-scroll-top");
 	if (up) {
