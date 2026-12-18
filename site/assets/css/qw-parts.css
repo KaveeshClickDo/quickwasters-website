@@ -188,6 +188,11 @@
 }
 .qw-logo img {
 	width: clamp(136px, 11.6vw, 185px);
+	transition: width .15s ease;
+}
+/* Once scrolled (qw-header.js), the logo shrinks a little along with the rest of the now one-row header. */
+.qw-header--scrolled .qw-logo img {
+	width: clamp(104px, 8.8vw, 140px);
 }
 .qw-contacts {
 	display: flex;
