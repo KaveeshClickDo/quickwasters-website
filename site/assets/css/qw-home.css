@@ -4172,7 +4172,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .qw-credential:hover {
+  .qw-credential:hover .qw-credential-content {
     transform: translateY(-3px);
   }
 
@@ -4192,6 +4192,163 @@
   .qw-credential-value {
     transition: none;
     transform: none !important;
+  }
+}
+
+/* Credentials: reveal once as each row reaches the viewport. */
+.qw-credential-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  transition: transform .3s ease;
+}
+
+.qw-credential-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.qw-credential-value [data-qw-counter] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Leave all content visible if JavaScript or IntersectionObserver is unavailable. */
+.qw-credentials.qw-credentials-motion .qw-credential {
+  position: relative;
+}
+
+.qw-credentials.qw-credentials-motion .qw-credential:not(.qw-credential-seen) .qw-credential-content {
+  opacity: 0;
+  translate: 0 20px;
+}
+
+.qw-credentials.qw-credentials-motion .qw-credential-seen .qw-credential-content {
+  animation: qwCredentialReveal 600ms cubic-bezier(.2,.68,.32,1) var(--qw-credential-delay, 0ms) both;
+}
+
+.qw-credentials.qw-credentials-motion .qw-credential-seen .qw-credential-icon {
+  animation: qwCredentialIcon 600ms cubic-bezier(.2,.68,.32,1) var(--qw-credential-delay, 0ms) both;
+}
+
+/* Reserve the old border's width/height, then animate a line from its centre. */
+.qw-credentials.qw-credentials-motion .qw-credential + .qw-credential {
+  border-left-color: transparent;
+}
+
+.qw-credentials.qw-credentials-motion .qw-credential + .qw-credential::before {
+  content: "";
+  position: absolute;
+  left: -1.8px;
+  top: 0;
+  bottom: 0;
+  width: 1.8px;
+  background: var(--qw-line);
+  transform: scaleY(0);
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qw-credentials.qw-credentials-motion .qw-credential-seen + .qw-credential-seen::before,
+.qw-credentials.qw-credentials-motion .qw-credential + .qw-credential-seen::before {
+  animation: qwCredentialLineY 650ms cubic-bezier(.2,.68,.32,1) calc(var(--qw-credential-delay, 0ms) + 100ms) both;
+}
+
+@keyframes qwCredentialReveal {
+  from { opacity: 0; translate: 0 20px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+@keyframes qwCredentialIcon {
+  from { scale: .9; opacity: .3; }
+  to   { scale: 1; opacity: 1; }
+}
+
+@keyframes qwCredentialLineY {
+  from { transform: scaleY(0); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes qwCredentialLineX {
+  from { transform: scaleX(0); opacity: 0; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+
+@media (max-width: 850px) {
+  .qw-credentials.qw-credentials-motion .qw-credential:nth-child(3)::before { display: none; }
+
+  .qw-credentials.qw-credentials-motion .qw-credential:nth-child(n+3) {
+    border-top-color: transparent;
+  }
+
+  .qw-credentials.qw-credentials-motion .qw-credential:nth-child(n+3)::after {
+    content: "";
+    position: absolute;
+    top: -1.5px;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: var(--qw-line);
+    opacity: 0;
+    transform: scaleX(0);
+    transform-origin: center;
+    pointer-events: none;
+  }
+
+  .qw-credentials.qw-credentials-motion .qw-credential.qw-credential-seen:nth-child(n+3)::after {
+    animation: qwCredentialLineX 650ms cubic-bezier(.2,.68,.32,1) calc(var(--qw-credential-delay,0ms) + 100ms) both;
+  }
+}
+
+@media (max-width: 360px) {
+  .qw-credentials.qw-credentials-motion .qw-credential + .qw-credential::before { display: none; }
+  .qw-credentials.qw-credentials-motion .qw-credential + .qw-credential { border-top-color: transparent; }
+  .qw-credentials.qw-credentials-motion .qw-credential:nth-child(2)::after {
+    content: "";
+    position: absolute;
+    top: -1.5px;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: var(--qw-line);
+    transform-origin: center;
+    transform: scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .qw-credentials.qw-credentials-motion .qw-credential.qw-credential-seen:nth-child(2)::after {
+    animation: qwCredentialLineX 650ms cubic-bezier(.2,.68,.32,1) calc(var(--qw-credential-delay,0ms) + 100ms) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-credentials.qw-credentials-motion .qw-credential .qw-credential-content,
+  .qw-credentials.qw-credentials-motion .qw-credential .qw-credential-icon {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+    animation: none !important;
+    transition: none;
+  }
+  .qw-credentials.qw-credentials-motion .qw-credential::before,
+  .qw-credentials.qw-credentials-motion .qw-credential::after {
+    transform: none !important;
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .qw-credential-content, .qw-credential:hover .qw-credential-content {
+    transform: none;
+    transition: none;
   }
 }
 

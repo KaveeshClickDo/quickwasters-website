@@ -490,6 +490,76 @@
 		else init();
 	})();
 
+	// Credentials: staggered entry, animated dividers, and one-time counters.
+	const credentialSections = document.querySelectorAll(".qw-credentials");
+	for (const section of credentialSections) {
+		const cards = [...section.querySelectorAll(".qw-credential")];
+		if (!cards.length || reduced.matches || !("IntersectionObserver" in window)) continue;
+
+		const pendingFrames = new Map();
+		let observer;
+		const formatCounter = (el, number) => {
+			const decimals = Number(el.dataset.qwDecimals || 0);
+			el.textContent = (el.dataset.qwPrefix || "") + number.toFixed(decimals) + (el.dataset.qwSuffix || "");
+		};
+
+		function reveal(card) {
+			if (card.classList.contains("qw-credential-seen")) return;
+			observer.unobserve(card);
+			const index = cards.indexOf(card);
+			// Each desktop column has a 120ms stagger. On narrower layouts
+			// the stagger resets for each row, so lower items reveal on scroll.
+			const delay = (window.innerWidth <= 360 ? 0 : window.innerWidth <= 850 ? index % 2 : index) * 120;
+			card.style.setProperty("--qw-credential-delay", delay + "ms");
+			card.classList.add("qw-credential-seen");
+
+			const el = card.querySelector("[data-qw-counter]");
+			if (!el) return; // Registration number remains static.
+			const target = Number(el.dataset.qwCounter);
+			if (!Number.isFinite(target)) return;
+			formatCounter(el, 0);
+			const start = performance.now() + delay;
+			function tick(now) {
+				if (reduced.matches) {
+					formatCounter(el, target);
+					pendingFrames.delete(el);
+					return;
+				}
+				const progress = Math.max(0, Math.min(1, (now - start) / 1200));
+				const eased = 1 - Math.pow(1 - progress, 3);
+				formatCounter(el, target * eased);
+				if (progress < 1) pendingFrames.set(el, requestAnimationFrame(tick));
+				else pendingFrames.delete(el);
+			}
+			pendingFrames.set(el, requestAnimationFrame(tick));
+		}
+
+		observer = new IntersectionObserver(entries => {
+			entries.filter(entry => entry.isIntersecting)
+				.sort((a, b) => cards.indexOf(a.target) - cards.indexOf(b.target))
+				.forEach(entry => reveal(entry.target));
+		}, { threshold: .15 });
+		section.classList.add("qw-credentials-motion");
+		cards.forEach(card => observer.observe(card));
+
+		// If a visitor enables reduced motion while scrolling, complete all
+		// values immediately and restore the original static section.
+		const finishWithoutMotion = () => {
+			if (!reduced.matches) return;
+			observer.disconnect();
+			pendingFrames.forEach(frame => cancelAnimationFrame(frame));
+			pendingFrames.clear();
+			cards.forEach(card => {
+				card.classList.add("qw-credential-seen");
+				const el = card.querySelector("[data-qw-counter]");
+				if (el) formatCounter(el, Number(el.dataset.qwCounter));
+			});
+			section.classList.remove("qw-credentials-motion");
+		};
+		if (reduced.addEventListener) reduced.addEventListener("change", finishWithoutMotion);
+		else if (reduced.addListener) reduced.addListener(finishWithoutMotion);
+	}
+
 	// Back to top, once the page has scrolled past its first screen or so.
 	const up = document.querySelector(".qw-scroll-top");
 	if (up) {
