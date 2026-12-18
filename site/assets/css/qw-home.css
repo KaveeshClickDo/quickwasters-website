@@ -1227,6 +1227,9 @@
 
 .qw-pricing-table-wrap {
   overflow-x: auto;
+  /* Only ever scrolls sideways on narrow screens; without this, leaving overflow-y unset computes it to auto too,
+     so the rows animating in (qwPricingRowReveal) can pop a vertical scrollbar for the moment they overflow. */
+  overflow-y: hidden;
   border: 1px solid #dfe2e4;
   border-radius: 7px;
 }
@@ -1425,6 +1428,86 @@
 
   .qw-pricing-cta.qw-button {
     min-height: 40px;
+  }
+}
+
+/* =========================================
+   RUBBISH REMOVAL PRICES - SCROLL ANIMATION
+========================================= */
+@keyframes qwPricingPanelRise {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes qwPricingRowReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Only hide content after the scroll observer has been enabled. */
+.qw-pricing-section.qw-pricing-motion .qw-pricing-panel:not(.qw-pricing-seen),
+.qw-pricing-section.qw-pricing-motion .qw-pricing-info:not(.qw-pricing-info-seen) {
+  opacity: 0;
+}
+
+.qw-pricing-motion .qw-pricing-panel.qw-pricing-seen {
+  animation: qwPricingPanelRise 500ms cubic-bezier(.2,.65,.3,1) both;
+}
+
+.qw-pricing-motion .qw-pricing-seen .qw-pricing-table tbody tr {
+  animation: qwPricingRowReveal 300ms ease var(--qw-price-row-delay, 140ms) both;
+}
+
+.qw-pricing-motion .qw-pricing-info.qw-pricing-info-seen {
+  animation: qwPricingPanelRise 350ms ease var(--qw-price-info-delay, 0ms) both;
+}
+
+/* The heading, table header and footer have no separate entrance animations. */
+.qw-pricing-table tbody td {
+  transition: background-color 100ms ease, box-shadow 100ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-pricing-table tbody tr:hover td {
+    background-color: #e5f4e6;
+  }
+
+  .qw-pricing-table tbody tr:hover td:first-child {
+    box-shadow: inset 3px 0 #208236;
+  }
+}
+
+.qw-pricing-cta.qw-button,
+.qw-pricing-cta:hover {
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+/* Keep keyboard access and reduced-motion preferences fully usable. */
+.qw-pricing-section.qw-pricing-motion .qw-pricing-panel:focus-within,
+.qw-pricing-section.qw-pricing-motion .qw-pricing-panel:focus-within .qw-pricing-info,
+.qw-pricing-section.qw-pricing-motion .qw-pricing-panel:focus-within table tbody tr {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-pricing-section.qw-pricing-motion .qw-pricing-panel,
+  .qw-pricing-section.qw-pricing-motion .qw-pricing-info,
+  .qw-pricing-section.qw-pricing-motion .qw-pricing-table tbody tr {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .qw-pricing-table tbody td,
+  .qw-pricing-cta.qw-button,
+  .qw-pricing-cta:hover {
+    transition: none;
+  }
+
+  .qw-pricing-cta:hover {
+    transform: none;
   }
 }
 

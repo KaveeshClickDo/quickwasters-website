@@ -602,6 +602,74 @@
 		}
 	}
 
+	// Pricing: lift the white panel, reveal pricing rows, then the information.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const section of document.querySelectorAll(".qw-pricing-section")) {
+			const panel = section.querySelector(".qw-pricing-panel");
+			const info = section.querySelector(".qw-pricing-info");
+			const rows = [...section.querySelectorAll(".qw-pricing-table tbody tr")];
+			if (!panel || !rows.length) continue;
+
+			const rowStart = 150;
+			const rowStagger = 90;
+			const rowDuration = 400;
+			const sequenceEnd = rowStart + (rows.length - 1) * rowStagger + rowDuration;
+			let startedAt = null;
+			let observer;
+
+			function revealPanel() {
+				if (startedAt !== null) return;
+				startedAt = performance.now();
+				panel.classList.add("qw-pricing-seen");
+				observer.unobserve(panel);
+			}
+
+			function revealInfo() {
+				if (!info || info.classList.contains("qw-pricing-info-seen")) return;
+				revealPanel();
+				// On mobile, wait until the information is actually in view.
+				const delay = Math.max(0, sequenceEnd - (performance.now() - startedAt));
+				info.style.setProperty("--qw-price-info-delay", delay + "ms");
+				info.classList.add("qw-pricing-info-seen");
+				observer.unobserve(info);
+			}
+
+			function stopMotion() {
+				observer.disconnect();
+				section.classList.remove("qw-pricing-motion");
+				panel.removeEventListener("focusin", stopMotion);
+				if (reduced.removeEventListener) reduced.removeEventListener("change", onMotionPreference);
+				else if (reduced.removeListener) reduced.removeListener(onMotionPreference);
+			}
+
+			function onMotionPreference() {
+				if (reduced.matches) stopMotion();
+			}
+
+			rows.forEach((row, index) => {
+				row.style.setProperty("--qw-price-row-delay", (rowStart + index * rowStagger) + "ms");
+			});
+
+			observer = new IntersectionObserver(entries => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					if (entry.target === panel) revealPanel();
+					else if (entry.target === info) revealInfo();
+				}
+			}, { threshold: 0.1 });
+
+			// If focus is already inside, keep the entire table immediately visible.
+			if (panel.contains(document.activeElement)) continue;
+			section.classList.add("qw-pricing-motion");
+			observer.observe(panel);
+			if (info) observer.observe(info);
+			panel.addEventListener("focusin", stopMotion, { once: true });
+
+			if (reduced.addEventListener) reduced.addEventListener("change", onMotionPreference);
+			else if (reduced.addListener) reduced.addListener(onMotionPreference);
+		}
+	}
+
 	// Back to top, once the page has scrolled past its first screen or so.
 	const up = document.querySelector(".qw-scroll-top");
 	if (up) {
