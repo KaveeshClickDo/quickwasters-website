@@ -166,8 +166,8 @@
 			stop();
 			if (held || !seen || reduced.matches || document.hidden) return;
 			timer = setInterval(() => {
-				const i = current();
-				go(i >= stops.length - 1 ? 0 : i + 1);
+				const i = currentCard();
+				goTo(cardStops[i >= cardStops.length - 1 ? 0 : i + 1]);
 			}, 4000);
 		};
 		root.addEventListener("pointerenter", () => {
