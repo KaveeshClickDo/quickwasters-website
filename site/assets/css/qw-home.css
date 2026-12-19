@@ -5231,3 +5231,35 @@
     animation: none;
   }
 }
+
+
+/* Trusted clients: one-time, responsive row reveal. Grid borders stay still. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .qw-partners.qw-partners-motion-ready .qw-partners-heading::after {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  .qw-partners.qw-partners-motion-ready .qw-partners-heading.qw-partners-revealed::after {
+    animation: qw-partners-line-in .8s cubic-bezier(.2,.7,.3,1) forwards;
+  }
+
+  .qw-partners.qw-partners-motion-ready .qw-partners-logos li:not(.qw-partners-revealed) img {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .qw-partners.qw-partners-motion-ready .qw-partners-logos li.qw-partners-revealed img {
+    animation: qw-partners-logo-in .56s cubic-bezier(.2,.7,.3,1)
+      var(--qw-partners-delay, 0ms) backwards;
+  }
+
+  @keyframes qw-partners-line-in {
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes qw-partners-logo-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

@@ -849,3 +849,60 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
   else init();
 })();
+
+// Trusted clients: reveal the underline and logo rows once, as they enter view.
+(() => {
+  function init() {
+    if (!("IntersectionObserver" in window)) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) return;
+
+    document.querySelectorAll(".qw-partners").forEach(section => {
+      if (section.classList.contains("qw-partners-motion-ready")) return;
+      const heading = section.querySelector(".qw-partners-heading");
+      const cells = [...section.querySelectorAll(".qw-partners-logos > li")];
+      if (!heading || !cells.length) return;
+
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        if (visible.includes(heading)) {
+          heading.classList.add("qw-partners-revealed");
+          observer.unobserve(heading);
+        }
+
+        // Use actual grid row positions, so desktop (7), tablet (4) and
+        // mobile (3) columns all reveal together by row, without hard-coded widths.
+        const rows = [...new Set(visible.filter(el => el !== heading)
+          .map(el => el.offsetTop))].sort((a, b) => a - b);
+
+        rows.forEach((top, index) => {
+          cells.filter(cell => cell.offsetTop === top &&
+            !cell.classList.contains("qw-partners-revealed")).forEach(cell => {
+            cell.style.setProperty("--qw-partners-delay", Math.min(index * 120, 480) + "ms");
+            cell.classList.add("qw-partners-revealed");
+            observer.unobserve(cell);
+          });
+        });
+      }, { threshold: .1 });
+
+      observer.observe(heading);
+      cells.forEach(cell => observer.observe(cell));
+      section.classList.add("qw-partners-motion-ready");
+
+      // If reduced motion is enabled later, stop the reveal and show every logo.
+      const stopForReducedMotion = () => {
+        if (!reduced.matches) return;
+        observer.disconnect();
+        section.classList.remove("qw-partners-motion-ready");
+        if (reduced.removeEventListener) reduced.removeEventListener("change", stopForReducedMotion);
+        else if (reduced.removeListener) reduced.removeListener(stopForReducedMotion);
+      };
+      if (reduced.addEventListener) reduced.addEventListener("change", stopForReducedMotion);
+      else if (reduced.addListener) reduced.addListener(stopForReducedMotion);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else init();
+})();
