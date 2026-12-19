@@ -657,6 +657,24 @@
 		}
 	}
 
+	// Waste types: the van photo's decorative frame, dots and corner spark pulse continuously while on screen.
+	if ("IntersectionObserver" in window) {
+		for (const frame of document.querySelectorAll(".qw-waste-frame")) {
+			const section = frame.closest(".qw-waste");
+			if (!section) continue;
+			section.classList.add("qw-waste-motion");
+			let seen = false;
+			const sync = () => section.classList.toggle("qw-waste-in-view", seen && !reduced.matches && !document.hidden);
+			new IntersectionObserver(([entry]) => {
+				seen = entry.isIntersecting;
+				sync();
+			}, { threshold: .3 }).observe(frame);
+			document.addEventListener("visibilitychange", sync);
+			if (reduced.addEventListener) reduced.addEventListener("change", sync);
+			else if (reduced.addListener) reduced.addListener(sync);
+		}
+	}
+
 	// YouTube showcase: feature first, then the three video previews.
 	// Playback remains entirely controlled by the existing video handlers.
 	if (!reduced.matches && "IntersectionObserver" in window) {

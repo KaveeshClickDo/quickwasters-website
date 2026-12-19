@@ -2973,7 +2973,7 @@
   content: "";
   position: absolute;
   inset: 0 5% 0 12%;
-  border: 1.5px solid var(--qw-waste-green);
+  border: 1.8px solid var(--qw-green-dark);
   border-radius: clamp(15px, 1.5vw, 25px);
   z-index: -1;
 }
@@ -2989,7 +2989,7 @@
   width: 7.5px;
   height: 7.5px;
   border-radius: 50%;
-  background: var(--qw-waste-green);
+  background: var(--qw-green-dark);
   pointer-events: none;
 }
 
@@ -2997,7 +2997,7 @@
   left: 8%;
   top: 17%;
   background: white;
-  border: 1.6px solid var(--qw-waste-green);
+  border: 1.6px solid var(--qw-green-dark);
 }
 
 .qw-waste-dot--top {
@@ -3016,7 +3016,7 @@
   top: 15px;
   left: 3px;
   height: 13px;
-  border-left: 1px solid #9cc8a9;
+  border-left: 1px solid var(--qw-green-dark);
 }
 
 .qw-waste-spark {
@@ -3035,8 +3035,57 @@
   top: 2px;
   left: 12px;
   height: 13px;
-  border-left: 1px solid #4c9864;
+  border-left: 1px solid var(--qw-green-dark);
   transform: rotate(42deg);
+}
+
+/* The frame's border, dots and corner spark pulse gently and continuously, for as long as the figure is on screen. */
+.qw-waste.qw-waste-motion .qw-waste-frame::before {
+  animation: qwWasteBorderPulse 3.2s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.qw-waste.qw-waste-motion .qw-waste-dot {
+  animation: qwWasteDotPulse 2.4s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.qw-waste.qw-waste-motion .qw-waste-dot--top { animation-delay: .4s; }
+.qw-waste.qw-waste-motion .qw-waste-dot--bottom { animation-delay: .8s; }
+
+.qw-waste.qw-waste-motion .qw-waste-spark {
+  animation: qwWasteSparkPulse 2.8s ease-in-out infinite;
+  animation-delay: .3s;
+  animation-play-state: paused;
+}
+
+.qw-waste.qw-waste-motion.qw-waste-in-view .qw-waste-frame::before,
+.qw-waste.qw-waste-motion.qw-waste-in-view .qw-waste-dot,
+.qw-waste.qw-waste-motion.qw-waste-in-view .qw-waste-spark {
+  animation-play-state: running;
+}
+
+@keyframes qwWasteBorderPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+
+@keyframes qwWasteDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.6); opacity: .55; }
+}
+
+@keyframes qwWasteSparkPulse {
+  0%, 100% { opacity: .5; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-waste.qw-waste-motion .qw-waste-frame::before,
+  .qw-waste.qw-waste-motion .qw-waste-dot,
+  .qw-waste.qw-waste-motion .qw-waste-spark {
+    animation: none !important;
+  }
 }
 
 .qw-waste-figure figcaption {
