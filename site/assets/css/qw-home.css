@@ -5163,3 +5163,45 @@
   line-clamp: 4;
   overflow: hidden;
 }
+
+
+/* Hero search bar: a single travelling gradient trace.
+   Remove the earlier rotating conic-gradient search-ring.css first. */
+.qw-hero-search .qw-search-bar {
+  position: relative;
+}
+
+.qw-hero-search .qw-search-border-trace {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.qw-search-border-trace rect {
+  fill: none;
+}
+
+.qw-search-border-trace .qw-search-trace-line {
+  animation: qwSearchTraceLoop 6s linear infinite;
+  animation-play-state: paused;
+}
+
+.qw-search-bar.qw-search-trace-active .qw-search-trace-line {
+  animation-play-state: running;
+}
+
+@keyframes qwSearchTraceLoop {
+  from { stroke-dashoffset: var(--qw-trace-start); }
+  to   { stroke-dashoffset: var(--qw-trace-end); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-search-border-trace .qw-search-trace-line {
+    display: none;
+    animation: none;
+  }
+}
