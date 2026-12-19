@@ -276,7 +276,7 @@
 		});
 	}
 
-	/* Quick Wasters — clearance gallery (hover, filmstrip, and touch dialog). */
+	/* Quick Wasters — clearance gallery (filmstrip dialog, opened by a click). */
 	(() => {
 		"use strict";
 
@@ -297,22 +297,18 @@
 				thumb: tile.querySelector(":scope > img"),
 				images: [...(tile.querySelector(".qw-results-pair")?.content.querySelectorAll("img") || [])]
 			}));
-			const hoverMedia = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 851px)");
-			const columns = [...grid.querySelectorAll(":scope > .qw-clearance-column")];
-			let hoverTimer = 0, leaveTimer = 0, suppressHover = false;
-			let inlineOpen = false, inlinePinned = false, activeIndex = 0;
-			let dialogTrigger = null, lastInlineTrigger = null;
+			let activeIndex = 0;
+			let dialogTrigger = null;
 
 			const icons = {
 				close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
 				prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
 				next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
 			};
-			function makePanel(modal) {
-				const panel = document.createElement(modal ? "dialog" : "div");
-				panel.className = modal ? "qw-gallery-panel qw-gallery-dialog" : "qw-gallery-panel qw-gallery-inline";
+			function makeDialog() {
+				const panel = document.createElement("dialog");
+				panel.className = "qw-gallery-panel qw-gallery-dialog";
 				panel.setAttribute("aria-label", "Before and after clearance results");
-				if (!modal) { panel.setAttribute("aria-hidden", "true"); panel.inert = true; }
 				panel.innerHTML = `
     <div class="qw-gallery-header">
       <h3 class="qw-gallery-title" aria-live="polite"></h3>
@@ -339,30 +335,21 @@
 						img.loading = "lazy";
 						button.append(img);
 					}
-					button.addEventListener("click", () => {
-						if (!modal) inlinePinned = true;
-						render(panel, index);
-					});
+					button.addEventListener("click", () => render(panel, index));
 					thumbnailList.append(button);
 					return button;
 				});
 				panel.thumbButtons = thumbButtons;
 				panel.querySelector(".qw-gallery-prev").addEventListener("click", () => {
-					if (!modal) inlinePinned = true;
 					render(panel, (activeIndex + projects.length - 1) % projects.length);
 				});
 				panel.querySelector(".qw-gallery-next").addEventListener("click", () => {
-					if (!modal) inlinePinned = true;
 					render(panel, (activeIndex + 1) % projects.length);
 				});
-				panel.querySelector(".qw-gallery-close").addEventListener("click", () => {
-					if (modal) closeDialog(panel); else hideInline(true);
-				});
+				panel.querySelector(".qw-gallery-close").addEventListener("click", () => closeDialog(panel));
 				panel.addEventListener("keydown", event => {
-					if (!modal && event.key === "Escape") { event.preventDefault(); hideInline(true); }
 					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
 						event.preventDefault();
-						if (!modal) inlinePinned = true;
 						render(panel, (activeIndex + (event.key === "ArrowLeft" ? -1 : 1) + projects.length) % projects.length);
 					}
 				});
@@ -398,40 +385,10 @@
 				});
 			}
 
-			const inline = makePanel(false);
-			const dialog = makePanel(true);
-			grid.append(inline);
+			const dialog = makeDialog();
 			document.body.append(dialog);
 
-			function showInline(index) {
-				if (suppressHover || !hoverMedia.matches || inlineOpen || dialog.open) return;
-				lastInlineTrigger = projects[index].tile;
-				inlinePinned = false;
-				render(inline, index);
-				inlineOpen = true;
-				inline.inert = false;
-				inline.setAttribute("aria-hidden", "false");
-				columns.forEach(column => { column.inert = true; });
-				inline.classList.add("qw-is-visible");
-				grid.classList.add("qw-gallery-active");
-			}
-			function hideInline(restoreFocus = false) {
-				clearTimeout(hoverTimer); clearTimeout(leaveTimer);
-				if (!inlineOpen) return;
-				const hadFocus = inline.contains(document.activeElement);
-				inlineOpen = false; inlinePinned = false;
-				inline.classList.remove("qw-is-visible");
-				grid.classList.remove("qw-gallery-active");
-				columns.forEach(column => { column.inert = false; });
-				if (restoreFocus || hadFocus) {
-					suppressHover = grid.matches(":hover");
-					lastInlineTrigger?.focus({ preventScroll: true });
-				}
-				inline.inert = true;
-				inline.setAttribute("aria-hidden", "true");
-			}
 			function openDialog(index) {
-				hideInline(false);
 				dialogTrigger = projects[index].tile;
 				render(dialog, index);
 				if (typeof dialog.showModal === "function") dialog.showModal();
@@ -445,10 +402,7 @@
 					dialogTrigger?.focus({ preventScroll: true });
 				}
 			}
-			dialog.addEventListener("close", () => {
-				suppressHover = grid.matches(":hover");
-				dialogTrigger?.focus({ preventScroll: true });
-			});
+			dialog.addEventListener("close", () => dialogTrigger?.focus({ preventScroll: true }));
 			dialog.addEventListener("click", event => {
 				if (event.target !== dialog) return;
 				const rect = dialog.getBoundingClientRect();
@@ -456,33 +410,8 @@
 					event.clientY < rect.top || event.clientY > rect.bottom) closeDialog(dialog);
 			});
 			projects.forEach((project, index) => {
-				const tile = project.tile;
-				tile.addEventListener("pointerenter", event => {
-					if (event.pointerType !== "mouse" || !hoverMedia.matches || suppressHover) return;
-					clearTimeout(hoverTimer);
-					hoverTimer = setTimeout(() => showInline(index), 130);
-				});
-				tile.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
-				tile.addEventListener("click", () => openDialog(index));
+				project.tile.addEventListener("click", () => openDialog(index));
 			});
-			grid.addEventListener("pointerenter", () => clearTimeout(leaveTimer));
-			grid.addEventListener("pointerleave", event => {
-				clearTimeout(hoverTimer);
-				suppressHover = false;
-				if (event.pointerType === "mouse" && inlineOpen && !inlinePinned) {
-					leaveTimer = setTimeout(() => hideInline(), 100);
-				}
-			});
-			function handleMediaChange() { if (!hoverMedia.matches) hideInline(); }
-			if (hoverMedia.addEventListener) hoverMedia.addEventListener("change", handleMediaChange);
-			else hoverMedia.addListener(handleMediaChange);
-			document.addEventListener("keydown", event => {
-				if (event.key === "Escape" && inlineOpen) hideInline(true);
-			});
-			document.addEventListener("pointerdown", event => {
-				if (inlineOpen && inlinePinned && !grid.contains(event.target)) hideInline();
-			});
-
 		}
 
 		function init() { document.querySelectorAll(".qw-results-grid").forEach(initGallery); }
