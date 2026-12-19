@@ -304,7 +304,7 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: color var(--qw-fast);
+	transition: color var(--qw-fast), transform var(--qw-fast);
 }
 summary.qw-nav-link {
 	list-style: none;
@@ -479,12 +479,12 @@ a.qw-mega-title[aria-current="page"] {
 	font-size: clamp(11px, .88vw, 14px);
 	line-height: 1.4;
 	overflow-wrap: anywhere;
-	transition: background var(--qw-fast), color var(--qw-fast);
+	transition: background var(--qw-fast), color var(--qw-fast), padding-left var(--qw-fast);
 }
 .qw-mega-links a:hover,
 .qw-mega-links a:focus-visible,
 .qw-mega-links a[aria-current="page"] {
-	padding-left: 4px;
+	padding-left: 6px;
 	background: #eaf5ec;
 	color: #11782e;
 }
