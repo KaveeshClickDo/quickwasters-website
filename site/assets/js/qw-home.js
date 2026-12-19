@@ -675,6 +675,28 @@
 		}
 	}
 
+	// Ready to clear your space: the panel's border draws in once, and the button's shine loops while the section
+	// is in view.
+	if ("IntersectionObserver" in window) {
+		for (const section of document.querySelectorAll(".qw-contact-section")) {
+			const panel = section.querySelector(".qw-contact-panel");
+			if (!panel) continue;
+			section.classList.add("qw-contact-motion");
+			let seen = false;
+			const sync = () => {
+				if (seen) panel.classList.add("qw-contact-seen");
+				section.classList.toggle("qw-contact-in-view", seen && !reduced.matches && !document.hidden);
+			};
+			new IntersectionObserver(([entry]) => {
+				seen = entry.isIntersecting;
+				sync();
+			}, { threshold: .2 }).observe(panel);
+			document.addEventListener("visibilitychange", sync);
+			if (reduced.addEventListener) reduced.addEventListener("change", sync);
+			else if (reduced.addListener) reduced.addListener(sync);
+		}
+	}
+
 	// YouTube showcase: feature first, then the three video previews.
 	// Playback remains entirely controlled by the existing video handlers.
 	if (!reduced.matches && "IntersectionObserver" in window) {
