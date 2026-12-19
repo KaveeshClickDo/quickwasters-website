@@ -899,6 +899,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-footer a[href]:focus {
 	color: var(--qw-green);
 	text-decoration: underline;
+	text-underline-offset: 2px;
 }
 .qw-footer a:focus-visible {
 	outline: 2px solid #b8e8bd;
@@ -969,6 +970,20 @@ a.qw-mega-title[aria-current="page"] {
 	font: 600 225px Roboto, sans-serif;
 	letter-spacing: -3px;
 	text-transform: uppercase;
+}
+/* A second copy of the wordmark (footer.html), filled with its own gradient whose stops move across it (SMIL, in
+   the SVG itself) for a continuous highlight sweep. Only shown while on screen and while JS is running (qw-header.js). */
+.qw-footer-wordmark-shine {
+	opacity: 0;
+	pointer-events: none;
+}
+.qw-footer-wordmark.qw-wordmark-motion .qw-footer-wordmark-shine {
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	.qw-footer-wordmark-shine {
+		display: none;
+	}
 }
 .qw-footer-legal {
 	margin-top: 8px;

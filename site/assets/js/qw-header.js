@@ -156,3 +156,32 @@
 		if (item && (here !== "/" || a.classList.contains("qw-nav-link"))) item.classList.add("qw-nav-item--current");
 	}
 })();
+
+// The footer's big "Quick Wasters" wordmark gets a soft highlight sweep (its own moving SVG gradient, in
+// footer.html), only while it's on screen and only for visitors who don't ask for less motion.
+(() => {
+	if (!("IntersectionObserver" in window)) return;
+	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const wordmarks = [...document.querySelectorAll(".qw-footer-wordmark")];
+	if (!wordmarks.length) return;
+	const visible = new Set();
+
+	const sync = () => {
+		for (const wordmark of wordmarks) {
+			wordmark.classList.toggle("qw-wordmark-motion", visible.has(wordmark) && !reduced.matches && !document.hidden);
+		}
+	};
+
+	const observer = new IntersectionObserver(entries => {
+		for (const entry of entries) {
+			if (entry.isIntersecting) visible.add(entry.target);
+			else visible.delete(entry.target);
+		}
+		sync();
+	}, { threshold: .2 });
+	wordmarks.forEach((wordmark) => observer.observe(wordmark));
+
+	document.addEventListener("visibilitychange", sync);
+	if (reduced.addEventListener) reduced.addEventListener("change", sync);
+	else if (reduced.addListener) reduced.addListener(sync);
+})();
