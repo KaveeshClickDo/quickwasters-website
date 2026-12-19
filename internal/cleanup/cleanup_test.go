@@ -185,6 +185,23 @@ func TestFormTrap(t *testing.T) {
 	}
 }
 
+// The photo script loads after a form that posts to the CMS with a file input, and nowhere else.
+func TestPhotoScript(t *testing.T) {
+	log := NewLog()
+	src := `<form action="/api/forms/quote"><input type="file" name="upload-1[]"></form>` +
+		`<form action="/api/forms/contact"><input type="text" name="name"></form>` +
+		`<form action="/quote-price/"><input type="file" name="x"></form>`
+	want := `<form action="/api/forms/quote"><input type="file" name="upload-1[]"></form>` + PhotoScript +
+		`<form action="/api/forms/contact"><input type="text" name="name"></form>` +
+		`<form action="/quote-price/"><input type="file" name="x"></form>`
+	if got := string(photoScripts([]byte(src), log)); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	if n := log.Counts["forms: photos made smaller before they're sent"]; n != 1 {
+		t.Errorf("logged %d, want 1", n)
+	}
+}
+
 func TestPageFormsUseGET(t *testing.T) {
 	log := NewLog()
 	src := `<form id="a" action="/quote-price/#jump-here" method="POST"><form id="b" action="/api/forms/quote" method="post">` +

@@ -672,6 +672,36 @@ func formGuards(src []byte, log *Log) []byte {
 	return htmlscan.Apply(src, edits)
 }
 
+// PhotoScript makes customers' photos smaller in their browser before a form sends them (site/assets/js/qw-photos.js).
+const PhotoScript = `<script src="/assets/js/qw-photos.js" defer></script>`
+
+// photoScripts loads PhotoScript right after each form that posts to the CMS with a file input, so only the pages
+// that take photos load it.
+func photoScripts(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	for i, t := range toks {
+		if t.Kind != htmlscan.StartTag || t.Name != "form" {
+			continue
+		}
+		if action, _ := t.Attr("action"); !strings.HasPrefix(action, "/api/forms/") {
+			continue
+		}
+		end := htmlscan.MatchingEnd(toks, i)
+		if end < 0 {
+			continue
+		}
+		for _, u := range toks[i:end] {
+			if typ, _ := u.Attr("type"); u.Kind == htmlscan.StartTag && u.Name == "input" && strings.EqualFold(typ, "file") {
+				edits = append(edits, htmlscan.Edit{Start: toks[end].End, End: toks[end].End, New: PhotoScript})
+				log.Add("forms: photos made smaller before they're sent", 1)
+				break
+			}
+		}
+	}
+	return htmlscan.Apply(src, edits)
+}
+
 // pageForms sends the forms that open a page of the site with GET. The old theme's postcode boxes post to the quote
 // page, which WordPress answered with a redirect to it; nginx serves pages as files and answers a POST with 405.
 func pageForms(src []byte, log *Log) []byte {
