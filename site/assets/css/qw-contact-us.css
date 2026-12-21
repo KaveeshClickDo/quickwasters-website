@@ -84,7 +84,7 @@
 
 .qw-reach-hero-lede {
   margin: 0 0 clamp(24px, 2.08vw, 38px);
-  max-width: clamp(380px, 34vw, 610px);
+  max-width: clamp(420px, 34vw, 610px);
   color: rgba(255, 255, 255, .82);
   font-size: clamp(14px, 1.15vw, 22px);
   line-height: 1.45;
@@ -504,6 +504,23 @@
   .qw-reach-map-heading h2 {
     font-size: clamp(30px, 5.5vw, 44px);
   }
+
+  .qw-reach-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-reach-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-reach-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -517,15 +534,6 @@
 
   .qw-reach-hero-image {
     object-position: 60% center;
-  }
-
-  .qw-reach-hero h1 {
-    font-size: 43px;
-  }
-
-  .qw-reach-hero-lede {
-    max-width: 34ch;
-    font-size: 14px;
   }
 
   .qw-reach-row {
