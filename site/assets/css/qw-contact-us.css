@@ -8,12 +8,12 @@
   position: relative;
   isolation: isolate;
   z-index: 1;
+  overflow: hidden;
   display: flex;
-  align-items: flex-start;
-  min-height: clamp(400px, 41.5vw, 750px);
-  padding-top: clamp(150px, 18.1vw, 320px);
-  padding-bottom: clamp(105px, 9vw, 142px);
-  margin-bottom: clamp(15px, 5vw, 20px);
+  align-items: center;
+  min-height: clamp(400px, 35vw, 780px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 9vw, 162px);
   background: #102d1b;
   color: #fff;
 }
@@ -74,7 +74,7 @@
 
 .qw-reach-hero h1 {
   margin: 0 0 clamp(12px, 1vw, 20px);
-  max-width: min(100%, 800px);
+  max-width: min(100%, 850px);
   color: #fff;
   font-size: clamp(58px, 4.2vw, 75px);
   font-weight: 700;
@@ -102,6 +102,23 @@
   height: 13px;
 }
 
+.qw-reach-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-reach-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-reach-wave-white {
+  fill: #fff;
+}
+
 /* Preserve the supplied fixed, floating header behaviour on this page.
    Do not change any of the common header/footer styles or scripts. */
 .qw-contact-us .qw-header {
@@ -125,7 +142,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(20px, 2.6vw, 40px);
+  gap: clamp(20px, 2.6vw, 35px);
 }
 
 .qw-reach-card {
@@ -138,9 +155,9 @@
 }
 
 .qw-reach-eyebrow {
-  margin: 0 0 clamp(8px, .8vw, 14px);
-  color: var(--qw-green-dark);
-  font-size: clamp(11px, 1vw, 16px);
+  margin: 0 0 clamp(10px, 0.6vw, 15px);
+  color: var(--qw-green);
+  font-size: clamp(11px, 1vw, 18px);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: .1em;
@@ -149,25 +166,27 @@
 
 .qw-reach-card h2,
 .qw-reach-map-heading h2 {
-  margin: 0;
-  font: 400 clamp(45px, 3.8vw, 64px) var(--qw-font-heading);
-  line-height: 1.08;
+  font-family: var(--qw-font-heading);
+  font-size: clamp(30px, 3.25vw, 58px);
+  font-weight: 400;
   text-transform: uppercase;
-  color: #0d1f12;
+  color: var(--qw-process-dark);
+  line-height: 1.05;
+  margin: 0;
 }
 
 .qw-reach-card-lede {
-  margin: clamp(8px, 1vw, 14px) 0 0;
+  margin: 12px 0 clamp(18px, 1.75vw, 32px);
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.45;
   color: var(--qw-ink-soft);
-  font-size: clamp(14px, 1.05vw, 17px);
-  line-height: 1.6;
 }
 
 .qw-reach-form {
   display: flex;
   flex-direction: column;
   gap: clamp(14px, 1.6vw, 20px);
-  margin-top: clamp(20px, 2.2vw, 30px);
+  margin-top: clamp(20px, 2.2vw, 35px);
 }
 
 .qw-reach-form [hidden] {
@@ -267,7 +286,7 @@
 
 .qw-reach-details-card h2 {
   color: #fff;
-  font-size: clamp(45px, 3.8vw, 64px);
+  font-size: clamp(40px, 3.8vw, 54px);
 }
 
 .qw-reach-details-list {
@@ -481,38 +500,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .qw-reach-hero h1 {
-    font-size: clamp(40px, 8.4vw, 55px);
-    max-width: min(100%, 620px);
-  }
-
   .qw-reach-card h2,
   .qw-reach-map-heading h2 {
     font-size: clamp(30px, 5.5vw, 44px);
   }
 }
 
-@media (max-width: 600px) {
-  .qw-reach-hero {
-    display: block;
-    margin-bottom: 60px;
-  }
-
-  .qw-reach-hero h1 {
-    font-size: clamp(38px, 9.8vw, 45px);
-    max-width: min(100%, 420px);
-  }
-
-  .qw-reach-hero-lede {
-    max-width: 100%;
-    font-size: 15px;
-  }
-}
-
 @media (max-width: 560px) {
   .qw-reach-hero {
     min-height: 220px;
-    padding-bottom: 100px;
   }
 
   .qw-reach-hero::before {
@@ -521,6 +517,15 @@
 
   .qw-reach-hero-image {
     object-position: 60% center;
+  }
+
+  .qw-reach-hero h1 {
+    font-size: 43px;
+  }
+
+  .qw-reach-hero-lede {
+    max-width: 34ch;
+    font-size: 14px;
   }
 
   .qw-reach-row {
