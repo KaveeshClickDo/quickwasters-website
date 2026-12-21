@@ -1,0 +1,513 @@
+/* The "Coverage" page, rebuilt by hand in the new design: hero like Contact Us's, "Covering London" like About
+   Us's "Who We Are", and the Areas We Cover grid. The shared header, footer and search bar come from qw-parts.css;
+   the page-wide reset, .qw-container and buttons come from qw-base.css. */
+
+/* =========================================
+   COMPACT PAGE HERO
+   Same as Contact Us's: only the text and the CTA's target differ.
+========================================= */
+.qw-coverage-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(400px, 35vw, 760px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 9vw, 142px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-coverage-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-coverage-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-coverage-hero-inner {
+  width: 100%;
+}
+
+.qw-coverage-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-coverage-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.qw-coverage-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-coverage-crumbs a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.qw-coverage-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-coverage-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 850px);
+  color: #fff;
+  font-size: clamp(58px, 4.2vw, 75px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-coverage-hero-lede {
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
+  max-width: clamp(420px, 34vw, 610px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+.qw-coverage-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-coverage-hero-cta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.qw-coverage-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-coverage-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-coverage-wave-white {
+  fill: #fff;
+}
+
+/* Preserve the supplied fixed, floating header behaviour on this page.
+   Do not change any of the common header/footer styles or scripts. */
+.qw-coverage .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 850px) {
+  .qw-coverage-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-coverage-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-coverage-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-coverage-hero {
+    min-height: 220px;
+  }
+
+  .qw-coverage-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-coverage-hero-image {
+    object-position: 60% center;
+  }
+}
+
+/* =========================================
+   COVERING LONDON
+========================================= */
+.qw-coverage-team {
+  background: var(--qw-bg, #fff);
+  color: var(--qw-ink, #1b2420);
+  font-family: var(--qw-font);
+  padding-block: clamp(46px, 5vw, 85px);
+}
+
+.qw-coverage-team-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(30px, 3.5vw, 55px);
+}
+
+.qw-coverage-team-visual { min-width: 0; }
+
+.qw-coverage-team-frame {
+  padding: clamp(14px, 1.6vw, 26px);
+  border-radius: clamp(12px, 1.25vw, 22px);
+  background: #f2f7f3;
+  border: 1px solid var(--qw-line, #d8e1da);
+  overflow: hidden;
+}
+
+.qw-coverage-team-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: clamp(6px, .6vw, 10px);
+}
+
+.qw-coverage-team-content { min-width: 0; }
+
+.qw-coverage-team-eyebrow,
+.qw-coverage-areas-eyebrow {
+  margin: 0 0 clamp(10px, .8vw, 15px);
+  color: var(--qw-green-dark, #087c24);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-coverage-team-heading h2,
+.qw-coverage-areas-title {
+  margin: 0;
+  color: #194c30;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(45px, 3.8vw, 64px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.qw-coverage-team-heading h2 span { display: block; }
+
+.qw-coverage-team-copy {
+  margin: clamp(18px, 1.9vw, 32px) 0 0;
+  font-size: clamp(14px, 1.15vw, 20px);
+  line-height: 1.6;
+}
+
+.qw-coverage-team-points {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1vw, 12px);
+  margin: clamp(20px, 2.2vw, 30px) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 0;
+}
+
+.qw-coverage-team-points li {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1vw, 14px);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-size: clamp(14px, 1.05vw, 17px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: #102a1b;
+}
+
+.qw-coverage-team-point-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 clamp(25px, 2.4vw, 30px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-coverage-team-point-icon svg {
+  display: block;
+  width: 52%;
+  height: 52%;
+}
+
+.qw-coverage-team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: clamp(25px, 2.5vw, 55px);
+  color: var(--qw-green-dark);
+  font-size: clamp(12px, .9vw, 18px);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.qw-coverage-team-link svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform .2s ease;
+}
+
+.qw-coverage-team-link:hover, .qw-coverage-team-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--qw-green-darker);
+}
+
+.qw-coverage-team-link:hover svg {
+  transform: translateX(2px);
+}
+
+/* =========================================
+   AREAS WE COVER
+========================================= */
+.qw-coverage-areas {
+  padding-block: clamp(32px, 4.2vw, 68px) clamp(46px, 5vw, 85px);
+  background: var(--qw-bg, #fff);
+  color: var(--qw-ink, #1b2420);
+  font-family: var(--qw-font);
+}
+
+.qw-coverage-areas-title {
+  margin-bottom: 12px;
+  scroll-margin-top: clamp(120px, 12vw, 200px);
+  color: #0D1F12;
+}
+
+.qw-coverage-areas-lede {
+  margin: 0 0 clamp(24px, 2.5vw, 38px);
+  color: var(--qw-ink-soft, #536057);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.5;
+}
+
+.qw-coverage-areas-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(14px, 1.4vw, 20px);
+}
+
+.qw-coverage-area-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: clamp(238px, 17.5vw, 292px);
+  padding: clamp(18px, 1.6vw, 22px);
+  border: 1px solid var(--qw-line, #d8e1da);
+  border-radius: var(--qw-radius-md, 14px);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(16, 42, 27, .025);
+  transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-coverage-area-card h3 {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, .9vw, 14px);
+  margin: 0 0 clamp(14px, 1.2vw, 20px);
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(18px, 1.45vw, 24px);
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: #0d1f12;
+}
+
+.qw-coverage-area-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 clamp(40px, 3vw, 49px);
+  aspect-ratio: 1;
+  border-radius: var(--qw-radius-sm, 9px);
+  color: var(--qw-green-dark, #087c24);
+  background: var(--qw-green-light, #e9f7ec);
+  transition: background-color .25s ease, color .25s ease;
+}
+
+.qw-coverage-area-icon svg { width: 55%; height: 55%; }
+
+.qw-coverage-area-preview,
+.qw-coverage-area-more ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(13px, .96vw, 15px);
+  line-height: 1.45;
+  color: var(--qw-ink-soft, #536057);
+}
+
+.qw-coverage-area-preview li,
+.qw-coverage-area-more li {
+  display: grid;
+  grid-template-columns: minmax(39px, max-content) minmax(0, 1fr);
+  gap: 5px;
+}
+
+.qw-coverage-area-preview strong,
+.qw-coverage-area-more strong {
+  color: var(--qw-ink, #1b2420);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.qw-coverage-area-preview { margin-bottom: 17px; }
+
+.qw-coverage-area-more {
+  margin-top: auto;
+  border-top: 1px solid var(--qw-line, #d8e1da);
+  padding-top: 12px;
+  min-width: 0;
+}
+
+.qw-coverage-area-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 0;
+  color: var(--qw-green-dark, #087c24);
+  font-size: clamp(13px, .96vw, 15px);
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+
+.qw-coverage-area-more summary::-webkit-details-marker { display: none; }
+.qw-coverage-area-more summary::marker { content: ""; }
+
+.qw-coverage-area-hide { display: none; }
+.qw-coverage-area-more[open] .qw-coverage-area-hide { display: inline; }
+.qw-coverage-area-more[open] .qw-coverage-area-show { display: none; }
+
+.qw-coverage-area-chevron {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  transition: transform .25s ease;
+}
+
+.qw-coverage-area-more[open] .qw-coverage-area-chevron { transform: rotate(180deg); }
+
+.qw-coverage-area-more ul {
+  padding-top: 12px;
+  padding-bottom: 4px;
+}
+
+.qw-coverage-area-more[open] > ul { animation: qw-coverage-list-in .25s ease both; }
+
+@keyframes qw-coverage-list-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.qw-coverage-area-card:has(.qw-coverage-area-more[open]) {
+  border-color: var(--qw-green, #1f9637);
+  background: #f8fbf8;
+}
+
+/* Native details work without JS. Animate block-size on supporting browsers only. */
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .qw-coverage-area-more { interpolate-size: allow-keywords; }
+  .qw-coverage-area-more::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: block-size .28s ease, opacity .22s ease, content-visibility .28s allow-discrete;
+  }
+  .qw-coverage-area-more[open]::details-content { block-size: auto; opacity: 1; }
+  .qw-coverage-area-more[open] > ul { animation: none; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-coverage-team-link:hover svg { transform: translateX(4px); }
+  .qw-coverage-area-card:hover {
+    border-color: var(--qw-green, #1f9637);
+    background: #f8fbf8;
+    box-shadow: 0 6px 20px rgba(16, 42, 27, .06);
+    transform: translateY(-3px);
+  }
+  .qw-coverage-area-card:hover .qw-coverage-area-icon {
+    color: #fff;
+    background: var(--qw-green-dark, #087c24);
+  }
+  .qw-coverage-area-more summary:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+@media (max-width: 1100px) {
+  .qw-coverage-areas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qw-coverage-area-card { min-height: 236px; }
+}
+
+@media (max-width: 850px) {
+  .qw-coverage-team-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .qw-coverage-team-heading h2, .qw-coverage-areas-title { font-size: clamp(32px, 7vw, 46px); }
+}
+
+@media (max-width: 560px) {
+  .qw-coverage-team-points { gap: 12px 24px; }
+  .qw-coverage-areas-grid { grid-template-columns: minmax(0, 1fr); }
+  .qw-coverage-area-card { min-height: 0; }
+  .qw-coverage-area-more summary { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-coverage-team-link svg, .qw-coverage-area-card, .qw-coverage-area-icon,
+  .qw-coverage-area-chevron { transition: none; }
+  .qw-coverage-team-link:hover svg { transform: none; }
+  .qw-coverage-area-card:hover { transform: none; }
+  .qw-coverage-area-more[open] > ul { animation: none; }
+  @supports selector(details::details-content) {
+    .qw-coverage-area-more::details-content { transition: none; }
+  }
+}
