@@ -1,0 +1,576 @@
+/* Builders Waste Removal — rebuilt by hand in the new design: hero cloned from Contact Us's hero
+   (same background photo, same layout, different copy), then a run of sections matching the
+   homepage's established patterns (why-us accordion, pricing table, process steps, FAQ accordion)
+   plus a few new sections in the same visual language (waste types, why-disposal-matters, areas).
+   The shared header, footer and search bar come from qw-parts.css; the page-wide reset,
+   .qw-container and buttons come from qw-base.css. */
+
+/* =========================================
+   HERO — cloned 1:1 from Contact Us's .qw-reach-hero
+========================================= */
+.qw-builders-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(400px, 35vw, 770px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 8.5vw, 142px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-builders-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-builders-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-builders-hero-inner {
+  width: 100%;
+}
+
+.qw-builders-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill, 999px);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-builders-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.qw-builders-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-builders-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-builders-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 850px);
+  color: #fff;
+  font-size: clamp(58px, 4.2vw, 75px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-builders-hero-lede {
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
+  max-width: clamp(420px, 36vw, 690px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+.qw-builders-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-builders-hero-cta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.qw-builders-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-builders-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-builders-wave-white {
+  fill: #fff;
+}
+
+/* Preserve the supplied fixed, floating header behaviour on this page. */
+.qw-builders-waste-removal .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 850px) {
+  .qw-builders-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-builders-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-builders-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-builders-hero {
+    min-height: 220px;
+  }
+
+  .qw-builders-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-builders-hero-image {
+    object-position: 60% center;
+  }
+}
+
+/* Below the hero: page-only layout adjustments. Shared component rules and
+   animations are loaded directly from qw-home.css and qw-home.js. */
+.qw-builders-waste-removal #qw-main {
+  --qw-builders-gap: clamp(22px, 4vw, 72px);
+  --qw-builders-section-pad: clamp(46px, 5vw, 85px);
+}
+.qw-builders-waste-removal .qw-builders-heading {
+  text-align: left;
+}
+.qw-builders-waste-removal .qw-builders-heading h2,
+.qw-builders-waste-removal .qw-builders-intro-copy h2 {
+  font-family: var(--qw-font-heading);
+  font-weight: 400;
+  font-size: clamp(36px, 3.8vw, 64px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #194c30;
+  margin: 0;
+}
+.qw-builders-waste-removal .qw-builders-intro-text,
+.qw-builders-waste-removal .qw-builders-intro-copy p:not(.qw-clearance-eyebrow) {
+  margin: 14px 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.55;
+}
+.qw-builders-intro,
+.qw-builders-types,
+.qw-builders-matters,
+.qw-builders-areas {
+  padding-block: var(--qw-builders-section-pad);
+  background: #fff;
+}
+.qw-builders-intro-inner,
+.qw-builders-types-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--qw-builders-gap);
+}
+.qw-builders-photo-frame {
+  --qw-process-dark: #194c30;
+  min-width: 0;
+  margin: 12px 3%;
+}
+.qw-builders-intro .qw-builders-photo-frame img,
+.qw-builders-types .qw-builders-photo-frame img {
+  aspect-ratio: 478 / 295;
+  height: auto;
+  object-fit: cover;
+}
+/* The Why Us section is an exact copy of the homepage's: same markup, same CSS, no overrides. */
+
+/* Pricing: the dark-green panel, table and footer are the homepage's, unmodified. The three
+   pricing-factor callouts above the table and the guide-price note below it are extra, page-only
+   details, restyled here to read on the dark background. */
+.qw-builders-pricing.qw-pricing-section {
+  background: var(--qw-green-darker);
+  color: #fff;
+  padding-block: clamp(25px, 6vw, 75px) clamp(10px, 3vw, 35px);
+}
+.qw-builders-pricing .qw-builders-intro-text {
+  color: #cddbcd;
+}
+.qw-builders-price-factors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  gap: clamp(14px, 1.6vw, 24px);
+  padding: 0;
+  margin: 0 0 clamp(20px, 2vw, 32px);
+}
+.qw-builders-price-factors li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px clamp(8px, 1vw, 16px);
+  border-left: 1px solid rgba(255, 255, 255, .25);
+}
+.qw-builders-price-factors li:first-child { border-left: 0; padding-left: 0; }
+.qw-builders-factor-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 clamp(40px, 3.4vw, 54px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+}
+.qw-builders-factor-icon svg { width: 58%; height: 58%; }
+.qw-builders-price-factors strong {
+  display: block;
+  font-family: var(--qw-font-heading);
+  font-size: clamp(16px, 1.2vw, 21px);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #fff;
+}
+.qw-builders-price-factors p {
+  margin: 3px 0 0;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.45;
+  color: #cddbcd;
+}
+.qw-builders-price-note {
+  margin: 12px 0 0;
+  color: #d9e6d9;
+  text-align: center;
+  font-size: clamp(12px, .95vw, 15px);
+  line-height: 1.5;
+}
+.qw-builders-pricing .qw-pricing-table td {
+  font-size: clamp(12px, 1vw, 16px);
+}
+/* Process is an exact copy of the homepage's: same markup, same CSS, no overrides. */
+.qw-builders-matters .qw-builders-heading {
+  text-align: center;
+}
+.qw-builders-matters .qw-builders-heading h2 {
+  color: #092616;
+}
+.qw-builders-matters-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+}
+.qw-builders-matter {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding: clamp(20px, 2vw, 32px);
+  border: 1px solid var(--qw-line, #dce2de);
+  background: #fff;
+  border-radius: var(--qw-radius-md, 12px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.qw-builders-matter-icon { flex: 0 0 clamp(34px, 3vw, 48px); width: clamp(34px, 3vw, 48px); color: var(--qw-green-dark, #0b7b27); }
+.qw-builders-matter h3,
+.qw-builders-area-card h3 {
+  font: 400 clamp(18px, 1.4vw, 24px)/1.15 var(--qw-font-heading);
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0 0 7px;
+}
+.qw-builders-matter p,
+.qw-builders-area-card p {
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+  margin: 0;
+}
+.qw-builders-areas { background: #fff; }
+.qw-builders-areas-heading { position: relative; }
+.qw-builders-areas-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--qw-green-dark, #0b7b27);
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 700;
+}
+.qw-builders-areas-link:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--qw-green-darker); }
+.qw-builders-areas-link svg { width: 14px; height: 14px; }
+.qw-builders-areas-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 24px);
+}
+.qw-builders-area-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  padding: clamp(18px, 2vw, 28px) 12px;
+  border: 1px solid #dce9de;
+  border-radius: var(--qw-radius-md, 12px);
+  background: #f0f7f1;
+  transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+.qw-builders-area-icon { width: 28px; height: 28px; margin-bottom: 12px; color: var(--qw-green-dark, #0b7b27); }
+/* FAQ and the final CTA band are exact copies of the homepage's: same markup, same CSS, no overrides. */
+@media (hover: hover) and (pointer: fine) {
+  .qw-builders-matter:hover, .qw-builders-area-card:hover, .qw-builders-type-card:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 1050px) {
+  .qw-builders-areas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qw-builders-matter { flex-direction: column; }
+}
+@media (max-width: 850px) {
+  .qw-builders-intro-inner, .qw-builders-types-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .qw-builders-waste-removal .qw-builders-intro-copy h2, .qw-builders-waste-removal .qw-builders-heading h2 { font-size: clamp(32px, 6vw, 44px); }
+  .qw-builders-intro-copy br { display: none; }
+  .qw-builders-types-grid .qw-builders-photo-frame { grid-row: 1; }
+  .qw-builders-matters-list { grid-template-columns: minmax(0, 1fr); }
+  .qw-builders-matter { flex-direction: row; }
+}
+@media (max-width: 600px) {
+  .qw-builders-price-factors { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .qw-builders-price-factors li, .qw-builders-price-factors li:first-child { padding: 12px 0; border-left: 0; border-bottom: 1px solid var(--qw-line, #dce2de); }
+  .qw-builders-areas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qw-builders-area-card:last-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qw-builders-matter, .qw-builders-area-card, .qw-builders-type-card { transition: none; }
+  .qw-builders-matter:hover, .qw-builders-area-card:hover, .qw-builders-type-card:hover { transform: none; }
+}
+
+/* =========================================
+   BUILDERS WASTE — TYPES WE COLLECT
+========================================= */
+
+.qw-builders-types {
+  padding-block: clamp(46px, 5vw, 85px);
+  background: #f0f6f1;
+}
+
+/* Heading and image */
+
+.qw-builders-types .qw-builders-types-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 70px);
+  margin-bottom: clamp(30px, 3.5vw, 56px);
+}
+
+.qw-builders-types .qw-builders-heading {
+  margin: 0;
+  text-align: left;
+  max-width: none;
+}
+
+.qw-builders-types .qw-builders-heading h2 {
+  color: #194c30;
+}
+
+.qw-builders-types .qw-builders-intro-text {
+  margin-top: clamp(14px, 1.4vw, 22px);
+  max-width: 65ch;
+  line-height: 1.5;
+}
+
+.qw-builders-types .qw-builders-photo-frame {
+  min-width: 0;
+  margin: 12px 3%;
+}
+
+.qw-builders-types .qw-builders-photo-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.15 / 1;
+  object-fit: cover;
+  object-position: center;
+  border-radius: clamp(12px, 1.4vw, 22px);
+}
+
+/* Waste types card grid — 4 + 3 */
+
+.qw-builders-types-cards {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 24px);
+}
+
+.qw-builders-type-card {
+  grid-column: span 3;
+  min-width: 0;
+  padding: clamp(20px, 2vw, 32px);
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: var(--qw-radius-md, 12px);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(13, 36, 22, .04);
+
+  transition:
+    border-color .25s ease,
+    box-shadow .25s ease,
+    transform .25s ease;
+}
+
+/* Last three cards fill the second row */
+
+.qw-builders-type-card:nth-child(n + 5) {
+  grid-column: span 4;
+}
+
+/* Card icons */
+
+.qw-builders-type-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.8vw, 64px);
+  aspect-ratio: 1;
+  margin-bottom: clamp(14px, 1.2vw, 20px);
+  border-radius: clamp(8px, .8vw, 12px);
+  background: #e3f2e5;
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-builders-type-icon svg {
+  width: 64%;
+  height: 64%;
+  transition: transform .25s ease;
+}
+
+/* Card typography */
+
+.qw-builders-type-card h3 {
+  margin: 0 0 clamp(8px, .8vw, 12px);
+  font-family: var(--qw-font-heading);
+  font-size: clamp(18px, 1.5vw, 26px);
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: #194c30;
+}
+
+.qw-builders-type-card p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.5;
+}
+
+/* Homepage-style subtle hover effects */
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-builders-type-card:hover {
+    border-color: var(--qw-green, #1f9637);
+    box-shadow: 0 8px 24px rgba(13, 36, 22, .08);
+    transform: translateY(-3px);
+  }
+
+  .qw-builders-type-card:hover .qw-builders-type-icon svg {
+    transform: scale(1.08);
+  }
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+  .qw-builders-types-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qw-builders-type-card,
+  .qw-builders-type-card:nth-child(n + 5) {
+    grid-column: auto;
+  }
+
+  .qw-builders-type-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Small tablets */
+
+@media (max-width: 850px) {
+  .qw-builders-types .qw-builders-types-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .qw-builders-types .qw-builders-photo-frame img {
+    aspect-ratio: 16 / 9;
+  }
+
+  .qw-builders-types .qw-builders-photo-frame {
+    grid-row: auto;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 560px) {
+  .qw-builders-types-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .qw-builders-type-card {
+    padding: 20px;
+  }
+
+  .qw-builders-type-card:last-child {
+    grid-column: auto;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-builders-type-card,
+  .qw-builders-type-icon svg {
+    transition: none;
+  }
+
+  .qw-builders-type-card:hover,
+  .qw-builders-type-card:hover .qw-builders-type-icon svg {
+    transform: none;
+  }
+}
