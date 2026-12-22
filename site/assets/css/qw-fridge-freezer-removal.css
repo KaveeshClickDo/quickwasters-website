@@ -1,0 +1,391 @@
+/* Fridge Freezer Removal — the hero cloned 1:1 from Contact Us's (qw-contact-us.css) and the "types we collect"
+   grid are this page's own. Everything else reuses the home page's components directly: the trust accordion, the
+   process steps, the pricing panel and the FAQ accordion all come from qw-home.css, and the final CTA and
+   header/footer from qw-parts.css. */
+
+/* =========================================
+   COMPACT PAGE HERO
+========================================= */
+.qw-fridge-hero {
+	position: relative;
+	isolation: isolate;
+	z-index: 1;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	min-height: clamp(400px, 34vw, 760px);
+	padding-top: clamp(170px, 17.1vw, 300px);
+	padding-bottom: clamp(105px, 9vw, 142px);
+	background: #102d1b;
+	color: #fff;
+}
+
+.qw-fridge-hero-image {
+	position: absolute;
+	inset: 0;
+	z-index: -2;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center 30%;
+}
+
+.qw-fridge-hero::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-fridge-hero-inner {
+	width: 100%;
+}
+
+.qw-fridge-crumbs {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	padding: 4px 14px;
+	border: 1px solid rgba(255, 255, 255, .20);
+	border-radius: var(--qw-radius-pill, 999px);
+	background: rgba(255, 255, 255, .15);
+	color: #ede9e9;
+	font-size: clamp(10px, .85vw, 14px);
+	line-height: 1.2;
+	text-transform: uppercase;
+	margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-fridge-crumbs a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: inherit;
+}
+
+.qw-fridge-crumbs a:hover {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.qw-fridge-crumbs svg {
+	width: 14px;
+	height: 14px;
+}
+
+.qw-fridge-hero h1 {
+	margin: 0 0 clamp(12px, 1vw, 20px);
+	max-width: min(100%, 850px);
+	color: #fff;
+	font-size: clamp(58px, 4.2vw, 75px);
+	font-weight: 700;
+	letter-spacing: -.03em;
+	line-height: 1.04;
+}
+
+.qw-fridge-hero-lede {
+	margin: 0 0 clamp(24px, 2.08vw, 38px);
+	max-width: clamp(420px, 34vw, 610px);
+	color: rgba(255, 255, 255, .82);
+	font-size: clamp(14px, 1.15vw, 22px);
+	line-height: 1.45;
+}
+
+.qw-fridge-hero-cta.qw-button {
+	padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+	font-size: clamp(12px, 1vw, 18px);
+	line-height: 1.2;
+	box-shadow: none;
+}
+
+.qw-fridge-hero-cta svg {
+	width: 13px;
+	height: 13px;
+}
+
+.qw-fridge-hero-wave {
+	position: absolute;
+	z-index: 0;
+	inset: auto 0 -1px;
+	width: 100%;
+	height: clamp(28px, 4.2vw, 72px);
+	pointer-events: none;
+}
+
+.qw-fridge-wave-green {
+	fill: var(--qw-green);
+}
+
+.qw-fridge-wave-white {
+	fill: #fff;
+}
+
+/* The header floats over the banner, as it does on every hero page: fixed, not sticky, so it stays docked to the
+   top of the window as the page scrolls under it instead of sitting in a green band above it. */
+.qw-fridge-freezer-removal .qw-header {
+	position: fixed;
+	inset: 0 0 auto;
+	padding-bottom: 0;
+	background: none;
+}
+
+@media (max-width: 850px) {
+	.qw-fridge-hero h1 {
+		font-size: clamp(40px, 8.4vw, 55px);
+		max-width: min(100%, 620px);
+	}
+}
+
+@media (max-width: 600px) {
+	.qw-fridge-hero h1 {
+		font-size: clamp(38px, 9.8vw, 45px);
+		max-width: min(100%, 420px);
+	}
+
+	.qw-fridge-hero-lede {
+		max-width: 100%;
+		font-size: 15px;
+	}
+}
+
+@media (max-width: 560px) {
+	.qw-fridge-hero {
+		min-height: 220px;
+	}
+
+	.qw-fridge-hero::before {
+		background: linear-gradient(90deg, #052112ed, #05211280);
+	}
+
+	.qw-fridge-hero-image {
+		object-position: 65% center;
+	}
+}
+
+/* =========================================
+   SERVICE INTRODUCTION
+========================================= */
+.qw-fridge-freezer-removal #qw-main {
+	--qw-fridge-gap: clamp(22px, 4vw, 72px);
+	--qw-fridge-section-pad: clamp(46px, 6vw, 95px);
+}
+
+.qw-fridge-freezer-removal .qw-fridge-intro-copy h2 {
+	font-family: var(--qw-font-heading);
+	font-weight: 400;
+	font-size: clamp(36px, 3.8vw, 64px);
+	line-height: 1.05;
+	text-transform: uppercase;
+	color: #194c30;
+	margin: 0;
+}
+
+.qw-fridge-freezer-removal .qw-fridge-intro-copy p:not(.qw-clearance-eyebrow) {
+	margin: 14px 0 0;
+	color: var(--qw-ink-soft, #303d33);
+	font-size: clamp(14px, 1.15vw, 19px);
+	line-height: 1.55;
+}
+
+.qw-fridge-intro {
+	padding-block: var(--qw-fridge-section-pad);
+	background: #fff;
+}
+
+.qw-fridge-intro-inner {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: center;
+	gap: var(--qw-fridge-gap);
+}
+
+.qw-fridge-photo-frame {
+	--qw-process-dark: #194c30;
+	min-width: 0;
+	margin: 12px 3%;
+}
+
+.qw-fridge-photo-frame img {
+	aspect-ratio: 478 / 295;
+	height: auto;
+	object-fit: cover;
+}
+
+@media (max-width: 850px) {
+	.qw-fridge-intro-inner {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 32px;
+	}
+
+	.qw-fridge-freezer-removal .qw-fridge-intro-copy h2 {
+		font-size: clamp(32px, 6vw, 44px);
+	}
+
+	.qw-fridge-intro-copy br {
+		display: none;
+	}
+}
+
+/* =========================================
+   TYPES WE COLLECT
+========================================= */
+.qw-fridge-types {
+	padding-top: clamp(46px, 5vw, 65px);
+	padding-bottom: clamp(46px, 5vw, 50px);
+	background: var(--qw-bg, #f3f6f3);
+}
+.qw-fridge-types-cards {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(14px, 1.6vw, 24px);
+	margin-bottom: clamp(26px, 2.3vw, 32px);
+}
+
+@media (max-width: 900px) {
+	.qw-fridge-types-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 560px) {
+	.qw-fridge-types-cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.qw-fridge-type-card {
+	padding: clamp(20px, 2vw, 28px);
+	border: 1px solid var(--qw-line, #dce2de);
+	background: #fff;
+	border-radius: var(--qw-radius-md, 12px);
+	box-shadow: 0 4px 12px #0d241608;
+	transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-fridge-type-icon {
+	display: grid;
+	place-items: center;
+	width: clamp(44px, 3.6vw, 56px);
+	aspect-ratio: 1;
+	margin-bottom: clamp(12px, 1.2vw, 18px);
+	border-radius: 10px;
+	background: #e3f2e5;
+	color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-fridge-type-icon svg {
+	width: 56%;
+	height: 56%;
+}
+
+.qw-fridge-type-card h3 {
+	font: 400 clamp(16px, 1.25vw, 21px)/1.2 var(--qw-font-heading);
+	text-transform: uppercase;
+	color: #0d1f12;
+	margin: 0 0 7px;
+}
+
+.qw-fridge-type-card p {
+	color: var(--qw-ink-soft, #303d33);
+	font-size: clamp(13px, 1vw, 16px);
+	line-height: 1.5;
+	margin: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.qw-fridge-type-card:hover {
+		border-color: var(--qw-green-dark, #0b7b27);
+		box-shadow: 0 10px 24px #0d241614;
+		transform: translateY(-3px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.qw-fridge-type-card {
+		transition: none;
+	}
+
+	.qw-fridge-type-card:hover {
+		transform: none;
+	}
+}
+
+.qw-fridge-also-collect {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: clamp(16px, 1.8vw, 22px) clamp(18px, 2vw, 26px);
+	border-radius: var(--qw-radius-md, 12px);
+	background: var(--qw-bg, #f3f6f3);
+}
+
+.qw-fridge-also-collect strong {
+	color: #0d1f12;
+	font-size: clamp(13px, 1vw, 15px);
+}
+
+.qw-fridge-also-collect ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.qw-fridge-also-collect li {
+	padding: 6px 14px;
+	border-radius: var(--qw-radius-pill, 999px);
+	background: #fff;
+	border: 1px solid var(--qw-line, #dce2de);
+	color: var(--qw-ink-soft, #303d33);
+	font-size: clamp(12px, .95vw, 14px);
+	transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.qw-fridge-also-collect li:hover {
+	background: var(--qw-green-dark, #0b7b27);
+	border-color: #194c30;
+	color: #fff;
+	transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.qw-fridge-also-collect li {
+		transition: none;
+	}
+
+	.qw-fridge-also-collect li:hover {
+		transform: none;
+	}
+}
+
+/* =========================================
+   PRICING TABLE
+========================================= */
+.qw-fridge-freezer-removal .qw-pricing-section {
+	padding-block: clamp(50px, 7vw, 90px) clamp(40px, 5vw, 55px);
+}
+
+.qw-fridge-freezer-removal .qw-pricing-table td {
+	font-size: clamp(12px, 1vw, 16px);
+}
+
+.qw-fridge-price-note {
+	margin: 12px 0 0;
+	color: #d9e6d9;
+	text-align: center;
+	font-size: clamp(12px, .95vw, 15px);
+	line-height: 1.5;
+	justify-self: center;
+}
+
+/* =========================================
+   WHY SECTION
+========================================= */
+.qw-fridge-freezer-removal .qw-why-description {
+	font-size: clamp(14px, 1.05vw, 18px);
+}
+

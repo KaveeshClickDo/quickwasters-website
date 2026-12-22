@@ -42,7 +42,7 @@ var OwnParts = []string{"header.html", "footer.html", "schema.html", "head.html"
 
 // HandBuilt are the page files rebuilt by hand in the new design. The script leaves them as they are: it doesn't
 // write them, but it keeps the files they use.
-var HandBuilt = []string{"index.html", "about-us/index.html", "contact-us/index.html"}
+var HandBuilt = []string{"index.html", "about-us/index.html", "contact-us/index.html", "fridge-freezer-removal/index.html"}
 
 // IsHandBuilt reports whether a page file (with forward slashes) is rebuilt by hand.
 func IsHandBuilt(file string) bool { return slices.Contains(HandBuilt, file) }
