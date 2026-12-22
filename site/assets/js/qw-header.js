@@ -210,6 +210,26 @@
 	}
 })();
 
+// Back to top (the button in footer.html, on every page), once the page has scrolled past its first screen or so.
+(() => {
+	const up = document.querySelector(".qw-scroll-top");
+	if (!up) return;
+	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	let ticking = false;
+	const update = () => {
+		up.classList.toggle("qw-is-visible", window.scrollY > 600);
+		ticking = false;
+	};
+	update();
+	window.addEventListener("scroll", () => {
+		if (ticking) return;
+		ticking = true;
+		requestAnimationFrame(update);
+	}, { passive: true });
+	up.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduced.matches ? "instant" : "smooth" }));
+})();
+
 // A hero's postcode/service search bar ("Get Quote"), on every page that has one: the placeholder cycles through a
 // few examples, and its two dropdowns (a button and a list, as in the design) write their choice into a hidden field.
 (() => {
