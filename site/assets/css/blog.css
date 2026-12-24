@@ -17,7 +17,7 @@
 	overflow: hidden;
 	display: flex;
 	align-items: center;
-	min-height: clamp(400px, 35vw, 850px);
+	min-height: clamp(400px, 35vw, 780px);
 	padding-top: clamp(170px, 17.1vw, 320px);
 	padding-bottom: clamp(105px, 9vw, 162px);
 	background: #102d1b;
@@ -78,6 +78,24 @@
 	line-height: 1.45;
 	margin: 0 0 clamp(24px, 2.08vw, 38px);
 	max-width: clamp(380px, 34vw, 610px);
+}
+/* The heading and lede shrink at the same breakpoints and sizes as the home page's hero (qw-home.css); the hero's
+   own shape (height, overlay, image crop) still only changes at the 560px breakpoint below. */
+@media (max-width: 850px) {
+	.qw-blog-hero-title {
+		font-size: clamp(40px, 8.4vw, 55px);
+		max-width: min(100%, 620px);
+	}
+}
+@media (max-width: 600px) {
+	.qw-blog-hero-title {
+		font-size: clamp(38px, 9.8vw, 45px);
+		max-width: min(100%, 420px);
+	}
+	.qw-blog-hero-subtitle {
+		max-width: 100%;
+		font-size: 15px;
+	}
 }
 .qw-blog-hero-wave {
 	position: absolute;
@@ -580,13 +598,6 @@
 	.qw-blog-hero::before {
 		background: linear-gradient(90deg, #052112ed, #05211280);
 	}
-	.qw-blog-hero-title {
-		font-size: 43px;
-	}
-	.qw-blog-hero-subtitle {
-		max-width: 34ch;
-		font-size: 14px;
-	}
 	.qw-blog-body {
 		padding-top: 20px;
 	}
@@ -1021,9 +1032,10 @@
 
 /* The site's own rules, after the design's. */
 
-/* The header floats over the banner, as it does over the home page's hero. */
+/* The header floats over the banner, as it does over the home page's hero: fixed, not absolute, so it stays docked
+   to the top of the window as the page scrolls under it instead of scrolling away with the banner. */
 .qw-blog .qw-header {
-	position: absolute;
+	position: fixed;
 	inset: 0 0 auto;
 	padding-bottom: 0;
 	background: none;

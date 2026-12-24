@@ -6,64 +6,6 @@
 
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-	// The search bar's dropdowns: a button and a list, as in the design; the choice goes in a hidden field.
-	const selects = [...document.querySelectorAll("[data-select]")];
-	const parts = (select) => ({
-		trigger: select.querySelector(".qw-custom-select-trigger"),
-		list: select.querySelector(".qw-custom-select-list"),
-	});
-	const closeSelect = (select) => {
-		const { trigger, list } = parts(select);
-		list.hidden = true;
-		trigger.setAttribute("aria-expanded", "false");
-	};
-	const openSelect = (select) => {
-		selects.forEach((other) => other !== select && closeSelect(other));
-		const { trigger, list } = parts(select);
-		list.hidden = false;
-		trigger.setAttribute("aria-expanded", "true");
-		(list.querySelector('[aria-selected="true"]') || list.querySelector("li"))?.focus();
-	};
-	for (const select of selects) {
-		const { trigger, list } = parts(select);
-		const value = select.querySelector(".qw-custom-select-value");
-		const field = select.querySelector('input[type="hidden"]');
-		const options = [...list.querySelectorAll("li")];
-		trigger.addEventListener("click", () => (list.hidden ? openSelect(select) : closeSelect(select)));
-		const choose = (option) => {
-			for (const o of options) {
-				o.setAttribute("aria-selected", String(o === option));
-				o.classList.toggle("qw-selected", o === option);
-			}
-			value.textContent = option.textContent;
-			if (field) field.value = option.dataset.value ?? option.textContent;
-			closeSelect(select);
-			trigger.focus();
-		};
-		options.forEach((option, i) => {
-			option.addEventListener("click", () => choose(option));
-			option.addEventListener("keydown", (e) => {
-				if (e.key === "Enter" || e.key === " ") {
-					e.preventDefault();
-					choose(option);
-				} else if (e.key === "ArrowDown") {
-					e.preventDefault();
-					options[Math.min(i + 1, options.length - 1)].focus();
-				} else if (e.key === "ArrowUp") {
-					e.preventDefault();
-					options[Math.max(i - 1, 0)].focus();
-				} else if (e.key === "Escape") {
-					closeSelect(select);
-					trigger.focus();
-				}
-			});
-		});
-	}
-	if (selects.length) {
-		document.addEventListener("click", (e) => selects.forEach((s) => !s.contains(e.target) && closeSelect(s)));
-		document.addEventListener("keydown", (e) => e.key === "Escape" && selects.forEach(closeSelect));
-	}
-
 	// Accordions: one open at a time, sliding open and shut as in the design (at once for visitors who ask for less
 	// motion). Without this script each <details> still opens and closes.
 	for (const [group, item] of [[".qw-why-accordion", ".qw-why-item"], [".qw-process-steps", ".qw-process-step"], [".qw-faq-accordion", ".qw-faq-item"]]) {
@@ -103,32 +45,32 @@
 		}
 	}
 
-	// The reviews carousel: arrows and a dot for each stop. As in the design, it moves on by itself every 4 seconds while
-	// it's on screen; it waits while the pointer or the keyboard is on it, when the tab is hidden and for visitors who ask
-	// for less motion, and its pause button stops it for good (anything that moves by itself needs one).
+	// The reviews carousel: arrows step card by card, dots jump to a page. As in the design, it moves on by itself
+	// every 4 seconds while it's on screen; it waits while the pointer or the keyboard is on it, when the tab is
+	// hidden and for visitors who ask for less motion.
 	for (const root of document.querySelectorAll(".qw-testimonials [data-carousel]")) {
 		const track = root.querySelector(".qw-carousel-track");
 		const cards = [...track.children];
 		const prev = root.querySelector('[data-direction="prev"]');
 		const next = root.querySelector('[data-direction="next"]');
 		const dots = root.querySelector(".qw-carousel-dots");
-		let stops = [0];
+		let stops = [0]; // a handful of page positions, for the dots and autoplay
+		let cardStops = [0]; // every card's own position, for the arrows
 		let dotButtons = [];
-		const go = (i) => track.scrollTo({ left: stops[i], behavior: reduced.matches ? "instant" : "smooth" });
-		const current = () => stops.reduce((best, x, i) => (Math.abs(x - track.scrollLeft) < Math.abs(stops[best] - track.scrollLeft) ? i : best), 0);
+		const goTo = (x) => track.scrollTo({ left: x, behavior: reduced.matches ? "instant" : "smooth" });
+		const go = (i) => goTo(stops[i]);
+		const nearest = (list) => list.reduce((best, x, i) => (Math.abs(x - track.scrollLeft) < Math.abs(list[best] - track.scrollLeft) ? i : best), 0);
+		const current = () => nearest(stops);
+		const currentCard = () => nearest(cardStops);
 		const sync = () => {
-			const i = current();
-			prev.disabled = i === 0;
-			next.disabled = i === stops.length - 1;
-			dotButtons.forEach((dot, j) => dot.setAttribute("aria-current", String(i === j)));
+			const cardIndex = currentCard();
+			prev.disabled = cardIndex === 0;
+			next.disabled = cardIndex === cardStops.length - 1;
+			const dotIndex = current();
+			dotButtons.forEach((dot, j) => dot.setAttribute("aria-current", String(dotIndex === j)));
 		};
 
-		const pause = document.createElement("button");
-		pause.type = "button";
-		pause.className = "qw-carousel-pause";
-		pause.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="qw-pause-icon" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="qw-play-icon" d="M8 5v14l11-7z"/></svg>';
 		let timer = null;
-		let paused = false; // by its button
 		let held = false; // the pointer or the keyboard is on it
 		let seen = false; // it's on screen
 		const stop = () => {
@@ -137,24 +79,12 @@
 		};
 		const start = () => {
 			stop();
-			pause.hidden = reduced.matches;
-			if (paused || held || !seen || reduced.matches || document.hidden) return;
+			if (held || !seen || reduced.matches || document.hidden) return;
 			timer = setInterval(() => {
-				const i = current();
-				go(i >= stops.length - 1 ? 0 : i + 1);
+				const i = currentCard();
+				goTo(cardStops[i >= cardStops.length - 1 ? 0 : i + 1]);
 			}, 4000);
 		};
-		const label = () => {
-			pause.setAttribute("aria-pressed", String(paused));
-			pause.setAttribute("aria-label", paused ? "Play the reviews" : "Pause the reviews");
-		};
-		label();
-		pause.addEventListener("click", () => {
-			paused = !paused;
-			label();
-			if (!paused) held = false;
-			start();
-		});
 		root.addEventListener("pointerenter", () => {
 			held = true;
 			stop();
@@ -179,14 +109,26 @@
 			start();
 		}, { threshold: 0.2 }).observe(root);
 
+		const maxDots = 8;
 		const layout = () => {
 			const max = Math.max(0, track.scrollWidth - track.clientWidth);
-			stops = [0];
+			cardStops = [0];
 			for (const card of cards) {
 				const x = Math.min(max, Math.max(0, card.offsetLeft - cards[0].offsetLeft));
-				if (x - stops[stops.length - 1] > 2) stops.push(x);
+				if (x - cardStops[cardStops.length - 1] > 2) cardStops.push(x);
 			}
-			if (max - stops[stops.length - 1] > 2) stops.push(max);
+			if (max - cardStops[cardStops.length - 1] > 2) cardStops.push(max);
+
+			// With more cards than dots would be useful for, spread a fixed number of dots evenly across the
+			// full scrollable width instead of one per card, each still snapped to a real card's position.
+			if (cardStops.length <= maxDots) {
+				stops = cardStops;
+			} else {
+				stops = [...new Set(Array.from({ length: maxDots }, (_, i) => {
+					const target = (max * i) / (maxDots - 1);
+					return cardStops.reduce((best, x) => Math.abs(x - target) < Math.abs(best - target) ? x : best);
+				}))];
+			}
 			dotButtons = stops.map((_, i) => {
 				const dot = document.createElement("button");
 				dot.type = "button";
@@ -194,11 +136,11 @@
 				dot.addEventListener("click", () => go(i));
 				return dot;
 			});
-			dots.replaceChildren(pause, ...dotButtons);
+			dots.replaceChildren(...dotButtons);
 			sync();
 		};
-		prev.addEventListener("click", () => go(Math.max(0, current() - 1)));
-		next.addEventListener("click", () => go(Math.min(stops.length - 1, current() + 1)));
+		prev.addEventListener("click", () => goTo(cardStops[Math.max(0, currentCard() - 1)]));
+		next.addEventListener("click", () => goTo(cardStops[Math.min(cardStops.length - 1, currentCard() + 1)]));
 		track.addEventListener("scroll", sync, { passive: true });
 		new ResizeObserver(layout).observe(track);
 		layout();
@@ -248,117 +190,511 @@
 			if (e.key === "Escape" && !card.querySelector(".qw-video-player").hidden) close(card, true);
 		});
 	}
-	// "Cleared today": each photo's before and after, as in the design. A mouse resting on a photo shows them over the
-	// gallery; a press opens them in a dialog (Esc, its close button or a click outside shuts it). The page names them in a
-	// <template> in each photo's button, so they load only then.
-	const grid = document.querySelector(".qw-clearance-grid");
-	if (grid) {
-		const photos = [...grid.querySelectorAll("button[data-clearance]")];
-		const hover = window.matchMedia("(hover: hover) and (pointer: fine)");
-		const loads = new Map();
-		const preview = document.createElement("div");
-		preview.className = "qw-clearance-preview";
-		preview.setAttribute("aria-hidden", "true");
-		preview.innerHTML = '<p class="qw-clearance-preview-heading"></p><div class="qw-clearance-preview-images"></div>';
-		grid.append(preview);
-		const dialog = document.createElement("dialog");
-		dialog.className = "qw-clearance-preview-dialog";
-		dialog.setAttribute("aria-labelledby", "qw-clearance-dialog-title");
-		dialog.innerHTML = '<div class="qw-clearance-dialog-header"><h3 class="qw-clearance-preview-heading" id="qw-clearance-dialog-title"></h3><button type="button" class="qw-clearance-dialog-close" aria-label="Close image preview">&times;</button></div><div class="qw-clearance-preview-images"></div>';
-		document.body.append(dialog);
-		const versions = new WeakMap();
-		let opener = null;
-		let timer;
-		const title = (photo) => photo.dataset.clearance.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " clearance";
-		const pair = (photo) => [...(photo.querySelector(".qw-clearance-pair")?.content.querySelectorAll("img") || [])];
-		const load = (img) => {
-			const key = img.getAttribute("src");
-			if (!loads.has(key)) {
-				loads.set(key, new Promise((resolve) => {
-					const image = document.importNode(img);
-					image.onload = () => resolve(true);
-					image.onerror = () => resolve(false);
-				}));
+
+	/* Quick Wasters — clearance gallery (filmstrip dialog, opened by a click). */
+	(() => {
+		"use strict";
+
+		function initGallery(grid) {
+			if (grid.dataset.galleryReady) return;
+			const tiles = [...grid.querySelectorAll(".qw-results-photo[data-qw-result]")];
+			if (!tiles.length) return;
+			grid.dataset.galleryReady = "true";
+
+			const names = {
+				driveway: "Driveway clearance", garden: "Garden clearance",
+				garage: "Garage clearance", office: "Office clearance",
+				"living-room": "Living room clearance", hallway: "Hallway clearance"
+			};
+			const projects = tiles.map(tile => ({
+				tile,
+				title: names[tile.dataset.qwResult] || "Waste clearance",
+				thumb: tile.querySelector(":scope > img"),
+				images: [...(tile.querySelector(".qw-results-pair")?.content.querySelectorAll("img") || [])]
+			}));
+			let activeIndex = 0;
+			let dialogTrigger = null;
+
+			const icons = {
+				close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+				prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+				next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+			};
+			function makeDialog() {
+				const panel = document.createElement("dialog");
+				panel.className = "qw-gallery-panel qw-gallery-dialog";
+				panel.setAttribute("aria-label", "Before and after clearance results");
+				panel.innerHTML = `
+    <div class="qw-gallery-header">
+      <h3 class="qw-gallery-title" aria-live="polite"></h3>
+      <button type="button" class="qw-gallery-close" aria-label="Close comparison">${icons.close}</button>
+    </div>
+    <div class="qw-gallery-images"></div>
+    <div class="qw-gallery-filmstrip">
+      <button type="button" class="qw-gallery-step qw-gallery-prev" aria-label="Previous clearance">${icons.prev}</button>
+      <div class="qw-gallery-thumbnails" role="group" aria-label="Choose a clearance result"></div>
+      <button type="button" class="qw-gallery-step qw-gallery-next" aria-label="Next clearance">${icons.next}</button>
+    </div>`;
+				const thumbnailList = panel.querySelector(".qw-gallery-thumbnails");
+				const thumbButtons = projects.map((project, index) => {
+					const button = document.createElement("button");
+					button.type = "button";
+					button.className = "qw-gallery-thumb";
+					button.setAttribute("aria-label", project.title);
+					button.setAttribute("aria-pressed", "false");
+					if (project.thumb) {
+						const img = project.thumb.cloneNode(false);
+						img.alt = "";
+						img.removeAttribute("id");
+						img.sizes = "64px";
+						img.loading = "lazy";
+						button.append(img);
+					}
+					button.addEventListener("click", () => render(panel, index));
+					thumbnailList.append(button);
+					return button;
+				});
+				panel.thumbButtons = thumbButtons;
+				panel.querySelector(".qw-gallery-prev").addEventListener("click", () => {
+					render(panel, (activeIndex + projects.length - 1) % projects.length);
+				});
+				panel.querySelector(".qw-gallery-next").addEventListener("click", () => {
+					render(panel, (activeIndex + 1) % projects.length);
+				});
+				panel.querySelector(".qw-gallery-close").addEventListener("click", () => closeDialog(panel));
+				panel.addEventListener("keydown", event => {
+					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+						event.preventDefault();
+						render(panel, (activeIndex + (event.key === "ArrowLeft" ? -1 : 1) + projects.length) % projects.length);
+					}
+				});
+				return panel;
 			}
-			return loads.get(key);
-		};
-		const figure = (img, label) => {
-			const fig = document.createElement("figure");
-			const image = document.importNode(img);
-			image.removeAttribute("loading");
-			fig.append(image);
-			if (label) {
-				const cap = document.createElement("figcaption");
-				cap.textContent = label;
-				fig.append(cap);
+			function render(panel, index) {
+				activeIndex = index;
+				const project = projects[index];
+				panel.querySelector(".qw-gallery-title").textContent = project.title;
+				panel.thumbButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+				const images = panel.querySelector(".qw-gallery-images");
+				images.replaceChildren();
+				const sources = project.images.length === 2 ? project.images : (project.thumb ? [project.thumb] : []);
+				images.classList.toggle("qw-gallery-combined", sources.length === 1);
+				sources.forEach((source, i) => {
+					const figure = document.createElement("figure");
+					figure.className = i === 1 ? "qw-gallery-after" : "qw-gallery-before";
+					const frame = document.createElement("div");
+					frame.className = "qw-gallery-photo-frame";
+					const image = source.cloneNode(false);
+					image.loading = "eager";
+					image.decoding = "async";
+					image.sizes = "(max-width: 550px) 45vw, (max-width: 1100px) 40vw, 500px";
+					image.addEventListener("error", () => {
+						frame.textContent = "Image unavailable";
+						frame.classList.add("qw-gallery-image-error");
+					}, { once: true });
+					frame.append(image);
+					const caption = document.createElement("figcaption");
+					caption.textContent = sources.length === 1 ? "Before and after" : (i === 0 ? "Before" : "After");
+					figure.append(frame, caption);
+					images.append(figure);
+				});
 			}
-			return fig;
-		};
-		const render = (target, photo) => {
-			const version = (versions.get(target) || 0) + 1;
-			versions.set(target, version);
-			target.querySelector(".qw-clearance-preview-heading").textContent = title(photo);
-			const images = target.querySelector(".qw-clearance-preview-images");
-			const [before, after] = pair(photo);
-			images.classList.add("qw-is-combined");
-			images.replaceChildren(figure(photo.querySelector(":scope > img"), ""));
-			if (!before || !after) return;
-			Promise.all([load(before), load(after)]).then(([a, b]) => {
-				if (versions.get(target) !== version || !a || !b) return;
-				images.classList.remove("qw-is-combined");
-				images.replaceChildren(figure(before, "Before"), figure(after, "After"));
+
+			const dialog = makeDialog();
+			document.body.append(dialog);
+
+			function openDialog(index) {
+				dialogTrigger = projects[index].tile;
+				render(dialog, index);
+				if (typeof dialog.showModal === "function") dialog.showModal();
+				else dialog.setAttribute("open", "");
+				dialog.querySelector(".qw-gallery-close").focus({ preventScroll: true });
+			}
+			function closeDialog(panel) {
+				if (typeof panel.close === "function") panel.close();
+				else {
+					panel.removeAttribute("open");
+					dialogTrigger?.focus({ preventScroll: true });
+				}
+			}
+			dialog.addEventListener("close", () => dialogTrigger?.focus({ preventScroll: true }));
+			dialog.addEventListener("click", event => {
+				if (event.target !== dialog) return;
+				const rect = dialog.getBoundingClientRect();
+				if (event.clientX < rect.left || event.clientX > rect.right ||
+					event.clientY < rect.top || event.clientY > rect.bottom) closeDialog(dialog);
 			});
-		};
-		const hide = () => {
-			clearTimeout(timer);
-			preview.classList.remove("qw-is-visible");
-		};
-		for (const photo of photos) {
-			photo.addEventListener("pointerenter", (e) => {
-				if (!hover.matches || e.pointerType === "touch" || dialog.open) return;
-				clearTimeout(timer);
-				timer = setTimeout(() => {
-					render(preview, photo);
-					preview.classList.add("qw-is-visible");
-				}, 160);
-			});
-			photo.addEventListener("pointerleave", hide);
-			photo.addEventListener("click", () => {
-				hide();
-				opener = photo;
-				render(dialog, photo);
-				dialog.showModal();
+			projects.forEach((project, index) => {
+				project.tile.addEventListener("click", () => openDialog(index));
 			});
 		}
-		grid.addEventListener("pointerleave", hide);
-		hover.addEventListener("change", hide);
-		dialog.querySelector(".qw-clearance-dialog-close").addEventListener("click", () => dialog.close());
-		dialog.addEventListener("click", (e) => {
-			if (e.target !== dialog) return;
-			const r = dialog.getBoundingClientRect();
-			if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-		});
-		dialog.addEventListener("close", () => {
-			opener?.focus({ preventScroll: true });
-			opener = null;
-		});
-		document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
+
+		function init() { document.querySelectorAll(".qw-results-grid").forEach(initGallery); }
+		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+		else init();
+	})();
+
+	// Credentials: staggered entry, animated dividers, and one-time counters.
+	const credentialSections = document.querySelectorAll(".qw-credentials");
+	for (const section of credentialSections) {
+		const cards = [...section.querySelectorAll(".qw-credential")];
+		if (!cards.length || reduced.matches || !("IntersectionObserver" in window)) continue;
+
+		const pendingFrames = new Map();
+		let observer;
+		const formatCounter = (el, number) => {
+			const decimals = Number(el.dataset.qwDecimals || 0);
+			el.textContent = (el.dataset.qwPrefix || "") + number.toFixed(decimals) + (el.dataset.qwSuffix || "");
+		};
+
+		function reveal(card) {
+			if (card.classList.contains("qw-credential-seen")) return;
+			observer.unobserve(card);
+			const index = cards.indexOf(card);
+			// Each desktop column has a 120ms stagger. On narrower layouts
+			// the stagger resets for each row, so lower items reveal on scroll.
+			const delay = (window.innerWidth <= 360 ? 0 : window.innerWidth <= 850 ? index % 2 : index) * 120;
+			card.style.setProperty("--qw-credential-delay", delay + "ms");
+			card.classList.add("qw-credential-seen");
+
+			const el = card.querySelector("[data-qw-counter]");
+			if (!el) return; // Registration number remains static.
+			const target = Number(el.dataset.qwCounter);
+			if (!Number.isFinite(target)) return;
+			formatCounter(el, 0);
+			const start = performance.now() + delay;
+			function tick(now) {
+				if (reduced.matches) {
+					formatCounter(el, target);
+					pendingFrames.delete(el);
+					return;
+				}
+				const progress = Math.max(0, Math.min(1, (now - start) / 1200));
+				const eased = 1 - Math.pow(1 - progress, 3);
+				formatCounter(el, target * eased);
+				if (progress < 1) pendingFrames.set(el, requestAnimationFrame(tick));
+				else pendingFrames.delete(el);
+			}
+			pendingFrames.set(el, requestAnimationFrame(tick));
+		}
+
+		observer = new IntersectionObserver(entries => {
+			entries.filter(entry => entry.isIntersecting)
+				.sort((a, b) => cards.indexOf(a.target) - cards.indexOf(b.target))
+				.forEach(entry => reveal(entry.target));
+		}, { threshold: .15 });
+		section.classList.add("qw-credentials-motion");
+		cards.forEach(card => observer.observe(card));
+
+		// If a visitor enables reduced motion while scrolling, complete all
+		// values immediately and restore the original static section.
+		const finishWithoutMotion = () => {
+			if (!reduced.matches) return;
+			observer.disconnect();
+			pendingFrames.forEach(frame => cancelAnimationFrame(frame));
+			pendingFrames.clear();
+			cards.forEach(card => {
+				card.classList.add("qw-credential-seen");
+				const el = card.querySelector("[data-qw-counter]");
+				if (el) formatCounter(el, Number(el.dataset.qwCounter));
+			});
+			section.classList.remove("qw-credentials-motion");
+		};
+		if (reduced.addEventListener) reduced.addEventListener("change", finishWithoutMotion);
+		else if (reduced.addListener) reduced.addListener(finishWithoutMotion);
 	}
 
-	// Back to top, once the page has scrolled past its first screen or so.
-	const up = document.querySelector(".qw-scroll-top");
-	if (up) {
-		let ticking = false;
-		const update = () => {
-			up.classList.toggle("qw-is-visible", window.scrollY > 600);
-			ticking = false;
-		};
-		update();
-		window.addEventListener("scroll", () => {
-			if (ticking) return;
-			ticking = true;
-			requestAnimationFrame(update);
-		}, { passive: true });
-		up.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduced.matches ? "instant" : "smooth" }));
+	// Why Quick Wasters: reveal only the accordion panels, once per page load.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const accordion of document.querySelectorAll(".qw-why-accordion")) {
+			const panels = [...accordion.querySelectorAll(".qw-why-item")];
+			if (!panels.length) continue;
+
+			const observer = new IntersectionObserver(entries => {
+				entries
+					.filter(entry => entry.isIntersecting)
+					.sort((a, b) => panels.indexOf(a.target) - panels.indexOf(b.target))
+					.forEach(entry => {
+						const panel = entry.target;
+						const index = panels.indexOf(panel);
+						const delay = (window.innerWidth <= 850 ? Math.min(index, 2) : index) * 85;
+						panel.style.setProperty("--qw-why-reveal-delay", delay + "ms");
+						panel.classList.add("qw-why-revealed");
+						observer.unobserve(panel);
+					});
+			}, { threshold: 0.12 });
+
+			accordion.classList.add("qw-why-reveal-enabled");
+			panels.forEach(panel => {
+				observer.observe(panel);
+
+				// Make a panel visible immediately if reached via keyboard.
+				panel.addEventListener("focusin", () => {
+					panel.classList.add("qw-why-revealed", "qw-why-skip-reveal");
+					observer.unobserve(panel);
+				}, { once: true });
+			});
+
+			const stopMotion = () => {
+				if (!reduced.matches) return;
+				observer.disconnect();
+				accordion.classList.remove("qw-why-reveal-enabled");
+			};
+
+			if (reduced.addEventListener) reduced.addEventListener("change", stopMotion);
+			else if (reduced.addListener) reduced.addListener(stopMotion);
+		}
 	}
+
+	// Pricing: lift the white panel, reveal pricing rows, then the information.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const section of document.querySelectorAll(".qw-pricing-section")) {
+			const panel = section.querySelector(".qw-pricing-panel");
+			const info = section.querySelector(".qw-pricing-info");
+			const rows = [...section.querySelectorAll(".qw-pricing-table tbody tr")];
+			if (!panel || !rows.length) continue;
+
+			const rowStart = 150;
+			const rowStagger = 90;
+			const rowDuration = 400;
+			const sequenceEnd = rowStart + (rows.length - 1) * rowStagger + rowDuration;
+			let startedAt = null;
+			let observer;
+
+			function revealPanel() {
+				if (startedAt !== null) return;
+				startedAt = performance.now();
+				panel.classList.add("qw-pricing-seen");
+				observer.unobserve(panel);
+			}
+
+			function revealInfo() {
+				if (!info || info.classList.contains("qw-pricing-info-seen")) return;
+				revealPanel();
+				// On mobile, wait until the information is actually in view.
+				const delay = Math.max(0, sequenceEnd - (performance.now() - startedAt));
+				info.style.setProperty("--qw-price-info-delay", delay + "ms");
+				info.classList.add("qw-pricing-info-seen");
+				observer.unobserve(info);
+			}
+
+			function stopMotion() {
+				observer.disconnect();
+				section.classList.remove("qw-pricing-motion");
+				panel.removeEventListener("focusin", stopMotion);
+				if (reduced.removeEventListener) reduced.removeEventListener("change", onMotionPreference);
+				else if (reduced.removeListener) reduced.removeListener(onMotionPreference);
+			}
+
+			function onMotionPreference() {
+				if (reduced.matches) stopMotion();
+			}
+
+			rows.forEach((row, index) => {
+				row.style.setProperty("--qw-price-row-delay", (rowStart + index * rowStagger) + "ms");
+			});
+
+			observer = new IntersectionObserver(entries => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					if (entry.target === panel) revealPanel();
+					else if (entry.target === info) revealInfo();
+				}
+			}, { threshold: 0.1 });
+
+			// If focus is already inside, keep the entire table immediately visible.
+			if (panel.contains(document.activeElement)) continue;
+			section.classList.add("qw-pricing-motion");
+			observer.observe(panel);
+			if (info) observer.observe(info);
+			panel.addEventListener("focusin", stopMotion, { once: true });
+
+			if (reduced.addEventListener) reduced.addEventListener("change", onMotionPreference);
+			else if (reduced.addListener) reduced.addListener(onMotionPreference);
+		}
+	}
+
+	// Process timeline: stagger the three steps and draw the active underline.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const group of document.querySelectorAll(".qw-process-steps")) {
+			const steps = [...group.querySelectorAll(".qw-process-step")];
+			if (!steps.length) continue;
+			let observer;
+
+			function reveal(step, skip = false) {
+				if (skip) {
+					step.classList.add("qw-process-skip-reveal");
+					step.style.removeProperty("--qw-process-line-delay");
+				}
+				if (step.classList.contains("qw-process-seen")) return;
+
+				const delay = steps.indexOf(step) * 130;
+				step.style.setProperty("--qw-process-delay", delay + "ms");
+				if (step.open && !skip) {
+					// Start the underline near the end of this step's entrance.
+					step.style.setProperty("--qw-process-line-delay", (delay + 500) + "ms");
+				}
+				step.classList.add("qw-process-seen");
+				observer.unobserve(step);
+			}
+
+			observer = new IntersectionObserver(entries => {
+				entries.filter(entry => entry.isIntersecting)
+					.sort((a, b) => steps.indexOf(a.target) - steps.indexOf(b.target))
+					.forEach(entry => reveal(entry.target));
+			}, { threshold: 0.12 });
+
+			group.classList.add("qw-process-motion");
+			steps.forEach(step => {
+				observer.observe(step);
+				// Once closed, subsequent opens draw the line with a shorter delay.
+				step.addEventListener("toggle", () => {
+					if (!step.open) step.style.removeProperty("--qw-process-line-delay");
+				});
+
+				// Never leave a keyboard-focused step hidden or delayed.
+				step.addEventListener("focusin", () => {
+					// Skip unfinished entrance, but still allow future underline animations.
+					reveal(step, true);
+				}, { once: true });
+				if (step.contains(document.activeElement)) reveal(step, true);
+			});
+
+			function stopMotion() {
+				if (!reduced.matches) return;
+				observer.disconnect();
+				group.classList.remove("qw-process-motion");
+				if (reduced.removeEventListener) reduced.removeEventListener("change", stopMotion);
+				else if (reduced.removeListener) reduced.removeListener(stopMotion);
+			}
+			if (reduced.addEventListener) reduced.addEventListener("change", stopMotion);
+			else if (reduced.addListener) reduced.addListener(stopMotion);
+		}
+	}
+
+	// Waste types: the van photo's decorative frame, dots and corner spark pulse continuously while on screen.
+	if ("IntersectionObserver" in window) {
+		for (const frame of document.querySelectorAll(".qw-waste-frame")) {
+			const section = frame.closest(".qw-waste");
+			if (!section) continue;
+			section.classList.add("qw-waste-motion");
+			let seen = false;
+			const sync = () => section.classList.toggle("qw-waste-in-view", seen && !reduced.matches && !document.hidden);
+			new IntersectionObserver(([entry]) => {
+				seen = entry.isIntersecting;
+				sync();
+			}, { threshold: .3 }).observe(frame);
+			document.addEventListener("visibilitychange", sync);
+			if (reduced.addEventListener) reduced.addEventListener("change", sync);
+			else if (reduced.addListener) reduced.addListener(sync);
+		}
+	}
+
+	// YouTube showcase: feature first, then the three video previews.
+	// Playback remains entirely controlled by the existing video handlers.
+	if (!reduced.matches && "IntersectionObserver" in window) {
+		for (const showcase of document.querySelectorAll(".qw-showcase")) {
+			const feature = showcase.querySelector(".qw-showcase-feature");
+			const sideCards = [...showcase.querySelectorAll(".qw-showcase-side .qw-showcase-card")];
+			const targets = [feature, ...sideCards].filter(Boolean);
+			if (!targets.length) continue;
+			let observer;
+
+			function reveal(target, skip = false) {
+				if (skip) target.classList.add("qw-showcase-skip");
+				if (target.classList.contains("qw-showcase-seen")) return;
+				const index = sideCards.indexOf(target);
+				// Side previews start 200ms later and stagger by 120ms.
+				// Narrow phones show stacked cards, so each starts promptly.
+				const delay = index < 0 ? 0 : window.innerWidth <= 560 ? 0 : 200 + index * 120;
+				target.style.setProperty("--qw-showcase-delay", delay + "ms");
+				target.classList.add("qw-showcase-seen");
+				observer.unobserve(target);
+			}
+
+			observer = new IntersectionObserver(entries => {
+				entries.filter(entry => entry.isIntersecting)
+					.sort((a, b) => targets.indexOf(a.target) - targets.indexOf(b.target))
+					.forEach(entry => reveal(entry.target));
+			}, { threshold: 0.12 });
+
+			showcase.classList.add("qw-showcase-motion");
+			targets.forEach(target => {
+				target.classList.add("qw-showcase-reveal");
+				observer.observe(target);
+				// Keyboard focus or video activation must not wait for a reveal.
+				target.addEventListener("focusin", () => reveal(target, true), { once: true });
+				if (target.contains(document.activeElement)) reveal(target, true);
+			});
+
+			function stopMotion() {
+				if (!reduced.matches) return;
+				observer.disconnect();
+				showcase.classList.remove("qw-showcase-motion");
+				if (reduced.removeEventListener) reduced.removeEventListener("change", stopMotion);
+				else if (reduced.removeListener) reduced.removeListener(stopMotion);
+			}
+
+			if (reduced.addEventListener) reduced.addEventListener("change", stopMotion);
+			else if (reduced.addListener) reduced.addListener(stopMotion);
+		}
+	}
+
+})();
+
+// Trusted clients: reveal the underline and logo rows once, as they enter view.
+(() => {
+  function init() {
+    if (!("IntersectionObserver" in window)) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) return;
+
+    document.querySelectorAll(".qw-partners").forEach(section => {
+      if (section.classList.contains("qw-partners-motion-ready")) return;
+      const heading = section.querySelector(".qw-partners-heading");
+      const cells = [...section.querySelectorAll(".qw-partners-logos > li")];
+      if (!heading || !cells.length) return;
+
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        if (visible.includes(heading)) {
+          heading.classList.add("qw-partners-revealed");
+          observer.unobserve(heading);
+        }
+
+        // Use actual grid row positions, so desktop (7), tablet (4) and
+        // mobile (3) columns all reveal together by row, without hard-coded widths.
+        const rows = [...new Set(visible.filter(el => el !== heading)
+          .map(el => el.offsetTop))].sort((a, b) => a - b);
+
+        rows.forEach((top, index) => {
+          cells.filter(cell => cell.offsetTop === top &&
+            !cell.classList.contains("qw-partners-revealed")).forEach(cell => {
+            cell.style.setProperty("--qw-partners-delay", Math.min(index * 120, 480) + "ms");
+            cell.classList.add("qw-partners-revealed");
+            observer.unobserve(cell);
+          });
+        });
+      }, { threshold: .1 });
+
+      observer.observe(heading);
+      cells.forEach(cell => observer.observe(cell));
+      section.classList.add("qw-partners-motion-ready");
+
+      // If reduced motion is enabled later, stop the reveal and show every logo.
+      const stopForReducedMotion = () => {
+        if (!reduced.matches) return;
+        observer.disconnect();
+        section.classList.remove("qw-partners-motion-ready");
+        if (reduced.removeEventListener) reduced.removeEventListener("change", stopForReducedMotion);
+        else if (reduced.removeListener) reduced.removeListener(stopForReducedMotion);
+      };
+      if (reduced.addEventListener) reduced.addEventListener("change", stopForReducedMotion);
+      else if (reduced.addListener) reduced.addListener(stopForReducedMotion);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else init();
 })();

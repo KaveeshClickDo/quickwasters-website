@@ -137,14 +137,23 @@
 /* Header */
 /* On the inner pages the card sits on a band of the home page hero's green; on the home page it floats over the hero. */
 .qw-header {
-	position: relative;
+	position: sticky;
+	top: 0;
 	z-index: 100;
 	padding-block: clamp(14px, 2.4vw, 36px) clamp(12px, 1.6vw, 24px);
 	background: #0f2a1a linear-gradient(160deg, #123a23 0%, #0f2a1a 60%, #0a1d12 100%);
 	color: var(--qw-ink);
+	transition: padding-top .25s ease;
 }
+/* Once the page has scrolled a little (qw-header.js), the gap above the card closes, so the header settles a
+   little higher instead of keeping the large gap the design gives it at the very top of the page. */
+.qw-header.qw-header--scrolled {
+	padding-top: clamp(6px, .8vw, 14px);
+}
+/* Home page only: fixed, not sticky, so it floats over the hero from the very top of the page (transparent outside
+   its white card, qw-header-card below) instead of sitting in a green band in the normal flow like the inner pages. */
 .qw-home .qw-header {
-	position: absolute;
+	position: fixed;
 	inset: 0 0 auto;
 	padding-bottom: 0;
 	background: none;
@@ -158,6 +167,12 @@
 	border-radius: 13px;
 	background: #fff;
 	box-shadow: var(--qw-shadow-header);
+	transition: box-shadow .25s ease;
+}
+/* Once scrolled (qw-header.js), a plain shadow under the now one-row header lifts it off the page scrolling
+   beneath it, on top of the card's own resting shadow above. */
+.qw-header--scrolled .qw-header-card {
+	box-shadow: var(--qw-shadow-header), 0 10px 15px rgba(13, 34, 22, 0.08);
 }
 .qw-header-top {
 	display: flex;
@@ -173,6 +188,11 @@
 }
 .qw-logo img {
 	width: clamp(136px, 11.6vw, 185px);
+	transition: width .15s ease;
+}
+/* Once scrolled (qw-header.js), the logo shrinks a little along with the rest of the now one-row header. */
+.qw-header--scrolled .qw-logo img {
+	width: clamp(104px, 8.8vw, 140px);
 }
 .qw-contacts {
 	display: flex;
@@ -284,7 +304,7 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: color var(--qw-fast);
+	transition: color var(--qw-fast), transform var(--qw-fast);
 }
 summary.qw-nav-link {
 	list-style: none;
@@ -321,6 +341,45 @@ summary.qw-nav-link::-webkit-details-marker {
 	padding: 9px 15px;
 	font-size: clamp(11px, .8vw, 12px);
 	text-transform: uppercase;
+}
+
+/* Every page, wide screens, once scrolled (qw-header.js): the two rows (logo/contacts, then the menu) become one —
+   the logo stays left, the contacts hide to make room, the CTA (still the menu row's last item) is pinned to the
+   card's right edge with the same inset the logo has from the left, and the other links are centred not in the
+   menu row itself (which would skew them off-centre, next to the logo) but in the row with the logo's own width
+   reserved again on the right (--qw-header-side-w, kept in step with the logo by qw-header.js), so they sit in the
+   middle of the whole card. That mirrored space costs the menu row a second logo's width on top of the real one,
+   which the menu (all 8 links plus the CTA) doesn't have room for between 1024px and about 1280px; below 1280px it
+   keeps the two-row menu instead (still sticky, still with the closing gap above it). */
+@media (min-width: 1080px) {
+	.qw-header--scrolled .qw-header-card {
+		display: flex;
+		align-items: center;
+	}
+	.qw-header--scrolled .qw-header-top {
+		flex: 0 0 auto;
+	}
+	.qw-header--scrolled .qw-contacts {
+		display: none;
+	}
+	.qw-header--scrolled .qw-nav {
+		/* Not position: relative here: the Services dropdown (.qw-dd-panel) positions itself against the nearest
+		   positioned ancestor, which must stay .qw-header-card (full card width) and not this narrower box (just
+		   the menu, beside the logo), or the dropdown opens at only the menu's width instead of the whole header. */
+		flex: 1 1 auto;
+		border-top: 0;
+		padding-right: var(--qw-header-side-w, 0px);
+	}
+	.qw-header--scrolled .qw-nav-list {
+		justify-content: center;
+	}
+	.qw-header--scrolled .qw-nav-cta-item {
+		position: absolute;
+		top: 50%;
+		right: clamp(12px, 1.45vw, 24px);
+		margin-left: 0;
+		transform: translateY(-50%);
+	}
 }
 
 /* The Services menu: the design's full menu, across the header under the menu row. Four columns of service cards
@@ -420,12 +479,12 @@ a.qw-mega-title[aria-current="page"] {
 	font-size: clamp(11px, .88vw, 14px);
 	line-height: 1.4;
 	overflow-wrap: anywhere;
-	transition: background var(--qw-fast), color var(--qw-fast);
+	transition: background var(--qw-fast), color var(--qw-fast), padding-left var(--qw-fast);
 }
 .qw-mega-links a:hover,
 .qw-mega-links a:focus-visible,
 .qw-mega-links a[aria-current="page"] {
-	padding-left: 4px;
+	padding-left: 6px;
 	background: #eaf5ec;
 	color: #11782e;
 }
@@ -576,7 +635,7 @@ a.qw-mega-title[aria-current="page"] {
 }
 
 /* Phones and tablets: the menu is its own card under the header card, and Services opens in place. */
-@media (max-width: 1023.98px) {
+@media (max-width: 1080px) {
 	.qw-header-top {
 		min-height: 58px;
 	}
@@ -840,6 +899,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-footer a[href]:focus {
 	color: var(--qw-green);
 	text-decoration: underline;
+	text-underline-offset: 2px;
 }
 .qw-footer a:focus-visible {
 	outline: 2px solid #b8e8bd;
@@ -911,6 +971,20 @@ a.qw-mega-title[aria-current="page"] {
 	letter-spacing: -3px;
 	text-transform: uppercase;
 }
+/* A second copy of the wordmark (footer.html), filled with its own gradient whose stops move across it (SMIL, in
+   the SVG itself) for a continuous highlight sweep. Only shown while on screen and while JS is running (qw-header.js). */
+.qw-footer-wordmark-shine {
+	opacity: 0;
+	pointer-events: none;
+}
+.qw-footer-wordmark.qw-wordmark-motion .qw-footer-wordmark-shine {
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	.qw-footer-wordmark-shine {
+		display: none;
+	}
+}
 .qw-footer-legal {
 	margin-top: 8px;
 	font-size: clamp(12px, 1vw, 15px);
@@ -971,7 +1045,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-bar {
 	display: none;
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 1080px) {
 	.qw-bar {
 		position: fixed;
 		z-index: 90;
@@ -1022,7 +1096,7 @@ a.qw-mega-title[aria-current="page"] {
 .qw-nav-overlay {
 	display: none;
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 1080px) {
 	.qw-nav-overlay.qw-nav-overlay--open {
 		position: fixed;
 		inset: 0;
@@ -1035,6 +1109,7 @@ a.qw-mega-title[aria-current="page"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.qw-header,
 	:where(.qw-header, .qw-footer, .qw-bar) *,
 	.qw-btn {
 		transition: none !important;
@@ -1044,5 +1119,449 @@ a.qw-mega-title[aria-current="page"] {
 	}
 	.qw-dd-panel {
 		animation: none;
+	}
+}
+
+/* A closing call-to-action panel ("Ready to clear your space?"), shared by every page that has one, not only the
+   header, footer or phone bar. Its motion is driven from qw-header.js, which runs on every page. */
+.qw-contact-section {
+	background: var(--qw-bg, #fff);
+	margin: 0 auto;
+	max-width: 1400px;
+	padding-block: clamp(44px, 4.6vw, 88px) clamp(52px, 5.1vw, 96px);
+}
+.qw-contact-panel {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: clamp(24px, 4vw, 72px);
+	width: 100%;
+	padding: clamp(28px, 3.5vw, 64px);
+	border: 1px solid #cdd2d6;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 4px 6px rgba(0, 0, 0, .10), 0 14px 26px rgba(0, 0, 0, .09);
+	color: #0d2416;
+}
+/* The left border, as a bar of its own (not border-left), so it can draw in top to bottom once the panel scrolls
+   into view, without moving the card or its content. */
+.qw-contact-panel::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: clamp(4px, .42vw, 7px);
+	background: #159b35;
+	border-radius: 6px 0 0 6px;
+}
+.qw-contact-section.qw-contact-motion .qw-contact-panel:not(.qw-contact-seen)::before {
+	transform: scaleY(0);
+	transform-origin: top;
+}
+.qw-contact-section.qw-contact-motion .qw-contact-panel.qw-contact-seen::before {
+	animation: qwContactBorderIn .8s cubic-bezier(.2, .65, .3, 1) both;
+}
+@keyframes qwContactBorderIn {
+	from { transform: scaleY(0); }
+	to   { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.qw-contact-section.qw-contact-motion .qw-contact-panel::before {
+		transform: none !important;
+		animation: none !important;
+	}
+}
+.qw-contact-copy {
+	min-width: 0;
+}
+.qw-contact-eyebrow {
+	margin: 0 0 8px;
+	font-size: clamp(13px, 1.1vw, 20px);
+	font-weight: 600;
+	line-height: 1.4;
+	letter-spacing: -.005em;
+	text-transform: uppercase;
+}
+.qw-contact-copy h2 {
+	margin: 0;
+	font-family: var(--qw-font-heading);
+	font-size: clamp(30px, 3.3vw, 58px);
+	font-weight: 400;
+	line-height: 1.13;
+	text-transform: uppercase;
+	color: #0d2416;
+}
+.qw-contact-description {
+	margin: clamp(12px, 1vw, 20px) 0 0;
+	max-width: 60ch;
+	color: #777;
+	font-size: clamp(15px, 1.35vw, 19px);
+	line-height: 1.45;
+}
+.qw-contact-button.qw-button {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: clamp(13px, 1vw, 20px) clamp(20px, 2.1vw, 25px);
+	border: 1px solid #128a2e;
+	border-radius: var(--qw-radius-pill, 999px);
+	background: linear-gradient(180deg, #25b642, #109529);
+	box-shadow: 0 3px 5px rgba(0, 0, 0, .12), 0 10px 20px rgba(19, 153, 48, .28);
+	color: #fff;
+	font-size: clamp(13px, 1.1vw, 18px);
+	font-weight: 600;
+	line-height: 1.2;
+	text-transform: uppercase;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+/* A soft diagonal highlight, over the button's own gradient, that sweeps across every 5s while the section is in
+   view (qw-header.js). */
+.qw-contact-button.qw-button::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .55) 50%, transparent 58%);
+	transform: translateX(-140%);
+	pointer-events: none;
+}
+.qw-contact-section.qw-contact-in-view .qw-contact-button.qw-button::after {
+	animation: qwContactShine 5s ease-in-out infinite;
+}
+@keyframes qwContactShine {
+	0%   { transform: translateX(-140%); }
+	24%  { transform: translateX(140%); }
+	100% { transform: translateX(140%); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.qw-contact-button.qw-button::after {
+		display: none;
+	}
+}
+.qw-contact-button svg {
+	width: clamp(16px, 1.5vw, 24px);
+	height: auto;
+	flex-shrink: 0;
+}
+.qw-contact-button.qw-button:hover {
+	background: linear-gradient(180deg, #25b642, #085d1d);
+	box-shadow: 0 6px 16px rgba(19, 153, 48, .30);
+	transform: translateY(-2px);
+}
+.qw-contact-button:focus-visible {
+	outline: 2px solid #0d7b29;
+	outline-offset: 4px;
+}
+@media (max-width: 850px) {
+	.qw-contact-panel {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 22px;
+	}
+	.qw-contact-button.qw-button {
+		justify-self: start;
+	}
+}
+@media (max-width: 560px) {
+	.qw-contact-panel {
+		padding: 24px 20px;
+		gap: 20px;
+	}
+	.qw-contact-copy h2 {
+		font-size: clamp(32px, 6vw, 48px);
+	}
+	.qw-contact-description {
+		font-size: 15px;
+	}
+	.qw-contact-button.qw-button {
+		white-space: normal;
+		max-width: 100%;
+	}
+}
+
+/* A hero's postcode/service search bar ("Get Quote"), shared by every hero that has one: it floats over the hero's
+   own bottom edge and the section below it (qw-hero-rise/qw-hero-fade entrance timing stays with each page, since
+   only the home hero stages its whole hero in). Its dropdowns and travelling border trace are driven from
+   qw-header.js, which runs on every page. The hero section itself must be position: relative and give itself enough
+   margin-bottom to leave room for the overlap (see qw-home.css's .qw-hero and qw-about.css's .qw-about-hero). */
+.qw-hero-search.qw-container {
+	position: absolute;
+	left: 50%;
+	bottom: 0;
+	transform: translate(-50%, 50%);
+	width: min(67.52%, 1215px);
+	padding: 0;
+	z-index: 2;
+}
+.qw-search-bar {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0;
+	padding: clamp(9px, 1vw, 13px) clamp(12px, 1.2vw, 22px);
+	background: #fff;
+	border-radius: var(--qw-radius-pill, 999px);
+	box-shadow: 0 8px 20px rgba(20, 28, 40, .19);
+}
+.qw-search-field {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	padding: 5px clamp(10px, 1.3vw, 23px);
+}
+.qw-search-field-text {
+	padding-left: 5px;
+}
+.qw-search-field svg {
+	width: 20px;
+	height: 20px;
+	color: #606b77;
+	flex-shrink: 0;
+}
+.qw-search-field input,
+.qw-search-field select,
+.qw-custom-select-trigger {
+	width: 100%;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	color: #181818;
+	font-size: clamp(12px, 1vw, 18px);
+	line-height: 1.4;
+}
+.qw-search-field input::placeholder {
+	color: #636a73;
+}
+.qw-search-field-select {
+	border-left: 1px solid #d9dde1;
+}
+.qw-search-field-select:last-of-type {
+	border-right: 1px solid #d9dde1;
+}
+.qw-search-field input:focus,
+.qw-custom-select-trigger:focus-visible,
+.qw-custom-select-list li:focus-visible {
+	outline: none;
+}
+.qw-custom-select {
+	position: relative;
+}
+.qw-custom-select-trigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	font-family: inherit;
+	color: #181818;
+	padding: 0;
+}
+.qw-custom-select-value {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.qw-custom-select-chevron {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	color: #4b5563;
+	margin-left: 8px;
+	transition: transform .2s ease;
+}
+.qw-custom-select-trigger[aria-expanded="true"] .qw-custom-select-chevron {
+	transform: rotate(180deg);
+}
+.qw-custom-select-list {
+	position: absolute;
+	top: calc(100% + 14px);
+	left: 0;
+	min-width: 100%;
+	width: max-content;
+	max-width: 260px;
+	max-height: 260px;
+	overflow: auto;
+	background: #fff;
+	border-radius: 12px;
+	box-shadow: var(--qw-shadow-card);
+	padding: 8px;
+	z-index: 20;
+	list-style: none;
+}
+.qw-custom-select-list li {
+	padding: 8px 14px;
+	border-radius: 8px;
+	font-size: 15px;
+	color: #181818;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.qw-custom-select-list li:hover,
+.qw-custom-select-list li:focus {
+	background: var(--qw-green-light);
+}
+.qw-custom-select-list li.qw-selected {
+	color: var(--qw-green-dark);
+	font-weight: 600;
+}
+.qw-search-submit.qw-button {
+	border-left: 0;
+	margin-left: 12px;
+	min-width: clamp(105px, 9.25vw, 166px);
+	padding: clamp(9px, .8vw, 14px) 16px;
+	justify-content: center;
+	font-size: clamp(13px, 1vw, 18px);
+	line-height: 1.15;
+	box-shadow: none;
+}
+@media (max-width: 1000px) {
+	.qw-hero-search.qw-container {
+		width: calc(100% - 2 * var(--qw-gutter));
+		max-width: 790px;
+	}
+}
+@media (max-width: 600px) {
+	.qw-hero-search.qw-container {
+		position: relative;
+		left: auto;
+		bottom: auto;
+		transform: none;
+		width: 100%;
+		padding-inline: var(--qw-gutter);
+	}
+	.qw-search-bar {
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+		border-radius: 16px;
+		padding: 14px;
+	}
+	.qw-search-field {
+		border: 1px solid #d9dde1;
+		border-radius: 8px;
+		padding: 10px;
+		min-height: 44px;
+	}
+	.qw-search-field-text,
+	.qw-search-submit {
+		grid-column: 1/-1;
+	}
+	.qw-search-submit.qw-button {
+		margin: 0;
+		min-height: 44px;
+	}
+	.qw-custom-select-trigger {
+		font-size: 14px;
+	}
+	.qw-custom-select-chevron {
+		width: 16px;
+		height: 16px;
+		margin-left: 4px;
+	}
+}
+@media (max-width: 350px) {
+	.qw-search-field input,
+	.qw-search-field select {
+		font-size: 14px;
+	}
+	.qw-search-field svg {
+		width: 17px;
+		height: 17px;
+	}
+}
+
+/* Hero search bar: a single travelling gradient trace.
+   Remove the earlier rotating conic-gradient search-ring.css first. */
+.qw-hero-search .qw-search-bar {
+	position: relative;
+}
+.qw-hero-search .qw-search-border-trace {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+.qw-search-border-trace rect {
+	fill: none;
+}
+.qw-search-border-trace .qw-search-trace-line {
+	animation: qwSearchTraceLoop 6s linear infinite;
+	animation-play-state: paused;
+}
+.qw-search-bar.qw-search-trace-active .qw-search-trace-line {
+	animation-play-state: running;
+}
+@keyframes qwSearchTraceLoop {
+	from { stroke-dashoffset: var(--qw-trace-start); }
+	to   { stroke-dashoffset: var(--qw-trace-end); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.qw-search-border-trace .qw-search-trace-line {
+		display: none;
+		animation: none;
+	}
+}
+
+/* =========================================
+    SCROLL TO TOP BUTTON — shared across every page
+========================================= */
+.qw-scroll-top {
+	position: fixed;
+	right: clamp(14px, 2.5vw, 28px);
+	bottom: clamp(14px, 2.5vw, 28px);
+	z-index: 40;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	background: var(--qw-green-darker);
+	color: #fff;
+	box-shadow: 0 6px 14px #0004;
+	cursor: pointer;
+	opacity: 0;
+	transform: translateY(12px);
+	pointer-events: none;
+	transition: opacity .25s ease, transform .25s ease, background .2s ease, box-shadow .2s ease;
+}
+.qw-scroll-top svg {
+	width: 20px;
+	height: 20px;
+}
+.qw-scroll-top.qw-is-visible {
+	opacity: 1;
+	transform: translateY(0);
+	pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+	.qw-scroll-top:hover {
+		background: var(--qw-green-dark);
+		box-shadow: 0 8px 18px #0005;
+		transform: translateY(-3px);
+	}
+}
+.qw-scroll-top:focus-visible {
+	outline: 2px solid #42b95c;
+	outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.qw-scroll-top {
+		transition: opacity .25s ease;
+	}
+	.qw-scroll-top.qw-is-visible,
+	.qw-scroll-top:hover {
+		transform: none;
 	}
 }
