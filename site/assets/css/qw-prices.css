@@ -1,0 +1,464 @@
+/* The "Prices" page, in the new design: its hero (built like the home page's and About Us's), the intro, the price
+   guide and additional-charges tables, and the info panel. The shared header, footer, search bar and "Ready to
+   clear your space?" band come from qw-parts.css; the page-wide reset, .qw-container and buttons come from
+   qw-base.css. */
+
+/* =========================================
+   PAGE HERO
+========================================= */
+.qw-prices-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  min-height: clamp(400px, 43.5vw, 780px);
+  padding-top: clamp(150px, 18.1vw, 320px);
+  padding-bottom: clamp(105px, 9vw, 142px);
+  margin-bottom: clamp(55px, 5vw, 90px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-prices-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-prices-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-prices-hero-inner {
+  width: 100%;
+}
+
+.qw-prices-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill, 999px);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-prices-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qw-prices-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-prices-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-prices-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 800px);
+  color: #fff;
+  font-size: clamp(58px, 4.2vw, 75px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-prices-hero-lede {
+  margin: 0;
+  max-width: clamp(380px, 34vw, 610px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+/* Breakpoints match the home hero's exactly (qw-home.css), so the heading and lede scale the same way at every
+   width; only the image crop, overlay and search-bar spacing are this page's own. */
+@media (max-width: 850px) {
+  .qw-prices-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-prices-hero {
+    display: block;
+    margin-bottom: 60px;
+  }
+
+  .qw-prices-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-prices-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+
+  .qw-hero-search.qw-container {
+    margin-top: 28px;
+    margin-bottom: -160px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-prices-hero {
+    min-height: 220px;
+    padding-bottom: 100px;
+  }
+
+  .qw-prices-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-prices-hero-image {
+    object-position: 60% center;
+  }
+}
+
+/* The header floats over the banner, as it does over the home page's hero and About's: fixed, not sticky, so it
+   stays docked to the top of the window as the page scrolls under it instead of sitting in a green band above it. */
+.qw-prices .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+/* =========================================
+   PRICES INTRO
+   Styled identically to About Us's introduction (qw-about.css's ABOUT INTRODUCTION): same values throughout, only
+   this page's own class names and text content.
+========================================= */
+.qw-prices-intro {
+  background: var(--qw-bg, #fff);
+  color: var(--qw-ink, #1b2420);
+  font-family: var(--qw-font);
+  padding-block: clamp(46px, 5vw, 85px);
+}
+
+.qw-prices-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 75px);
+}
+
+.qw-prices-intro-eyebrow {
+  margin: 0 0 clamp(10px, 0.8vw, 15px);
+  color: var(--qw-green);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-prices-intro-title {
+  margin: 0;
+  font-family: var(--qw-font-heading);
+  font-size: clamp(45px, 3.8vw, 64px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #0D1F12;
+}
+
+.qw-prices-intro-title span {
+  display: block;
+}
+
+.qw-prices-intro-heading::after {
+  content: "";
+  display: block;
+  width: clamp(50px, 5.6vw, 90px);
+  height: 4px;
+  margin-top: clamp(18px, 1.9vw, 32px);
+  background: var(--qw-green-dark);
+}
+
+.qw-prices-intro-copy {
+  min-width: 0;
+  font-size: clamp(14px, 1.15vw, 20px);
+  line-height: 1.6;
+}
+
+.qw-prices-intro-copy p {
+  margin: 0;
+}
+
+.qw-prices-intro-copy p + p {
+  margin-top: clamp(14px, 1.25vw, 22px);
+}
+
+.qw-prices-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: clamp(30px, 3.5vw, 64px) 0 0;
+  padding: clamp(24px, 2.8vw, 46px) 0 0;
+  border-top: 1px solid var(--qw-line);
+}
+
+.qw-prices-features li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding-inline: clamp(16px, 2.1vw, 38px);
+}
+
+.qw-prices-features li:first-child { padding-left: 0; }
+.qw-prices-features li:last-child { padding-right: 0; }
+.qw-prices-features li + li { border-left: 1px solid var(--qw-line); }
+
+.qw-prices-feature-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 clamp(55px, 4.5vw, 72px);
+  aspect-ratio: 1;
+  border-radius: var(--qw-radius-md);
+  background: var(--qw-green-light);
+  color: var(--qw-green-dark);
+  transition: background-color .3s ease, color .3s ease, transform .3s ease;
+}
+
+.qw-prices-feature-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.qw-prices-features h3 {
+  margin: 0 0 5px;
+  color: #102a1b;
+  font-family: var(--qw-font-heading);
+  font-size: clamp(18px, 1.55vw, 22px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.qw-prices-features p {
+  margin: 0;
+  font-size: clamp(13px, 1.05vw, 17px);
+  line-height: 1.45;
+  color: var(--qw-ink-soft);
+}
+
+/* =========================================
+   PRICE GUIDE / ADDITIONAL CHARGES
+========================================= */
+.qw-prices-guide,
+.qw-prices-addons {
+  padding-block: clamp(24px, 3.5vw, 64px);
+}
+
+.qw-prices-addons { padding-bottom: clamp(40px, 5vw, 75px); }
+
+.qw-prices-guide-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 clamp(16px, 2vw, 35px);
+}
+
+.qw-prices-guide-heading h2 {
+  margin: 0;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(45px, 3.8vw, 64px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #0d1f12;
+}
+
+.qw-prices-vat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: var(--qw-radius-pill, 999px);
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qw-prices-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--qw-line, #d8e1da);
+  border-radius: var(--qw-radius-md, 12px);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(16, 42, 27, .04);
+}
+
+.qw-prices-table-wrap:focus-visible {
+  outline: 2px solid var(--qw-green-dark, #087c24);
+  outline-offset: 3px;
+}
+
+.qw-prices-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(14px, 1.01vw, 17px);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.qw-prices-guide .qw-prices-table { min-width: 390px; }
+
+.qw-prices-table th {
+  background: var(--qw-green-darker, #0f5c21);
+  padding: clamp(10px, 1vw, 13px) clamp(10px, 1.3vw, 22px);
+  color: #fff;
+  text-align: left;
+  font-weight: 700;
+}
+
+.qw-prices-table td {
+  padding: clamp(10px, .85vw, 10px) clamp(10px, 1.3vw, 22px);
+  border-bottom: 1px solid #e3e8e4;
+  color: var(--qw-ink, #102719);
+  transition: background-color .18s ease;
+}
+
+.qw-prices-table tbody tr:last-child td { border-bottom: 0; }
+.qw-prices-table tbody tr:nth-child(even) { background: #f1f7f2; }
+
+.qw-prices-guide .qw-prices-table th,
+.qw-prices-guide .qw-prices-table td { text-align: center; }
+
+.qw-prices-guide .qw-prices-table th:last-child,
+.qw-prices-guide .qw-prices-table td:last-child { text-align: right; }
+
+.qw-prices-table td:last-child {
+  color: var(--qw-green-dark, #087c24);
+  font-weight: 700;
+}
+
+.qw-prices-table th + th { border-left: 1px solid rgba(255, 255, 255, .17); }
+.qw-prices-table td + td { border-left: 1px solid #e3e8e4; }
+
+.qw-prices-addons-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 2.7vw, 44px);
+}
+
+.qw-prices-addons-table th:last-child,
+.qw-prices-addons-table td:last-child { text-align: right; white-space: nowrap; }
+
+.qw-prices-info-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(20px, 2.2vw, 34px);
+  border-radius: var(--qw-radius-md, 12px);
+  background: #f2f7f3;
+  border: 1px solid #d7ead9;
+}
+
+.qw-prices-info-panel h2 {
+  margin: 0 0 clamp(18px, 1.6vw, 26px);
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(23px, 1.9vw, 34px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #0d1f12;
+}
+
+.qw-prices-info-panel ul {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-prices-info-panel li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--qw-ink, #102719);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.5;
+  padding-block: 13px;
+}
+
+.qw-prices-info-panel li:first-child { padding-top: 0; }
+.qw-prices-info-panel li:last-child { padding-bottom: 0; }
+.qw-prices-info-panel li + li { border-top: 1px solid #dce8df; }
+
+.qw-prices-info-panel svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-prices-info-panel p { margin: 0; }
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-prices-features li:hover .qw-prices-feature-icon {
+    background: var(--qw-green);
+    color: #fff;
+    transform: scale(1.06);
+  }
+
+  .qw-prices-table tbody tr:hover td { background: #e3f1e5; }
+}
+
+@media (max-width: 850px) {
+  .qw-prices-intro-grid { grid-template-columns: 1fr; gap: 24px; }
+  .qw-prices-addons-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .qw-prices-intro-title { font-size: clamp(32px, 8.4vw, 44px); }
+}
+
+@media (max-width: 660px) {
+  .qw-prices-guide-heading h2 { font-size: clamp(26px, 6.7vw, 36px); }
+  .qw-prices-table { font-size: 13px; }
+  .qw-prices-table th, .qw-prices-table td { padding: 9px 8px; }
+  .qw-prices-info-panel { padding: 20px; }
+}
+
+@media (max-width: 600px) {
+  .qw-prices-features { grid-template-columns: minmax(0, 1fr); }
+  .qw-prices-features li,
+  .qw-prices-features li:first-child,
+  .qw-prices-features li:last-child { padding: 18px 0; }
+  .qw-prices-features li + li { border-left: 0; border-top: 1px solid var(--qw-line); }
+  .qw-prices-features h3 { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-prices-feature-icon, .qw-prices-table td { transition: none; }
+  .qw-prices-features li:hover .qw-prices-feature-icon { transform: none; }
+}
