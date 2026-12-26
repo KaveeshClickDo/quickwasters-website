@@ -114,6 +114,9 @@
     };
 
     input.addEventListener("change", () => { mergeSelection(); sync(); });
+    // qw-photos.js has made the chosen photos smaller: keep those, so removing or adding a photo later doesn't bring
+    // back the full-size ones.
+    input.addEventListener("qw-photos-ready", () => { trackedFiles = Array.from(input.files || []); sync(); });
     for (const eventName of ["dragenter", "dragover"]) {
       input.addEventListener(eventName, () => zone.classList.add("qw-quote-dragover"));
     }

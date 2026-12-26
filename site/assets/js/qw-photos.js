@@ -5,7 +5,8 @@
    file as before.
 
    Each file input in a form that posts to /api/forms/ is handled when its files are chosen: the form's buttons wait
-   meanwhile, and a line under the input says how it went. */
+   meanwhile, and a line under the input says how it went. Then the input gets a qw-photos-ready event, so a page that
+   keeps its own list of the chosen files (the quote page's) can keep the smaller ones. */
 (function () {
 	"use strict";
 
@@ -51,7 +52,7 @@
 
 	// note is the line under the input's box (the quote page's drop zone) that says how it went.
 	function note(input) {
-		var box = input.closest(".forminator-multi-upload") || input;
+		var box = input.closest(".forminator-multi-upload, [data-upload]") || input;
 		var line = box.nextElementSibling;
 		if (!line || !line.classList.contains("qw-photos-note")) {
 			line = document.createElement("p");
@@ -88,6 +89,7 @@
 			var dt = new DataTransfer();
 			out.forEach(function (f) { dt.items.add(f); });
 			input.files = dt.files;
+			input.dispatchEvent(new CustomEvent("qw-photos-ready", { bubbles: true }));
 			var after = out.reduce(function (n, f) { return n + f.size; }, 0);
 			var all = Array.prototype.reduce.call(form.querySelectorAll('input[type="file"]'), function (n, el) {
 				return n + Array.prototype.reduce.call(el.files || [], function (m, f) { return m + f.size; }, 0);
