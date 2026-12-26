@@ -52,6 +52,7 @@ var HandBuilt = []string{
 	"coverage/index.html",
 	"builders-waste-removal/index.html",
 	"quote-price/index.html",
+	"view-clients/index.html",
 }
 
 // IsHandBuilt reports whether a page file (with forward slashes) is rebuilt by hand.
