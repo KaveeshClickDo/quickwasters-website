@@ -66,10 +66,11 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 17px 32px;
+  padding: 12px 25px;
   border-radius: var(--qw-radius-pill);
+  text-transform: uppercase;
   font-weight: 600;
-  font-size: 16px;
+  font-size: clamp(13px, 1.1vw, 16px);
   border: none;
   white-space: nowrap;
   transition: background var(--qw-fast), transform var(--qw-fast), box-shadow var(--qw-fast);
