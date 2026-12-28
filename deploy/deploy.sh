@@ -2,14 +2,20 @@
 # Deploys the website to the server: its site/ folder, and the nginx config made from nginx/site.conf by
 # cmd/serverconf. Run it from this repo, in Git Bash or any POSIX shell with git, Go and ssh:
 #
-#   deploy/deploy.sh [--dry-run] [--no-check] [COMMIT]   deploy COMMIT (default: origin/main, fetched first)
-#   deploy/deploy.sh --rollback                          go back to the release before
+#   deploy/deploy.sh [--dry-run] [--no-check] [--upload] [COMMIT]   deploy COMMIT (default: origin/main, fetched first)
+#   deploy/deploy.sh --rollback                                     go back to the release before
 #
 # Each deploy is a new folder on the server, /srv/qw/website/releases/<time>-<commit>/, holding site/, nginx/ and
 # server.conf. nginx's /etc/nginx/conf.d/20-qw-site.conf links to current/server.conf, so a release's files and its
 # config change together. The "current" link moves to the new release; if nginx then refuses the config, the link
 # moves straight back and nothing was reloaded. After the reload the site is checked through https on the server
 # itself (no DNS needed); if a check fails, the release before comes back. The last 5 releases are kept.
+#
+# The release's files (about 250 MB) don't cross this PC's connection: the server downloads the commit's archive from
+# GitHub, where the repo is public, and the release goes on only if the fingerprint of what it downloaded is the same
+# as git archive's here (cmd/releasehash; internal/release has the server's side). If GitHub can't give the server the
+# commit (one that isn't pushed, a remote that isn't on GitHub, or a server that can't reach it), the files are sent
+# from here instead, as --upload always does.
 #
 # Settings: deploy/deploy.env (git leaves it out; deploy.env.example lists them) or the environment. --dry-run makes
 # the config and prints what would run on the server, and changes nothing. --no-check skips the checks, for a first
@@ -20,12 +26,13 @@ if [ -f deploy/deploy.env ]; then
 	. deploy/deploy.env
 fi
 
-dry=0 check=1 rollback=0 ref=origin/main
+dry=0 check=1 rollback=0 upload=0 ref=origin/main
 for arg in "$@"; do
 	case "$arg" in
 	--dry-run) dry=1 ;;
 	--no-check) check=0 ;;
 	--rollback) rollback=1 ;;
+	--upload) upload=1 ;;
 	-*) echo "deploy: unknown option $arg" >&2; exit 2 ;;
 	*) ref=$arg ;;
 	esac
@@ -115,6 +122,46 @@ checks() {
 EOF
 }
 
+# archive_url COMMIT prints the address of COMMIT's archive on GitHub, for the repo the origin remote names, or nothing
+# when origin isn't a repo on GitHub.
+archive_url() {
+	local remote repo
+	remote=$(git remote get-url origin 2>/dev/null) || return 0
+	case "$remote" in
+	https://github.com/*) repo=${remote#https://github.com/} ;;
+	git@github.com:*) repo=${remote#git@github.com:} ;;
+	ssh://git@github.com/*) repo=${remote#ssh://git@github.com/} ;;
+	*) return 0 ;;
+	esac
+	repo=${repo%/}
+	repo=${repo%.git}
+	case "$repo" in
+	*[!A-Za-z0-9._/-]* | */*/* | /* | */) return 0 ;;
+	?*/?*) printf 'https://codeload.github.com/%s/tar.gz/%s\n' "$repo" "$1" ;;
+	esac
+}
+
+# download URL REL: on the server, puts the site/ and nginx/ of the archive at URL in releases/REL.part, and prints the
+# fingerprint of what is there (the same commands as internal/release.ServerCommand). It fails if the server can't
+# get the archive.
+download() {
+	{
+		printf 'set -eu\ncd %s/releases\nURL=%s REL=%s\n' "$BASE" "$1" "$2"
+		cat <<'EOF'
+rm -rf "$REL.part"
+mkdir "$REL.part"
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL --retry 2 --max-time 900 -o "$tmp" "$URL"
+top=$(tar -tzf "$tmp" | head -n 1)
+top=${top%%/*}
+tar -xzf "$tmp" -C "$REL.part" --strip-components=1 "$top/site" "$top/nginx"
+cd "$REL.part"
+find site nginx -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum -b | sha256sum | cut -d' ' -f1
+EOF
+	} | on_host "sh -s"
+}
+
 if [ "$rollback" = 1 ]; then
 	echo "website: back to the release before, on $DEPLOY_HOST"
 	{
@@ -147,11 +194,37 @@ guard=true
 git show "$commit:nginx/site.conf" | go run ./cmd/serverconf -host "$SITE_HOST" -guard="$guard" -from "$short" >"$conf"
 echo "website: $short ($(git log -1 --format=%s "$commit")) to $DEPLOY_HOST as $SITE_HOST, guard $SITE_GUARD"
 
+url=""
+[ "$upload" = 1 ] || url=$(archive_url "$commit")
 if [ "$dry" = 1 ]; then
-	echo "--- would upload site/ and nginx/ at $short, and this server.conf, to $BASE/releases/$rel:"
+	if [ -n "$url" ]; then
+		echo "--- would have the server download $url, keep it if it's the same as git archive here (or else stop),"
+		echo "    or upload site/ and nginx/ at $short if the server can't get it; then this server.conf, to $BASE/releases/$rel:"
+	else
+		echo "--- would upload site/ and nginx/ at $short, and this server.conf, to $BASE/releases/$rel:"
+	fi
 	cat "$conf"
 else
-	git archive --format=tar "$commit" site nginx | on_host "set -e; mkdir -p $BASE/releases/$rel.part; tar -x -C $BASE/releases/$rel.part"
+	sent=0
+	if [ -n "$url" ]; then
+		want=$(git archive --format=tar "$commit" site nginx | go run ./cmd/releasehash)
+		if got=$(download "$url" "$rel"); then
+			if [ "$got" != "$want" ]; then
+				on_host "rm -rf $BASE/releases/$rel.part"
+				echo "deploy: the files the server downloaded aren't the commit's (fingerprint $got there, $want here); nothing changed." >&2
+				echo "deploy/deploy.sh --upload sends them from here." >&2
+				exit 5
+			fi
+			echo "files: downloaded by the server from GitHub, the same as git archive here ($want)"
+			sent=1
+		else
+			on_host "rm -rf $BASE/releases/$rel.part"
+			echo "note: the server couldn't download $url, so the files go from here" >&2
+		fi
+	fi
+	if [ "$sent" = 0 ]; then
+		git archive --format=tar "$commit" site nginx | on_host "set -e; mkdir -p $BASE/releases/$rel.part; tar -x -C $BASE/releases/$rel.part"
+	fi
 	on_host "set -e; cat >$BASE/releases/$rel.part/server.conf; mv $BASE/releases/$rel.part $BASE/releases/$rel" <"$conf"
 fi
 

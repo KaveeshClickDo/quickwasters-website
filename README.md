@@ -46,6 +46,7 @@ two together isn't set up for Linux yet.
 | `internal/htmlscan/` | A small HTML scanner, so the script changes only what a rule touches |
 | `internal/sitecheck/` | Tests on `site/` itself |
 | `internal/nginxtest/` | Tests on `nginx/site.conf`: nginx in Docker, in front of a stand-in for the CMS |
+| `cmd/releasehash/`, `internal/release/` | The fingerprint of a release's files, made here and on the server, that a deploy checks before a release goes on (below) |
 
 ## Shared header and footer
 Every page has two lines where its header and footer used to be, around its own content:
@@ -203,6 +204,7 @@ tests fail when a page is missing from it or it links an address that isn't a pa
 deploy/deploy.sh --dry-run          # make the server's config and print what would run; nothing changes
 deploy/deploy.sh                    # deploy origin/main
 deploy/deploy.sh <commit>           # deploy another commit
+deploy/deploy.sh --upload           # send the release's files from this PC, not from GitHub (below)
 deploy/deploy.sh --rollback         # go back to the release before
 ```
 
@@ -214,6 +216,13 @@ site's certificate, its name, the release's files, and for a test site the guard
 `/etc/nginx/conf.d/20-qw-site.conf` links to `current/server.conf`, so files and config change together. The
 `current` link moves only once nginx accepts the config; after the reload the site is checked through https on the
 server, and if a check fails the release before comes back. The last 5 releases are kept.
+
+The release's files (about 250 MB) don't cross this PC's connection. The server downloads the commit's archive from
+GitHub, where the repo is public, and the release goes on only if the fingerprint of what it downloaded is the same
+as `git archive`'s here: `cmd/releasehash` makes it here, `internal/release` holds the commands the server runs, and
+a test checks that the two give the same value for the same files. If GitHub can't give the server the commit (one
+that isn't pushed, a remote that isn't on GitHub, or a server that can't reach it), the files go from here instead,
+as `--upload` always sends them.
 
 `deploy/nginx/` holds the server's other nginx files: where the CMS listens and TLS sessions (`00-qw-http.conf`),
 port 80 (`10-qw-redirect.conf`: certificate checks, and everything else to https), any other name or the bare
