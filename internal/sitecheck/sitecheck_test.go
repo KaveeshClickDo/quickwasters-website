@@ -228,6 +228,25 @@ func TestNewDesignImagesHaveSizesAndAlt(t *testing.T) {
 	}
 }
 
+// wordBreakWord is a line break with a word right before it and a word right after it.
+var wordBreakWord = regexp.MustCompile(`[^\s>]{1,30}<br\b[^>]*>[^\s<]{1,30}`)
+
+// In the header, the footer and the pages in the new design, a line break between two words has a space before it.
+// Their stylesheets hide some breaks on phones (in the process section's heading, for one), and without the space
+// the two words run together ("WastersHandles"). Where the break shows, the space changes nothing.
+func TestLineBreaksKeepWordsApart(t *testing.T) {
+	files := map[string][]byte{"parts/header.html": part(t, "header.html"), "parts/footer.html": part(t, "footer.html")}
+	all := pages(t)
+	for _, f := range cleanup.HandBuilt {
+		files[f] = all[f]
+	}
+	for name, b := range files {
+		for _, m := range wordBreakWord.FindAll(b, -1) {
+			t.Errorf("%s: %q: put a space before the <br>, so the words stay apart where a stylesheet hides the break", name, m)
+		}
+	}
+}
+
 // The FAQ markup of a page in the new design carries the questions and answers the page shows, word for word, as
 // search engines ask.
 func TestFAQMarkupMatchesThePage(t *testing.T) {
