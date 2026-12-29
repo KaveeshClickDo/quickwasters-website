@@ -101,11 +101,23 @@
 }
 
 .qw-quote-hero-lede {
-  margin: 0;
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
   max-width: clamp(450px, 34vw, 680px);
   color: rgba(255, 255, 255, .82);
   font-size: clamp(14px, 1.15vw, 22px);
   line-height: 1.45;
+}
+
+.qw-quote-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-quote-hero-cta svg {
+  width: 13px;
+  height: 13px;
 }
 
 /* The heading and lede shrink at the same breakpoints and sizes as the home page's hero (qw-home.css); the hero's
