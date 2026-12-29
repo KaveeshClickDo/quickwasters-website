@@ -127,7 +127,10 @@ apart from the brand's spelling and the description of the one page that had non
   postcode box. The copy goes, and on phones the banner's title sits just under its picture, in the copy's band
   (`old-pages.css`); a page whose only title was the phone copy shows it at every size;
 - the structured data: each page's graph loses the business and the website (the schema part has them), its
-  addresses become the live ones, its language is en-GB, and a page that offers a service gets a Service node.
+  addresses become the live ones, its language is en-GB, and a page that offers a service gets a Service node;
+- FAQ markup that says other things than its page shows takes the page's words (`faqFixes` in
+  `internal/cleanup/faq.go`): two of /harrow/'s answers had an older wording, and
+  /small-business-waste-collection/ marked up one of its ten questions. Only those answers, or the list, change.
 
 ```
 go run ./cmd/cleanup -from EXPORT_FOLDER -saved SAVED_PAGES -extra EXTRA_FOLDER -report out/cleanup-report.md
@@ -250,7 +253,8 @@ and pages and stylesheets load nothing from other sites apart from the frames an
 page's search tags: one H1, shown at every screen size and with no copy for phones, `lang="en-GB"`, the share
 tags and a share picture the site has, a description, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
-live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
+live addresses and en-GB, and has no ratings, products or WordPress author pages; FAQ markup with the questions and
+answers the page shows, word for word (punctuation aside). And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
 spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
 that the sitemaps match the pages, and that `llms.txt` lists the pages.

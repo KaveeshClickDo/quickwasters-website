@@ -35,6 +35,7 @@ func seo(src []byte, p Page, log *Log) []byte {
 	src = robots(src, p, log)
 	src = headings(src, p, log)
 	src = titles(src, p, log)
+	src = faqMarkup(src, p, log)
 	return schema(src, p, log)
 }
 
@@ -430,7 +431,8 @@ var areas = map[string]string{
 //   - text is decoded (the plugin wrote "&#8211;" inside the JSON) and the language is British English;
 //   - a page that offers a service gets a Service node, provided by the business, and its WebPage is about it.
 //
-// Other JSON-LD on the page (the FAQs) is left as it is.
+// Other JSON-LD on the page (the FAQs) is left as it is here; faqMarkup fixes the FAQs that say other things than
+// their page.
 func schema(src []byte, p Page, log *Log) []byte {
 	toks := htmlscan.Scan(src)
 	for i, t := range toks {
