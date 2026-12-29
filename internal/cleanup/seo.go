@@ -30,6 +30,7 @@ const (
 func seo(src []byte, p Page, log *Log) []byte {
 	src = language(src, log)
 	src = shareTags(src, log)
+	src = sharePicture(src, log)
 	src = robots(src, p, log)
 	src = headings(src, p, log)
 	src = titles(src, p, log)
@@ -135,6 +136,80 @@ func shareTags(src []byte, log *Log) []byte {
 		}
 	}
 	return htmlscan.Apply(src, edits)
+}
+
+// SharePicture is the picture a link's preview shows for a page with none of its own: the home page's, from the
+// live site (768 by 432), until the business sends a share photo for the whole site. The pages rebuilt by hand that
+// have no picture of their own name it too.
+const (
+	SharePicture       = LiveSite + "/wp-content/uploads/2025/04/Quick-Wasters-Rubbish-Removal-London.jpg"
+	sharePictureWidth  = "768"
+	sharePictureHeight = "432"
+)
+
+// sharePicture gives a page with no share picture (og:image) SharePicture: its Open Graph tags after the page's
+// og:url, and twitter:image after the page's last Twitter tag, each on a line of its own, written as the page writes
+// its tags. A page with a picture of its own keeps it.
+func sharePicture(src []byte, log *Log) []byte {
+	toks := htmlscan.Scan(src)
+	ogURL, lastTwitter := -1, -1
+	for i, t := range toks {
+		if t.Kind != htmlscan.StartTag || t.Name != "meta" {
+			continue
+		}
+		prop, _ := t.Attr("property")
+		name, _ := t.Attr("name")
+		switch {
+		case prop == "og:image":
+			return src
+		case prop == "og:url":
+			ogURL = i
+		case strings.HasPrefix(name, "twitter:"):
+			lastTwitter = i
+		}
+	}
+	if ogURL < 0 {
+		return src
+	}
+	edits := []htmlscan.Edit{tagsAfter(src, toks[ogURL],
+		`<meta property="og:image" content="`+SharePicture+`"`,
+		`<meta property="og:image:secure_url" content="`+SharePicture+`"`,
+		`<meta property="og:image:width" content="`+sharePictureWidth+`"`,
+		`<meta property="og:image:height" content="`+sharePictureHeight+`"`,
+	)}
+	if lastTwitter >= 0 {
+		edits = append(edits, tagsAfter(src, toks[lastTwitter], `<meta name="twitter:image" content="`+SharePicture+`"`))
+	}
+	log.Add("share tags: the site's share picture added", 1)
+	return htmlscan.Apply(src, edits)
+}
+
+// tagsAfter inserts tags, each written without its closing ">", after the tag t: each on a line of its own, with t's
+// indent, line ending and close (">", "/>" or " />").
+func tagsAfter(src []byte, t htmlscan.Token, tags ...string) htmlscan.Edit {
+	line := bytes.LastIndexByte(src[:t.Start], '\n') + 1
+	indent := src[line:t.Start]
+	if len(bytes.TrimLeft(indent, " \t")) != 0 {
+		indent = nil // t doesn't start its line
+	}
+	nl := "\n"
+	if line >= 2 && src[line-2] == '\r' {
+		nl = "\r\n"
+	}
+	end, tag := ">", src[t.Start:t.End]
+	switch {
+	case bytes.HasSuffix(tag, []byte(" />")):
+		end = " />"
+	case bytes.HasSuffix(tag, []byte("/>")):
+		end = "/>"
+	}
+	var sb strings.Builder
+	for _, s := range tags {
+		sb.WriteString(nl)
+		sb.Write(indent)
+		sb.WriteString(s + end)
+	}
+	return htmlscan.Edit{Start: t.End, End: t.End, New: sb.String()}
 }
 
 // h1Fix gives an H1 to a page whose main heading isn't its first H2. The words are the page's own, from its title

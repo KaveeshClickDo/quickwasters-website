@@ -54,6 +54,46 @@ func TestLanguageAndShareTags(t *testing.T) {
 	}
 }
 
+// A page with no share picture gets the site's, written as the page writes its tags; a page with its own keeps it.
+func TestSharePicture(t *testing.T) {
+	pic := SharePicture
+	for _, c := range []struct{ name, page, want string }{{
+		name: "a saved live page: tabs, CRLF and ' />'",
+		page: "<head>\r\n\t\t<meta property=\"og:url\" content=\"https://www.quickwasters.co.uk/camden/\" />\r\n" +
+			"\t\t<meta name=\"twitter:card\" content=\"summary\" />\r\n\t\t<meta name=\"twitter:creator\" content=\"@Quickwasters_uk\" />\r\n</head>",
+		want: "<head>\r\n\t\t<meta property=\"og:url\" content=\"https://www.quickwasters.co.uk/camden/\" />\r\n" +
+			"\t\t<meta property=\"og:image\" content=\"" + pic + "\" />\r\n" +
+			"\t\t<meta property=\"og:image:secure_url\" content=\"" + pic + "\" />\r\n" +
+			"\t\t<meta property=\"og:image:width\" content=\"768\" />\r\n" +
+			"\t\t<meta property=\"og:image:height\" content=\"432\" />\r\n" +
+			"\t\t<meta name=\"twitter:card\" content=\"summary\" />\r\n\t\t<meta name=\"twitter:creator\" content=\"@Quickwasters_uk\" />\r\n" +
+			"\t\t<meta name=\"twitter:image\" content=\"" + pic + "\" />\r\n</head>",
+	}, {
+		name: "spaces, LF and '>', with a Twitter tag over two lines",
+		page: "  <meta property=\"og:url\" content=\"https://www.quickwasters.co.uk/x/\">\n" +
+			"  <meta name=\"twitter:description\"\n    content=\"X.\">\n</head>",
+		want: "  <meta property=\"og:url\" content=\"https://www.quickwasters.co.uk/x/\">\n" +
+			"  <meta property=\"og:image\" content=\"" + pic + "\">\n" +
+			"  <meta property=\"og:image:secure_url\" content=\"" + pic + "\">\n" +
+			"  <meta property=\"og:image:width\" content=\"768\">\n" +
+			"  <meta property=\"og:image:height\" content=\"432\">\n" +
+			"  <meta name=\"twitter:description\"\n    content=\"X.\">\n" +
+			"  <meta name=\"twitter:image\" content=\"" + pic + "\">\n</head>",
+	}, {
+		name: "a page with its own picture",
+		page: `<meta property="og:url" content="https://www.quickwasters.co.uk/sofa-removal/"><meta property="og:image" content="https://www.quickwasters.co.uk/a.jpg"><meta name="twitter:card" content="summary">`,
+		want: `<meta property="og:url" content="https://www.quickwasters.co.uk/sofa-removal/"><meta property="og:image" content="https://www.quickwasters.co.uk/a.jpg"><meta name="twitter:card" content="summary">`,
+	}, {
+		name: "no og:url to put it after",
+		page: `<meta name="twitter:card" content="summary">`,
+		want: `<meta name="twitter:card" content="summary">`,
+	}} {
+		if got := string(sharePicture([]byte(c.page), NewLog())); got != c.want {
+			t.Errorf("%s:\ngot  %q\nwant %q", c.name, got, c.want)
+		}
+	}
+}
+
 func TestRobots(t *testing.T) {
 	const page = `<head><meta name="robots" content="noindex, nofollow, max-snippet:-1, max-image-preview:large" /></head>`
 	log := NewLog()
