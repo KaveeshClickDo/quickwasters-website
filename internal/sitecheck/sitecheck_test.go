@@ -423,6 +423,19 @@ func TestEveryPageHasASharePicture(t *testing.T) {
 	}
 }
 
+// Every page has a description, which search results show under its title and share previews under its picture: one
+// description tag, one og:description and one twitter:description, none empty. Five pages give share previews other
+// words than search results, as the live site does.
+func TestEveryPageHasADescription(t *testing.T) {
+	for name, b := range pages(t) {
+		for _, k := range [][2]string{{"name", "description"}, {"property", "og:description"}, {"name", "twitter:description"}} {
+			if v := metaValues(b, k[0], k[1]); len(v) != 1 || strings.TrimSpace(v[0]) == "" {
+				t.Errorf("%s: %d %s tags, want one with words in it", name, len(v), k[1])
+			}
+		}
+	}
+}
+
 // metaValues returns the content of each meta tag whose attr (name or property) is key, entities decoded.
 func metaValues(b []byte, attr, key string) []string {
 	var out []string
