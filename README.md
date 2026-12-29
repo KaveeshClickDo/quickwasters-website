@@ -115,6 +115,9 @@ links to its sections (which all stay shown); image tags with no address go; and
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling:
 - `lang="en-GB"`, and share tags for a website's page (`og:type` website, `og:locale` en_GB), not an article;
+- a share picture, which a link's preview shows: a page with none of its own gets the home page's
+  (`SharePicture` in `internal/cleanup/seo.go`), with `twitter:image`, until the business sends a share photo for
+  the whole site. The pages rebuilt by hand that have none name it too;
 - the prices, contact and privacy pages may be indexed: the export marked them noindex;
 - one H1 on every page: where a page had none, its main heading (most often its first H2) becomes the H1, and a
   repeated H1 becomes an H2;
@@ -243,7 +246,7 @@ and so is every file those files ask for (a stylesheet's fonts and images, the s
 every file the blog posts use. Every file in `site/` is used that way, so nothing is kept that no page or post needs,
 and pages and stylesheets load nothing from other sites apart from the frames and photos above. It also checks each
 page's search tags: one H1, shown at every screen size and with no copy for phones, `lang="en-GB"`, the share
-tags, no noindex, and structured data that parses, has no
+tags and a share picture the site has, no noindex, and structured data that parses, has no
 business or website node of its own (only the part has them), points only to nodes on the page or in the part, uses
 live addresses and en-GB, and has no ratings, products or WordPress author pages. And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known

@@ -403,6 +403,38 @@ func TestHeadingsLanguageAndShareTags(t *testing.T) {
 	}
 }
 
+// Every page has a share picture, which a link's preview in a chat app or on social media shows: one og:image, at
+// the live address of a file the site has, and the same picture for X (twitter:image).
+func TestEveryPageHasASharePicture(t *testing.T) {
+	for name, b := range pages(t) {
+		og, tw := metaValues(b, "property", "og:image"), metaValues(b, "name", "twitter:image")
+		if len(og) != 1 {
+			t.Errorf("%s: %d share pictures (og:image), want 1", name, len(og))
+			continue
+		}
+		if file, ok := strings.CutPrefix(og[0], cleanup.LiveSite+"/"); !ok {
+			t.Errorf("%s: the share picture %s isn't at an address of %s", name, og[0], cleanup.LiveSite)
+		} else if _, err := os.Stat(filepath.Join(site, filepath.FromSlash(file))); err != nil {
+			t.Errorf("%s: the share picture %s isn't in site/", name, og[0])
+		}
+		if len(tw) != 1 || tw[0] != og[0] {
+			t.Errorf("%s: twitter:image %q, want one, the share picture", name, tw)
+		}
+	}
+}
+
+// metaValues returns the content of each meta tag whose attr (name or property) is key, entities decoded.
+func metaValues(b []byte, attr, key string) []string {
+	var out []string
+	for _, tok := range htmlscan.Scan(b) {
+		if v, _ := tok.Attr(attr); tok.Kind == htmlscan.StartTag && tok.Name == "meta" && v == key {
+			c, _ := tok.Attr("content")
+			out = append(out, html.UnescapeString(c))
+		}
+	}
+	return out
+}
+
 // Each page shows its title at every screen size, once: its H1 isn't inside a block that a screen size hides, and no
 // copy of it shows on phones only, as the old theme wrote them.
 func TestOneTitleAtEverySize(t *testing.T) {
