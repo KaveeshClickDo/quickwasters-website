@@ -2,6 +2,7 @@ package cleanup
 
 import (
 	"encoding/json"
+	"html"
 	"strings"
 	"testing"
 )
@@ -90,6 +91,37 @@ func TestSharePicture(t *testing.T) {
 	}} {
 		if got := string(sharePicture([]byte(c.page), NewLog())); got != c.want {
 			t.Errorf("%s:\ngot  %q\nwant %q", c.name, got, c.want)
+		}
+	}
+}
+
+// A page in descriptions gets the description tags it lacks, where the other pages carry them; a page that has them,
+// or isn't in descriptions, keeps its own.
+func TestDescription(t *testing.T) {
+	text := html.EscapeString(descriptions["/privacy-policy/"])
+	page := "\t\t<!-- All in One SEO 5.0.6.1 - aioseo.com -->\r\n" +
+		"\t<meta name=\"robots\" content=\"max-image-preview:large\" />\r\n" +
+		"\t\t<meta property=\"og:title\" content=\"Privacy Policy - Quick Wasters\" />\r\n" +
+		"\t\t<meta name=\"twitter:title\" content=\"Privacy Policy - Quick Wasters\" />\r\n"
+	want := "\t\t<!-- All in One SEO 5.0.6.1 - aioseo.com -->\r\n" +
+		"\t<meta name=\"description\" content=\"" + text + "\" />\r\n" +
+		"\t<meta name=\"robots\" content=\"max-image-preview:large\" />\r\n" +
+		"\t\t<meta property=\"og:title\" content=\"Privacy Policy - Quick Wasters\" />\r\n" +
+		"\t\t<meta property=\"og:description\" content=\"" + text + "\" />\r\n" +
+		"\t\t<meta name=\"twitter:title\" content=\"Privacy Policy - Quick Wasters\" />\r\n" +
+		"\t\t<meta name=\"twitter:description\" content=\"" + text + "\" />\r\n"
+	if got := string(description([]byte(page), Page{Path: "/privacy-policy/"}, NewLog())); got != want {
+		t.Errorf("the privacy policy:\ngot  %q\nwant %q", got, want)
+	}
+	if got := string(description([]byte(want), Page{Path: "/privacy-policy/"}, NewLog())); got != want {
+		t.Errorf("a page with the tags got more:\n%q", got)
+	}
+	if got := string(description([]byte(page), Page{Path: "/camden/"}, NewLog())); got != page {
+		t.Errorf("a page not in descriptions changed:\n%q", got)
+	}
+	for path, d := range descriptions {
+		if n := len([]rune(d)); n < 70 || n > 160 {
+			t.Errorf("%s: a description of %d characters; search results show about 150", path, n)
 		}
 	}
 }

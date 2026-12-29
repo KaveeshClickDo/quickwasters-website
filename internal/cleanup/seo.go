@@ -31,6 +31,7 @@ func seo(src []byte, p Page, log *Log) []byte {
 	src = language(src, log)
 	src = shareTags(src, log)
 	src = sharePicture(src, log)
+	src = description(src, p, log)
 	src = robots(src, p, log)
 	src = headings(src, p, log)
 	src = titles(src, p, log)
@@ -184,15 +185,95 @@ func sharePicture(src []byte, log *Log) []byte {
 	return htmlscan.Apply(src, edits)
 }
 
+// Descriptions for the pages that have none, in each page's own words and with no new claims: what search results
+// show under a page's title, and share previews under its picture.
+var descriptions = map[string]string{
+	"/privacy-policy/": "Quick Wasters privacy policy and website terms of use: how our website uses cookies, and how to request the export or deletion of your data.",
+}
+
+// description gives a page in descriptions the description tags it lacks, as the other pages carry them: a
+// description tag before its robots tag, og:description after og:title and twitter:description after
+// twitter:title, each on a line of its own, written as the page writes its tags. Tags the page has stay as they are.
+func description(src []byte, p Page, log *Log) []byte {
+	text, ok := descriptions[p.Path]
+	if !ok {
+		return src
+	}
+	v := html.EscapeString(text)
+	wanted := []struct {
+		attr, key, by string // by: the tag it goes next to
+		before        bool
+	}{
+		{"name", "description", "robots", true},
+		{"property", "og:description", "og:title", false},
+		{"name", "twitter:description", "twitter:title", false},
+	}
+	toks := htmlscan.Scan(src)
+	var edits []htmlscan.Edit
+	for _, w := range wanted {
+		has, by := false, -1
+		for i, t := range toks {
+			if t.Kind != htmlscan.StartTag || t.Name != "meta" {
+				continue
+			}
+			if a, _ := t.Attr(w.attr); strings.EqualFold(a, w.key) {
+				has = true
+			}
+			if n, _ := t.Attr("name"); strings.EqualFold(n, w.by) {
+				by = i
+			} else if pr, _ := t.Attr("property"); pr == w.by {
+				by = i
+			}
+		}
+		switch tag := `<meta ` + w.attr + `="` + w.key + `" content="` + v + `"`; {
+		case has:
+		case by < 0:
+			log.Note("%s: no %s tag to put its %s by; left", p.Path, w.by, w.key)
+		case w.before:
+			edits = append(edits, tagsBefore(src, toks[by], tag))
+		default:
+			edits = append(edits, tagsAfter(src, toks[by], tag))
+		}
+	}
+	if len(edits) > 0 {
+		log.Add("descriptions: a description for a page with none", 1)
+	}
+	return htmlscan.Apply(src, edits)
+}
+
 // tagsAfter inserts tags, each written without its closing ">", after the tag t: each on a line of its own, with t's
 // indent, line ending and close (">", "/>" or " />").
 func tagsAfter(src []byte, t htmlscan.Token, tags ...string) htmlscan.Edit {
-	line := bytes.LastIndexByte(src[:t.Start], '\n') + 1
-	indent := src[line:t.Start]
-	if len(bytes.TrimLeft(indent, " \t")) != 0 {
-		indent = nil // t doesn't start its line
+	indent, nl, end := tagStyle(src, t)
+	var sb strings.Builder
+	for _, s := range tags {
+		sb.WriteString(nl)
+		sb.Write(indent)
+		sb.WriteString(s + end)
 	}
-	nl := "\n"
+	return htmlscan.Edit{Start: t.End, End: t.End, New: sb.String()}
+}
+
+// tagsBefore inserts tags as tagsAfter does, but before the tag t.
+func tagsBefore(src []byte, t htmlscan.Token, tags ...string) htmlscan.Edit {
+	indent, nl, end := tagStyle(src, t)
+	var sb strings.Builder
+	for _, s := range tags {
+		sb.WriteString(s + end + nl)
+		sb.Write(indent)
+	}
+	return htmlscan.Edit{Start: t.Start, End: t.Start, New: sb.String()}
+}
+
+// tagStyle returns how the tag t is written: the indent of its line (none if it doesn't start the line), the line
+// ending before it, and its close.
+func tagStyle(src []byte, t htmlscan.Token) (indent []byte, nl, end string) {
+	line := bytes.LastIndexByte(src[:t.Start], '\n') + 1
+	indent = src[line:t.Start]
+	if len(bytes.TrimLeft(indent, " \t")) != 0 {
+		indent = nil
+	}
+	nl = "\n"
 	if line >= 2 && src[line-2] == '\r' {
 		nl = "\r\n"
 	}
@@ -203,13 +284,7 @@ func tagsAfter(src []byte, t htmlscan.Token, tags ...string) htmlscan.Edit {
 	case bytes.HasSuffix(tag, []byte("/>")):
 		end = "/>"
 	}
-	var sb strings.Builder
-	for _, s := range tags {
-		sb.WriteString(nl)
-		sb.Write(indent)
-		sb.WriteString(s + end)
-	}
-	return htmlscan.Edit{Start: t.End, End: t.End, New: sb.String()}
+	return indent, nl, end
 }
 
 // h1Fix gives an H1 to a page whose main heading isn't its first H2. The words are the page's own, from its title
