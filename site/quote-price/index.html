@@ -74,7 +74,7 @@
           <p class="qw-quote-request-eyebrow">Request a free quotation</p>
           <h2 id="qw-quote-form-title">Tell us what needs clearing.</h2>
           <p class="qw-quote-request-lede">Complete the form below and upload photos of your waste. Our team will assess your requirements and provide a fair, affordable quote for your rubbish clearance.</p>
-          <form class="qw-quote-form qw-quote-request-form" method="post" action="/api/forms/quote" enctype="multipart/form-data"><!--# block name="qw-no-stamp" --><!--# endblock --><input type="hidden" name="t" value='<!--# include virtual="/api/forms/stamp" stub="qw-no-stamp" -->'><div class="qw-hp" hidden aria-hidden="true"><label>Leave this empty <input type="text" name="qw-extra" value="" tabindex="-1" autocomplete="off"></label></div>
+          <form class="qw-quote-form qw-quote-request-form" method="post" action="/api/forms/quote" enctype="multipart/form-data" data-max-files="10" data-max-total="31457280"><!--# block name="qw-no-stamp" --><!--# endblock --><input type="hidden" name="t" value='<!--# include virtual="/api/forms/stamp" stub="qw-no-stamp" -->'><div class="qw-hp" hidden aria-hidden="true"><label>Leave this empty <input type="text" name="qw-extra" value="" tabindex="-1" autocomplete="off"></label></div>
             <fieldset class="qw-quote-group">
               <legend><span class="qw-quote-group-number" aria-hidden="true">01</span> Your contact details</legend>
               <div class="qw-quote-fields">
@@ -168,8 +168,8 @@
                   <div class="qw-quote-upload" data-upload>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17H6a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 18 17h-1M12 20V10m-4 4 4-4 4 4"/></svg>
                     <strong>Choose images or drag and drop</strong>
-                    <span id="qw-quote-photos-hint">Upload at least one photo</span>
-                    <input id="qw-quote-photos" name="upload-1[]" type="file" accept="image/*" multiple required aria-describedby="qw-quote-photos-hint qw-quote-photos-status">
+                    <span id="qw-quote-photos-hint">Upload at least one photo, and up to 10 files in all</span>
+                    <input id="qw-quote-photos" name="upload-1[]" type="file" accept="image/*" multiple required data-max-bytes="26214400" aria-describedby="qw-quote-photos-hint qw-quote-photos-status">
                   </div>
                   <p class="qw-quote-file-status" id="qw-quote-photos-status" role="status"></p>
                   <ul class="qw-quote-file-list" id="qw-quote-photos-files"></ul>
@@ -179,8 +179,8 @@
                   <div class="qw-quote-upload" data-upload>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
                     <strong>Choose videos or drag and drop</strong>
-                    <span id="qw-quote-video-hint">Maximum upload size: 100 MB per video</span>
-                    <input id="qw-quote-video" name="upload-2[]" type="file" accept="video/*" multiple data-max-bytes="100000000" aria-describedby="qw-quote-video-hint qw-quote-video-status">
+                    <span id="qw-quote-video-hint">Up to 25 MB per video and 30 MB in all. Send longer videos on WhatsApp</span>
+                    <input id="qw-quote-video" name="upload-2[]" type="file" accept="video/*" multiple data-max-bytes="26214400" aria-describedby="qw-quote-video-hint qw-quote-video-status">
                   </div>
                   <p class="qw-quote-file-status" id="qw-quote-video-status" role="status"></p>
                   <ul class="qw-quote-file-list" id="qw-quote-video-files"></ul>
@@ -237,7 +237,7 @@
   </main>
   <!--# include virtual="/parts/footer.html" -->
   <script src="/assets/js/qw-photos.js?v=e9c8c075" defer></script>
-  <script src="/assets/js/qw-quote-price.js?v=b7bf4ace"></script>
+  <script src="/assets/js/qw-quote-price.js?v=2c59dbc9"></script>
 </body>
 
 </html>

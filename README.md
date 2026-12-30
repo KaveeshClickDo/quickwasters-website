@@ -36,7 +36,7 @@ two together isn't set up for Linux yet.
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages and blog posts use, at their old addresses (`/wp-content/…`) |
 | `site/parts/` | The shared parts, written by hand: `header.html` (the cookie banner, logo, phone numbers, menu) and `footer.html` (footer and the phone bar) in the new design, and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
 | `site/assets/` | Our own CSS and JavaScript (`css/blog.css` is the blog's), and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
-| `site/errors/` | What nginx sends itself when the CMS isn't answering: a "back in a moment" page, and a saved copy of `robots.txt` |
+| `site/errors/` | What nginx sends itself: when the CMS isn't answering, a "back in a moment" page and a saved copy of `robots.txt`; and for a form too big to take (over 30 MB), a page that says so |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
 | `cmd/cleanup/` | The clean-up script that makes `site/` from the WordPress export |
 | `cmd/selfhost/` | Saves the copies in `site/assets/vendor/` |
@@ -286,7 +286,8 @@ part and error page, and `llms.txt`, writes the phone numbers and spells the bra
 spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
 that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the cookie banner comes first in the
 header, hidden, with its switch and an ID for each tag, and "Accept all" and "Reject all" looking the same; that the
-footer has Cookie Settings; and that the consent script names nothing on other sites but the tags.
+footer has Cookie Settings; and that the consent script names nothing on other sites but the tags. And that the quote form says and checks the CMS's
+and nginx's limits: 25 MB a file, and 10 files and 30 MB a form.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
@@ -295,7 +296,7 @@ front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`
 - WordPress's old addresses: the ones by ID reach the CMS, and the sign-in addresses and missing files in its
   folders are 404s from nginx;
 - what the CMS is sent: the address, Host with its port, the visitor's address, and no compression;
-- the size limits for forms and pages;
+- the size limits for forms and pages, and the page nginx sends for a form over them;
 - the "back in a moment" page when the CMS doesn't answer, and the saved `robots.txt`;
 - that `/llms.txt` is the file here, as UTF-8 text.
 
