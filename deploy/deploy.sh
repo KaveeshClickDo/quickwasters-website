@@ -19,7 +19,8 @@
 #
 # Settings: deploy/deploy.env (git leaves it out; deploy.env.example lists them) or the environment. --dry-run makes
 # the config and prints what would run on the server, and changes nothing. --no-check skips the checks, for a first
-# deploy before the site has its certificate.
+# deploy before the site has its certificate. SITE_GUARD=0 is the real site: no password and no noindex header, and
+# the tracking tags on (the cookie banner's switch, cmd/serverconf).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -f deploy/deploy.env ]; then
@@ -95,7 +96,9 @@ status() {
 	curl -s -o /dev/null -w '%{http_code}' --max-time 15 --resolve "$HOST:443:127.0.0.1" $2 "https://$HOST$1" || true
 }
 # checks: with the guard, a visitor without the password gets 401 and every answer says noindex; behind the password
-# (or with no guard) the pages answer 200. /blog/ comes from the CMS, so it's only reported.
+# (or with no guard) the pages answer 200, and the cookie banner's switch says TAGS (off on the test site, on on the
+# real one; left out for a release from before the banner, and on a rollback). /blog/ comes from the CMS, so it's only
+# reported.
 checks() {
 	bad=""
 	if [ "$GUARD" = 1 ]; then
@@ -108,6 +111,10 @@ checks() {
 			got=$(status "$page" "$AUTH_OPT")
 			[ "$got" = 200 ] || bad="$bad; $page answered $got"
 		done
+		if [ -n "${TAGS:-}" ]; then
+			curl -s --max-time 15 --resolve "$HOST:443:127.0.0.1" $AUTH_OPT "https://$HOST/" | grep -q "data-tags='$TAGS'" ||
+				bad="$bad; the cookie banner's switch doesn't say $TAGS"
+		fi
 		got=$(status /blog/ "$AUTH_OPT")
 		[ "$got" = 200 ] || echo "note: /blog/ answered $got (is the CMS running?)" >&2
 	else
@@ -189,10 +196,14 @@ short=$(git rev-parse --short=12 "$commit")
 rel="$(date -u +%Y%m%d-%H%M%S)-$short"
 conf=$(mktemp)
 trap 'rm -f "$conf"' EXIT
-guard=true
+guard=true tags=on
 [ "$SITE_GUARD" = 1 ] || guard=false
+[ "$SITE_GUARD" = 0 ] || tags=off
 git show "$commit:nginx/site.conf" | go run ./cmd/serverconf -host "$SITE_HOST" -guard="$guard" -from "$short" >"$conf"
-echo "website: $short ($(git log -1 --format=%s "$commit")) to $DEPLOY_HOST as $SITE_HOST, guard $SITE_GUARD"
+echo "website: $short ($(git log -1 --format=%s "$commit")) to $DEPLOY_HOST as $SITE_HOST, guard $SITE_GUARD, tracking tags $tags"
+# The checks look for the cookie banner's switch only in a release that has the banner.
+want_tags=""
+if git show "$commit:site/parts/header.html" 2>/dev/null | grep -q "data-tags="; then want_tags=$tags; fi
 
 url=""
 [ "$upload" = 1 ] || url=$(archive_url "$commit")
@@ -230,7 +241,7 @@ fi
 
 {
 	common
-	echo "REL=releases/$rel CHECK=$check"
+	echo "REL=releases/$rel CHECK=$check TAGS=$want_tags"
 	cat <<'EOF'
 prev=$(release_of current)
 point current "$REL"

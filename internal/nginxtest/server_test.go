@@ -26,12 +26,11 @@ import (
 	"quickwasters-website/internal/serverconf"
 )
 
-// The server's nginx set-up, as a deploy leaves it on the test site (deploy/deploy.sh, deploy/nginx/): the config
-// made from nginx/site.conf with the guard, the port 80 redirect and the default server. A visitor without the password
-// gets 401, every answer says noindex, the pages work behind the password, port 80 moves to https but for Let's
-// Encrypt's checks, and any other name gets nothing.
-func TestServerSetUp(t *testing.T) {
-	const host = "staging.example.test"
+// serverSetUp runs the server's nginx set-up in Docker, as a deploy leaves it (deploy/deploy.sh, deploy/nginx/): the
+// config made from nginx/site.conf for host, with the test site's guard or without it (the real site), the port 80
+// redirect and the default server. It returns a GET through https to a name at the container, and its port 80.
+func serverSetUp(t *testing.T, host string, guard bool) (get func(name, path, user, pass string) (*http.Response, string, error), http80 string) {
+	t.Helper()
 	dir := t.TempDir()
 	write := func(name, content string) string {
 		p := filepath.Join(dir, name)
@@ -40,7 +39,7 @@ func TestServerSetUp(t *testing.T) {
 		}
 		return p
 	}
-	conf, err := serverconf.Make(read(t, filepath.Join("nginx", "site.conf")), serverconf.Options{Host: host, Guard: true, From: "test"})
+	conf, err := serverconf.Make(read(t, filepath.Join("nginx", "site.conf")), serverconf.Options{Host: host, Guard: guard, From: "test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,11 +77,10 @@ func TestServerSetUp(t *testing.T) {
 		addr, _, _ := strings.Cut(docker(t, "port", id, p+"/tcp"), "\n")
 		return strings.TrimSpace(addr)
 	}
-	https, http80 := port("443"), port("80")
-
-	// The site's name, reached at the container's port, with the throwaway certificate trusted.
-	client := func(name string) *http.Client {
-		return &http.Client{Timeout: 10 * time.Second,
+	https := port("443")
+	get = func(name, path, user, pass string) (*http.Response, string, error) {
+		// The name, reached at the container's port, with the throwaway certificate trusted.
+		client := &http.Client{Timeout: 10 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 			Transport: &http.Transport{
 				TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: name},
@@ -90,41 +88,59 @@ func TestServerSetUp(t *testing.T) {
 					return (&net.Dialer{}).DialContext(ctx, network, https)
 				},
 			}}
-	}
-	get := func(path, user, pass string) (*http.Response, string) {
-		t.Helper()
-		req, _ := http.NewRequest(http.MethodGet, "https://"+host+path, nil)
+		req, _ := http.NewRequest(http.MethodGet, "https://"+name+path, nil)
 		if user != "" {
 			req.SetBasicAuth(user, pass)
 		}
 		var resp *http.Response
+		var err error
 		for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(300 * time.Millisecond) {
-			if resp, err = client(host).Do(req); err == nil || time.Now().After(deadline) {
+			if resp, err = client.Do(req); err == nil || name != host || time.Now().After(deadline) {
 				break
 			}
 		}
 		if err != nil {
-			t.Fatalf("GET %s: %v", path, err)
+			return nil, "", err
 		}
 		defer resp.Body.Close()
 		body, _ := io.ReadAll(resp.Body)
-		return resp, string(body)
+		return resp, string(body), nil
+	}
+	return get, port("80")
+}
+
+// The test site: a visitor without the password gets 401, every answer says noindex, the pages work behind the
+// password with the cookie banner's switch saying off, port 80 moves to https but for Let's Encrypt's checks, and any
+// other name gets nothing.
+func TestServerSetUp(t *testing.T) {
+	const host = "staging.example.test"
+	get, http80 := serverSetUp(t, host, true)
+	must := func(path, user, pass string) (*http.Response, string) {
+		t.Helper()
+		resp, body, err := get(host, path, user, pass)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		return resp, body
 	}
 
-	resp, _ := get("/", "", "")
+	resp, _ := must("/", "", "")
 	if resp.StatusCode != 401 || resp.Header.Get("X-Robots-Tag") != "noindex, nofollow, noarchive" || !strings.Contains(resp.Header.Get("WWW-Authenticate"), "Quick Wasters test site") {
 		t.Errorf("without the password: %d, %v", resp.StatusCode, resp.Header)
 	}
-	if resp, _ := get("/", "qwtest", "wrong"); resp.StatusCode != 401 {
+	if resp, _ := must("/", "qwtest", "wrong"); resp.StatusCode != 401 {
 		t.Errorf("a wrong password: %d", resp.StatusCode)
 	}
 	for _, path := range []string{"/", "/about-us/", "/assets/css/qw-parts.css"} {
-		resp, body := get(path, "qwtest", "test-pass")
+		resp, body := must(path, "qwtest", "test-pass")
 		if resp.StatusCode != 200 || resp.Header.Get("X-Robots-Tag") != "noindex, nofollow, noarchive" {
 			t.Errorf("GET %s with the password: %d, %v", path, resp.StatusCode, resp.Header)
 		}
 		if strings.HasSuffix(path, "/") && !strings.Contains(body, `class="qw-header"`) {
 			t.Errorf("GET %s: the shared header wasn't put in", path)
+		}
+		if strings.HasSuffix(path, "/") && !strings.Contains(body, "data-tags='off'") {
+			t.Errorf("GET %s: the cookie banner's switch should say off on the test site", path)
 		}
 	}
 
@@ -144,8 +160,27 @@ func TestServerSetUp(t *testing.T) {
 	if resp, err := ask("148.251.0.1", "/"); err == nil {
 		t.Errorf("another name on port 80 got an answer: %d", resp.StatusCode)
 	}
-	if _, err := client("other.example.test").Get("https://other.example.test/"); err == nil {
+	if _, _, err := get("other.example.test", "/", "", ""); err == nil {
 		t.Error("another name on port 443 got an answer")
+	}
+}
+
+// The real site, as a deploy with SITE_GUARD=0 leaves it: no password and no noindex header, and the cookie banner's
+// switch says on, so the tracking tags load once a visitor agrees.
+func TestServerSetUpRealSite(t *testing.T) {
+	const host = "www.example.test"
+	get, _ := serverSetUp(t, host, false)
+	for _, path := range []string{"/", "/about-us/", "/house-clearance/"} {
+		resp, body, err := get(host, path, "", "")
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		if resp.StatusCode != 200 || resp.Header.Get("X-Robots-Tag") != "" || resp.Header.Get("WWW-Authenticate") != "" {
+			t.Errorf("GET %s: %d, %v (want 200 with no password and no noindex)", path, resp.StatusCode, resp.Header)
+		}
+		if !strings.Contains(body, "data-tags='on'") || strings.Contains(body, "data-tags='off'") {
+			t.Errorf("GET %s: the cookie banner's switch should say on on the real site", path)
+		}
 	}
 }
 

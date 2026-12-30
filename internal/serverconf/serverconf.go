@@ -1,6 +1,7 @@
 // Package serverconf makes the server's nginx config from nginx/site.conf, the config the repo's tests check: the
 // same server block, listening on 443 with the site's certificate, named for the site's address, serving the current
-// release's files, and, for a test site, including the guard (a password and a noindex header on everything).
+// release's files, and, for a test site, including the guard (a password and a noindex header on everything). The
+// real site's turns the tracking tags on instead (TagsOn).
 package serverconf
 
 import (
@@ -16,10 +17,16 @@ const (
 	GuardFile = "/etc/nginx/snippets/qw-guard.conf"
 )
 
+// TagsOn goes in the real site's config only. It sets the variable that the cookie banner's switch prints
+// (cleanup.TagsSwitch), so the banner says "on" and assets/js/qw-consent.js loads the tags the visitor agrees to.
+// The test site's config and nginx/site.conf on this PC leave it out, so their banner says "off" and no visit there
+// reaches the tags' accounts.
+const TagsOn = "    set $qw_tags on;"
+
 // Options say whom the config is for.
 type Options struct {
 	Host  string // the site's address, such as staging.quickwasters.co.uk
-	Guard bool   // include the test site's guard
+	Guard bool   // include the test site's guard; without it (the real site), turn the tracking tags on
 	From  string // what site.conf was taken from (a commit), for the first line
 }
 
@@ -39,6 +46,8 @@ func Make(siteConf string, o Options) (string, error) {
 	}
 	if o.Guard {
 		listen = append(listen, "    include "+GuardFile+";")
+	} else {
+		listen = append(listen, TagsOn)
 	}
 	swaps := []struct {
 		from string
