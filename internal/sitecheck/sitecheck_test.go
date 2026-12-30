@@ -822,6 +822,90 @@ func TestParts(t *testing.T) {
 	}
 }
 
+// The cookie banner is the first thing in the header part, so every page and blog page has it, and keyboards and
+// screen readers reach it before the skip link. It's hidden until qw-consent.js shows it, carries the switch nginx
+// fills in and an ID for each tag, and gives "Accept all" and "Reject all" the same look. The script is loaded with
+// the header's, and the footer has Cookie Settings, hidden until the script shows it.
+func TestCookieBanner(t *testing.T) {
+	header := part(t, "header.html")
+	toks := htmlscan.Scan(header)
+	var banner htmlscan.Token
+	for _, tok := range toks {
+		if tok.Kind == htmlscan.StartTag {
+			banner = tok
+			break
+		}
+	}
+	if id, _ := banner.Attr("id"); banner.Name != "section" || id != "qw-consent" {
+		t.Fatalf(`parts/header.html should start with the cookie banner, <section id="qw-consent">, not <%s id=%q>`, banner.Name, id)
+	}
+	if _, ok := banner.Attr("hidden"); !ok {
+		t.Error("the banner should be hidden until the script shows it")
+	}
+	if v, _ := banner.Attr("data-tags"); v != cleanup.TagsSwitch {
+		t.Errorf("the banner's data-tags is %q, want %q", v, cleanup.TagsSwitch)
+	}
+	if n := bytes.Count(header, []byte(cleanup.TagsSwitch)); n != 1 {
+		t.Errorf("parts/header.html has the switch %d times, want once", n)
+	}
+	for attr, valid := range map[string]*regexp.Regexp{
+		"data-ga4":    regexp.MustCompile(`^G-[A-Z0-9]{6,12}$`), // a Google Analytics 4 measurement ID
+		"data-clicky": regexp.MustCompile(`^[0-9]{6,12}$`),      // a Clicky site ID
+		"data-pixel":  regexp.MustCompile(`^[0-9]{15,16}$`),     // a Facebook Pixel ID
+	} {
+		if v, _ := banner.Attr(attr); !valid.MatchString(v) {
+			t.Errorf("the banner's %s is %q, which isn't that tag's ID", attr, v)
+		}
+	}
+	buttons := map[string]string{} // data-qw-consent: class
+	for _, tok := range toks {
+		if action, ok := tok.Attr("data-qw-consent"); ok && tok.Kind == htmlscan.StartTag && tok.Name == "button" {
+			buttons[action], _ = tok.Attr("class")
+		}
+	}
+	for _, action := range []string{"all", "none", "choose", "save"} {
+		if _, ok := buttons[action]; !ok {
+			t.Errorf("the banner has no button for %q", action)
+		}
+	}
+	if buttons["all"] != buttons["none"] {
+		t.Errorf("Accept all (%q) and Reject all (%q) should look the same", buttons["all"], buttons["none"])
+	}
+	scripts := 0
+	for _, tok := range toks {
+		if tok.Kind == htmlscan.StartTag && tok.Name == "script" && strings.HasPrefix(loads(tok), "/assets/js/qw-consent.js?") {
+			scripts++
+		}
+	}
+	if scripts != 1 {
+		t.Errorf("parts/header.html loads qw-consent.js %d times, want once", scripts)
+	}
+	settings := 0
+	for _, tok := range htmlscan.Scan(part(t, "footer.html")) {
+		if _, hidden := tok.Attr("hidden"); tok.Kind == htmlscan.StartTag && tok.HasClass("qw-footer-cookies") && hidden {
+			settings++
+		}
+	}
+	if settings != 1 {
+		t.Error("the footer should have Cookie Settings (.qw-footer-cookies) once, hidden until the script shows it")
+	}
+}
+
+// The consent script is the one place the tracking tags' addresses are written: no page or part names them (the
+// tracking check in TestNothingNeedsWordPress), and the script loads nothing else from other sites.
+func TestConsentScriptLoadsOnlyTheTags(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(site, "assets", "js", "qw-consent.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := regexp.MustCompile("(?:https?:)?//[a-z0-9.-]+\\.[a-z]{2,}[^\"'`\\s)]*").FindAllString(string(b), -1)
+	slices.Sort(got)
+	want := []string{"https://connect.facebook.net/en_US/fbevents.js", "https://static.getclicky.com/js", "https://www.googletagmanager.com/gtag/js?id="}
+	if !slices.Equal(got, want) {
+		t.Errorf("qw-consent.js names %q on other sites, want only the tags' %q", got, want)
+	}
+}
+
 // loads returns the address a stylesheet link or script tag loads, or "".
 func loads(tok htmlscan.Token) string {
 	var addr string
@@ -914,11 +998,10 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 
 // Other sites the pages still load from, each for a reason. Everything else a page loads comes from the site.
 var outsideAllowed = []struct{ tag, prefix string }{
-	{"iframe", "https://www.youtube.com/embed/"},    // videos, played by YouTube
-	{"iframe", "//www.youtube.com/embed/"},          //
-	{"iframe", "https://www.google.com/maps/"},      // the map on the contact page
-	{"iframe", "https://www.facebook.com/plugins/"}, // the footer's like button, until the cookie choices are made
-	{"img", "https://lh3.googleusercontent.com/"},   // reviewers' photos in the reviews widget, as Google shows them
+	{"iframe", "https://www.youtube.com/embed/"},  // videos, played by YouTube
+	{"iframe", "//www.youtube.com/embed/"},        //
+	{"iframe", "https://www.google.com/maps/"},    // the map on the contact page
+	{"img", "https://lh3.googleusercontent.com/"}, // reviewers' photos in the reviews widget, as Google shows them
 }
 
 // Attributes through which a tag makes the browser load something.

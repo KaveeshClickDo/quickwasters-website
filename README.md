@@ -34,7 +34,7 @@ two together isn't set up for Linux yet.
 | Folder | What it is |
 |---|---|
 | `site/` | Everything nginx serves: one folder per page (`/house-clearance/` is `site/house-clearance/index.html`), the shared parts, and the images, stylesheets and scripts the pages and blog posts use, at their old addresses (`/wp-content/…`) |
-| `site/parts/` | The shared parts, written by hand: `header.html` (logo, phone numbers, menu) and `footer.html` (footer and the phone bar) in the new design, and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
+| `site/parts/` | The shared parts, written by hand: `header.html` (the cookie banner, logo, phone numbers, menu) and `footer.html` (footer and the phone bar) in the new design, and `schema.html` (the business and the website as structured data); and for the pages the CMS draws, `head.html`, `blog-quote.html` and `blog-sidebar.html` (below) |
 | `site/assets/` | Our own CSS and JavaScript (`css/blog.css` is the blog's), and in `vendor/` the site's copies of the fonts and files its pages used to load from other sites |
 | `site/errors/` | What nginx sends itself when the CMS isn't answering: a "back in a moment" page, and a saved copy of `robots.txt` |
 | `nginx/` | `site.conf`, the server config used both here and on the server; `cms-upstream.dev.conf` says where the CMS is in development |
@@ -169,8 +169,30 @@ browser fetches only what a page's text needs), with the font files' addresses c
 | `fonts/`: Open Sans, Oswald, Raleway, Karla, Poppins, Roboto and Anton | Google Fonts; Roboto also from Bunny Fonts | SIL Open Font License 1.1 |
 | `animate.css/4.1.1/` | cdnjs | MIT (Animate.css) |
 
-Still from other sites, on purpose: YouTube videos, the map on the contact page and the footer's Facebook like
-button (each in a frame), and reviewers' photos in the reviews widget.
+Still from other sites, on purpose: YouTube videos and the map on the contact page (each in a frame), reviewers'
+photos in the reviews widget, and, once a visitor agrees, the tracking tags (below).
+
+## Cookie choices and tracking
+The live site's tracking tags come back with the same IDs, but only after the visitor agrees. UK law (PECR, as the
+Data (Use and Access) Act 2025 changed it from 5 February 2026) needs consent for advertising tags. Statistics may
+be counted without asking only if they're used for nothing else, which Google Analytics' own settings decide, so
+the site asks for every tag.
+
+- The banner is the first thing in the header part, so every page and blog page has it, before the skip link. It
+  offers "Accept all" and "Reject all", which look the same, and "Choose cookies": statistics and advertising as
+  separate choices, both off. "Cookie Settings" in the footer opens it again.
+- `site/assets/js/qw-consent.js` keeps the choice in one cookie, `qw_consent` (such as `1.s1.a0`: the version, then
+  statistics and advertising), for 180 days, and loads the chosen tags. Statistics loads Google Analytics 4 and Clicky;
+  advertising loads the Facebook Pixel and lets Google's advertising features run (Google's consent mode: with
+  statistics alone, GA4 runs with them off). Nothing is set before a choice. Turning a kind off removes its tags'
+  cookies, and the page starts again if one of its tags was running. Raise `VERSION` in the script when the tags
+  change, so every visitor is asked again.
+- The tags' IDs are on the banner, one attribute each (`data-ga4`, `data-clicky`, `data-pixel`); taking an attribute
+  out drops its tag. They aren't secrets: every visitor's browser gets them. The script is the one place the tags'
+  addresses are written.
+- The tags load only where the server turns them on. The banner's `data-tags` is an SSI line (`cleanup.TagsSwitch`)
+  that nginx fills in: "on" where the server's config sets `$qw_tags`, "off" everywhere else. Nothing sets it yet, so
+  every copy of the site says off, and the script only writes in the browser console what a choice would have loaded.
 
 ## Versions of the site's own stylesheets and scripts
 nginx lets browsers keep stylesheets, scripts and pictures for a week. So that a changed file still reaches every
@@ -257,7 +279,9 @@ live addresses and en-GB, and has no ratings, products or WordPress author pages
 answers the page shows, word for word (punctuation aside). And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
 spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
-that the sitemaps match the pages, and that `llms.txt` lists the pages.
+that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the cookie banner comes first in the
+header, hidden, with its switch and an ID for each tag, and "Accept all" and "Reject all" looking the same; that the
+footer has Cookie Settings; and that the consent script names nothing on other sites but the tags.
 
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:

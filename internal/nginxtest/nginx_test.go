@@ -22,6 +22,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"quickwasters-website/internal/cleanup"
 )
 
 // root is the repo's folder, seen from this package.
@@ -29,13 +31,15 @@ const root = "../.."
 
 func TestSiteConf(t *testing.T) {
 	s := start(t)
-	header, footer := read(t, "site/parts/header.html"), read(t, "site/parts/footer.html")
+	// In development nothing sets $qw_tags, so the cookie banner's switch says off and the tracking tags stay off.
+	header := strings.Replace(read(t, "site/parts/header.html"), cleanup.TagsSwitch, "off", 1)
+	footer := read(t, "site/parts/footer.html")
 
 	// whole checks that nginx filled in the shared parts.
 	whole := func(t *testing.T, path string, r response) {
 		t.Helper()
 		if !strings.Contains(r.body, header) || !strings.Contains(r.body, footer) {
-			t.Errorf("%s: the header or the footer is missing", path)
+			t.Errorf("%s: the header or the footer is missing (or the cookie banner's switch doesn't say off)", path)
 		}
 		if strings.Contains(r.body, "<!--#") {
 			t.Errorf("%s: an include line is left in the page", path)
