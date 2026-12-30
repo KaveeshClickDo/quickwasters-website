@@ -281,6 +281,11 @@ func TestSiteConf(t *testing.T) {
 		if r := s.do(t, http.MethodPost, "/some-page/", big, nil); r.status != http.StatusRequestEntityTooLarge {
 			t.Errorf("2 MiB to a page = %d, want 413", r.status)
 		}
+		// Over 30 MiB a form doesn't reach the CMS: nginx answers with the site's page, not its own.
+		tooBig := read(t, "site/errors/too-big.html")
+		if r := s.do(t, http.MethodPost, "/api/forms/quote", bytes.Repeat([]byte("x"), 31<<20), nil); r.status != http.StatusRequestEntityTooLarge || r.body != tooBig {
+			t.Errorf("31 MiB to a form = %d, want 413 and site/errors/too-big.html", r.status)
+		}
 	})
 
 	t.Run("when the CMS doesn't answer", func(t *testing.T) {

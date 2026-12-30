@@ -891,6 +891,55 @@ func TestCookieBanner(t *testing.T) {
 	}
 }
 
+// The quote form says and checks the limits the CMS and nginx hold it to (the CMS's web/forms.go: maxFileBytes,
+// maxFiles and maxUploadBytes; nginx/site.conf: client_max_body_size for /api/), so a form over them is held back in
+// the browser instead of failing once sent, and nginx answers one that gets past with the site's own page.
+func TestQuoteFormLimits(t *testing.T) {
+	const fileBytes, maxFiles, formBytes = "26214400", "10", "31457280" // 25 MiB, 10 files, 30 MiB
+	b := pages(t)["quote-price/index.html"]
+	inForm, forms, inputs := false, 0, 0
+	for _, tok := range htmlscan.Scan(b) {
+		switch {
+		case tok.Kind == htmlscan.StartTag && tok.Name == "form":
+			action, _ := tok.Attr("action")
+			if inForm = action == "/api/forms/quote"; inForm {
+				forms++
+				if v, _ := tok.Attr("data-max-files"); v != maxFiles {
+					t.Errorf("the quote form's data-max-files is %q, want %s (the CMS's maxFiles)", v, maxFiles)
+				}
+				if v, _ := tok.Attr("data-max-total"); v != formBytes {
+					t.Errorf("the quote form's data-max-total is %q, want %s (30 MiB, the CMS's and nginx's)", v, formBytes)
+				}
+			}
+		case tok.Kind == htmlscan.EndTag && tok.Name == "form":
+			inForm = false
+		case inForm && tok.Kind == htmlscan.StartTag && tok.Name == "input":
+			if typ, _ := tok.Attr("type"); typ == "file" {
+				inputs++
+				if v, _ := tok.Attr("data-max-bytes"); v != fileBytes {
+					id, _ := tok.Attr("id")
+					t.Errorf("the quote form's %s has data-max-bytes %q, want %s (25 MiB, the CMS's maxFileBytes)", id, v, fileBytes)
+				}
+			}
+		}
+	}
+	if forms != 1 || inputs != 2 {
+		t.Fatalf("quote-price/index.html: %d quote forms and %d file inputs, want 1 and 2", forms, inputs)
+	}
+	text := pageText(b)
+	if !strings.Contains(text, "25 MB per video and 30 MB in all") || strings.Contains(text, "100 MB") {
+		t.Error("the quote page's video hint should say 25 MB per video and 30 MB in all")
+	}
+	conf, err := os.ReadFile(filepath.Join("..", "..", "nginx", "site.conf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := regexp.MustCompile(`(?s)location /api/ \{(.*?)\n    \}`).FindSubmatch(conf)
+	if api == nil || !bytes.Contains(api[1], []byte("client_max_body_size 30m;")) || !bytes.Contains(api[1], []byte("error_page 413 /errors/too-big.html;")) {
+		t.Error("nginx/site.conf: location /api/ should take 30m and answer 413 with /errors/too-big.html")
+	}
+}
+
 // The consent script is the one place the tracking tags' addresses are written: no page or part names them (the
 // tracking check in TestNothingNeedsWordPress), and the script loads nothing else from other sites.
 func TestConsentScriptLoadsOnlyTheTags(t *testing.T) {
