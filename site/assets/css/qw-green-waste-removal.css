@@ -374,50 +374,23 @@
   margin: 0;
 }
 
-/* SERVICE OPTIONS — reuse the homepage pricing component. */
-.qw-green-waste-removal .qw-green-options {
-  background: var(--qw-green-darker, #11591f);
-  color: #fff;
-  padding-block: var(--qw-green-section-pad);
+/* SERVICE OPTIONS — the homepage pricing component verbatim (same styling and
+   spacing as the Fridge Freezer Removal page's price table). */
+.qw-green-waste-removal .qw-pricing-section {
+  padding-block: clamp(50px, 7vw, 90px) clamp(40px, 5vw, 55px);
 }
 
-.qw-green-options .qw-pricing-heading h2 {
-  color: #fff;
+.qw-green-waste-removal .qw-pricing-table td {
+  font-size: clamp(12px, 1vw, 16px);
 }
 
-.qw-green-options .qw-pricing-subtitle {
+.qw-green-price-note {
   margin: 12px 0 0;
-}
-
-/* The price-factors note sits above the CTA button on this page (reverse of the
-   homepage's pricing footer), so it needs its own gap underneath. */
-.qw-green-options .qw-pricing-footer p {
-  margin: 15px 0 clamp(16px, 1.6vw, 20px);
-}
-
-.qw-green-options .qw-pricing-table {
-  min-width: 0;
-  table-layout: fixed;
-  text-align: left;
-}
-
-.qw-green-options .qw-pricing-table th:first-child {
-  width: 45%;
-}
-
-.qw-green-options .qw-pricing-table th,
-.qw-green-options .qw-pricing-table td {
-  padding: clamp(10px, 1.1vw, 18px);
-  overflow-wrap: anywhere;
-}
-
-.qw-green-options .qw-pricing-table td:first-child {
-  font-weight: 600;
-}
-
-.qw-green-options .qw-pricing-table td:last-child {
-  color: var(--qw-ink-soft, #303d33);
-  font-weight: 400;
+  color: #d9e6d9;
+  text-align: center;
+  font-size: clamp(12px, .95vw, 15px);
+  line-height: 1.5;
+  justify-self: center;
 }
 
 /* RESPONSIVE */
@@ -453,15 +426,6 @@
 
   .qw-green-matter {
     flex-direction: row;
-  }
-
-  .qw-green-options .qw-pricing-table th,
-  .qw-green-options .qw-pricing-table td {
-    padding: 10px 8px;
-  }
-
-  .qw-green-options .qw-pricing-table th:first-child {
-    width: 50%;
   }
 }
 
