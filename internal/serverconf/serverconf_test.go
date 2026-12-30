@@ -3,8 +3,11 @@ package serverconf
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+
+	"quickwasters-website/internal/cleanup"
 )
 
 // The repo's own nginx/site.conf, made for a test site and for the real one.
@@ -29,9 +32,23 @@ func TestMake(t *testing.T) {
 			t.Errorf("the config still has %q", gone)
 		}
 	}
+	if strings.Contains(conf, TagsOn) {
+		t.Error("the test site's config turns the tracking tags on")
+	}
 	real, err := Make(string(src), Options{Host: "www.example.test"})
 	if err != nil || strings.Contains(real, "qw-guard") {
 		t.Fatalf("the real site's config: %v, guard included: %v", err, strings.Contains(real, "qw-guard"))
+	}
+	if n := strings.Count(real, TagsOn); n != 1 {
+		t.Errorf("the real site's config has %q %d times, want once", TagsOn, n)
+	}
+}
+
+// TagsOn sets the variable the cookie banner's switch prints, so "on" reaches the banner on the real site only.
+func TestTagsOnSetsTheSwitch(t *testing.T) {
+	m := regexp.MustCompile(`var="([a-z_]+)"`).FindStringSubmatch(cleanup.TagsSwitch)
+	if m == nil || TagsOn != "    set $"+m[1]+" on;" {
+		t.Errorf("TagsOn (%q) doesn't set the variable the switch prints (%q)", TagsOn, cleanup.TagsSwitch)
 	}
 }
 

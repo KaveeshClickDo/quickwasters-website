@@ -191,8 +191,10 @@ the site asks for every tag.
   out drops its tag. They aren't secrets: every visitor's browser gets them. The script is the one place the tags'
   addresses are written.
 - The tags load only where the server turns them on. The banner's `data-tags` is an SSI line (`cleanup.TagsSwitch`)
-  that nginx fills in: "on" where the server's config sets `$qw_tags`, "off" everywhere else. Nothing sets it yet, so
-  every copy of the site says off, and the script only writes in the browser console what a choice would have loaded.
+  that nginx fills in: "on" where the server's config sets `$qw_tags`, "off" everywhere else. Only the real site's config
+  sets it (`serverconf.TagsOn`): a deploy with `SITE_GUARD=0`, the same setting that leaves out the test site's password
+  and noindex header (below). So at launch one setting changes all three. The test site and this PC say off, and there
+  the script only writes in the browser console what a choice would have loaded.
 
 ## Versions of the site's own stylesheets and scripts
 nginx lets browsers keep stylesheets, scripts and pictures for a week. So that a changed file still reaches every
@@ -242,10 +244,12 @@ Its settings are in `deploy/deploy.env`, which git leaves out (`deploy.env.examp
 the site's address, whether the test site's guard is on, and the test password for the checks. No address is in the
 repo. Each deploy is a new release folder on the server (`/srv/qw/website/releases/`), with `site/`, `nginx/` and
 `server.conf`, the config `cmd/serverconf` makes from `nginx/site.conf`: the same server block on 443 with the
-site's certificate, its name, the release's files, and for a test site the guard. nginx's
+site's certificate, its name, the release's files, and for a test site the guard, or for the real site the line that
+turns the tracking tags on (above). nginx's
 `/etc/nginx/conf.d/20-qw-site.conf` links to `current/server.conf`, so files and config change together. The
 `current` link moves only once nginx accepts the config; after the reload the site is checked through https on the
-server, and if a check fails the release before comes back. The last 5 releases are kept.
+server (the guard, the pages, and the cookie banner's switch saying off on a test site and on on the real one), and
+if a check fails the release before comes back. The last 5 releases are kept.
 
 The release's files (about 250 MB) don't cross this PC's connection. The server downloads the commit's archive from
 GitHub, where the repo is public, and the release goes on only if the fingerprint of what it downloaded is the same
@@ -258,7 +262,8 @@ as `--upload` always sends them.
 port 80 (`10-qw-redirect.conf`: certificate checks, and everything else to https), any other name or the bare
 address (`99-qw-default.conf`: no answer), and the test site's guard (`qw-guard.conf`: a password, and a noindex
 header on every answer). `deploy/qw-website.sudoers` is all the deploy user may run as root: `nginx -t` and reloading
-nginx. A check (`TestServerSetUp`, with nginx) runs this set-up in Docker on every change. To try the script without
+nginx. Two checks (`TestServerSetUp` and `TestServerSetUpRealSite`, with nginx) run this set-up in Docker on every change, for
+a test site and for the real one. To try the script without
 the server, `DEPLOY_STANDIN=<container>` runs its server side in a local container instead of over ssh.
 
 ## Checks
