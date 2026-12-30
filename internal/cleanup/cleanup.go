@@ -31,6 +31,10 @@ const (
 	// main content" link goes to it.
 	MainStart = `<main id="qw-main">`
 	MainEnd   = `</main>`
+	// TagsSwitch is the cookie banner's data-tags, at the top of the header part. nginx writes "on" in its place where
+	// the server's config sets $qw_tags, and "off" everywhere else: assets/js/qw-consent.js loads the tracking tags only
+	// where it says "on" (README, "Cookie choices and tracking").
+	TagsSwitch = `<!--# echo var="qw_tags" default="off" -->`
 )
 
 // OwnParts are the parts in site/parts, all written by hand. header.html and footer.html are the new design's header
