@@ -1,0 +1,655 @@
+/* Green Waste Removal — the hero is cloned from Contact Us' .qw-reach-hero (same
+   markup pattern, renamed to .qw-green-hero*). The process, why-choose-us, FAQ and
+   final CTA sections reuse the homepage's .qw-process-section / .qw-why-section / .qw-faq /
+   .qw-contact-section components verbatim, with page-specific copy — only the hero and the
+   bespoke sections below (service introduction, what we remove, bigger picture) need styles here. */
+
+/* =========================================
+   HERO
+========================================= */
+.qw-green-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(400px, 35vw, 780px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 9vw, 162px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-green-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-green-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-green-hero-inner {
+  width: 100%;
+}
+
+.qw-green-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill, 999px);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-green-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.qw-green-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-green-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-green-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 850px);
+  color: #fff;
+  font-size: clamp(58px, 4.2vw, 75px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-green-hero-lede {
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
+  max-width: clamp(420px, 34vw, 610px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+.qw-green-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-green-hero-cta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.qw-green-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-green-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-green-wave-white {
+  fill: #fff;
+}
+
+/* Preserve the supplied fixed, floating header behaviour on this page. */
+.qw-green-waste-removal .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 850px) {
+  .qw-green-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-green-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-green-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-green-hero {
+    min-height: 220px;
+  }
+
+  .qw-green-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-green-hero-image {
+    object-position: 65% center;
+  }
+}
+
+/* Green Waste Removal — below-hero overrides only.
+   Load after qw-green-waste-removal.css. All hero rules remain untouched. */
+
+.qw-green-waste-removal #qw-main {
+  --qw-green-section-pad: clamp(46px, 5vw, 85px);
+  --qw-green-gap: clamp(25px, 4vw, 68px);
+}
+
+/* SERVICE INTRODUCTION */
+.qw-green-waste-removal .qw-green-intro {
+  background: #fff;
+  padding-block: var(--qw-green-section-pad);
+}
+
+.qw-green-waste-removal .qw-green-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--qw-green-gap);
+}
+
+.qw-green-intro-copy {
+  min-width: 0;
+}
+
+.qw-green-intro-copy .qw-clearance-eyebrow {
+  margin: 0 0 clamp(10px, .8vw, 15px);
+  color: var(--qw-green, #198b32);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-green-waste-removal .qw-green-intro-copy h2 {
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(36px, 3.8vw, 64px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0;
+}
+
+.qw-green-waste-removal .qw-green-intro-copy p:not(.qw-clearance-eyebrow) {
+  margin: clamp(13px, 1.3vw, 22px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.6;
+}
+
+/* Reuse the process component's corner accents and dotted pattern. */
+.qw-green-waste-removal .qw-green-intro-photo {
+  --qw-process-dark: #194c30;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  margin: 12px 4%;
+  overflow: visible;
+  border-radius: 0;
+}
+
+.qw-green-waste-removal .qw-green-intro-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 478 / 295;
+  object-fit: cover;
+  border-radius: clamp(12px, 1.4vw, 22px);
+}
+
+/* WHAT WE REMOVE */
+.qw-green-waste-removal .qw-green-scope {
+  background: #f0f6f1;
+  padding-block: var(--qw-green-section-pad);
+}
+
+.qw-green-scope .qw-clearance-heading {
+  text-align: left;
+}
+
+.qw-green-waste-removal .qw-green-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-green-waste-removal .qw-green-scope-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 20px);
+  min-width: 0;
+  padding: clamp(20px, 2vw, 30px);
+  background: #fff;
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: clamp(10px, 1vw, 16px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-green-waste-removal .qw-green-scope-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.8vw, 64px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-green-waste-removal .qw-green-scope-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.qw-green-scope-copy {
+  min-width: 0;
+}
+
+.qw-green-waste-removal .qw-green-scope-card h3 {
+  margin: 0 0 7px;
+  color: #0d1f12;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(17px, 1.35vw, 23px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.qw-green-waste-removal .qw-green-scope-card p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+}
+
+/* WHY US and PROCESS: inherit homepage components. */
+.qw-green-waste-removal .qw-why-heading {
+  text-align: left;
+}
+
+/* HOW GREEN WASTE IS DISPOSED OF RESPONSIBLY — same icon-card layout as other
+   rebuilt pages' "bigger picture" section, renamed for this page. */
+.qw-green-waste-removal .qw-green-matters {
+  background: #fff;
+  padding-block: var(--qw-green-section-pad);
+}
+
+.qw-green-matters-heading {
+  text-align: center;
+}
+
+.qw-green-matters-heading h2 {
+  color: #092616;
+}
+
+.qw-green-matters-intro {
+  max-width: 760px;
+  margin: 0 auto clamp(25px, 3vw, 44px);
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.qw-green-matters-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+}
+
+.qw-green-matter {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding: clamp(20px, 2vw, 32px);
+  border: 1px solid var(--qw-line, #dce2de);
+  background: #fff;
+  border-radius: var(--qw-radius-md, 12px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-green-matter-icon {
+  flex: 0 0 clamp(34px, 3vw, 48px);
+  width: clamp(34px, 3vw, 48px);
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-green-matter h3 {
+  font: 400 clamp(18px, 1.4vw, 24px)/1.15 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0 0 7px;
+}
+
+.qw-green-matter p {
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* SERVICE OPTIONS — the homepage pricing component verbatim (same styling and
+   spacing as the Fridge Freezer Removal page's price table). */
+.qw-green-waste-removal .qw-pricing-section {
+  padding-block: clamp(50px, 7vw, 90px) clamp(40px, 5vw, 55px);
+}
+
+.qw-green-waste-removal .qw-pricing-table td {
+  font-size: clamp(12px, 1vw, 16px);
+}
+
+.qw-green-price-note {
+  margin: 12px 0 0;
+  color: #d9e6d9;
+  text-align: center;
+  font-size: clamp(12px, .95vw, 15px);
+  line-height: 1.5;
+  justify-self: center;
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .qw-green-waste-removal .qw-green-intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .qw-green-waste-removal .qw-green-intro-copy h2 {
+    font-size: clamp(32px, 5vw, 44px);
+  }
+
+  .qw-green-waste-removal .qw-green-scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-green-intro-copy h2 br { display: none; }
+
+  .qw-green-waste-removal .qw-green-scope-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-green-waste-removal .qw-green-scope-card {
+    padding: 18px;
+  }
+
+  .qw-green-matters-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-green-matter {
+    flex-direction: row;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-green-waste-removal .qw-green-scope-card:hover,
+  .qw-green-matter:hover {
+    transform: translateY(-3px);
+    border-color: var(--qw-green, #198b32);
+    box-shadow: 0 8px 20px #0d24160f;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-green-waste-removal .qw-green-scope-card,
+  .qw-green-waste-removal .qw-green-scope-card:hover,
+  .qw-green-matter,
+  .qw-green-matter:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* =========================================
+   BENEFITS OF PROFESSIONAL GREEN WASTE REMOVAL
+========================================= */
+.qw-green-waste-removal .qw-green-benefits {
+  padding-block: var(--qw-green-section-pad, clamp(46px, 5vw, 85px));
+  background: #f0f6f1;
+}
+
+.qw-green-benefits-heading {
+  margin-bottom: clamp(24px, 3vw, 44px);
+  text-align: center;
+}
+
+.qw-green-benefits-heading h2 {
+  color: #0d1f12;
+}
+
+.qw-green-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+}
+
+.qw-green-benefit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1vw, 16px);
+  min-width: 0;
+  padding: clamp(20px, 2vw, 32px);
+  background: #fff;
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: var(--qw-radius-md, 12px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-green-benefit-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.8vw, 64px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-green-benefit-icon svg {
+  display: block;
+  width: 62%;
+  height: 62%;
+}
+
+.qw-green-benefit h3,
+.qw-green-prepare-list h3 {
+  margin: 0;
+  color: #0d1f12;
+  font: 400 clamp(18px, 1.4vw, 24px)/1.2 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.qw-green-benefit p,
+.qw-green-prepare-list p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-green-benefit:hover {
+    transform: translateY(-3px);
+    border-color: var(--qw-green, #198b32);
+    box-shadow: 0 8px 20px #0d24160f;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-green-benefit,
+  .qw-green-benefit:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* =========================================
+   HOW TO PREPARE FOR GREEN WASTE REMOVAL
+========================================= */
+.qw-green-waste-removal .qw-green-prepare {
+  padding-block: var(--qw-green-section-pad, clamp(46px, 5vw, 85px));
+  background: #fff;
+}
+
+.qw-green-prepare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 478fr) minmax(0, 518fr);
+  align-items: center;
+  gap: var(--qw-green-gap, clamp(25px, 4vw, 68px));
+}
+
+.qw-green-prepare-photo.qw-process-frame {
+  --qw-process-dark: #194c30;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  margin: 12px 4%;
+  overflow: visible;
+  border-radius: 0;
+}
+
+.qw-green-prepare-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  border-radius: clamp(12px, 1.4vw, 22px);
+}
+
+.qw-green-prepare-copy {
+  min-width: 0;
+}
+
+.qw-green-prepare-heading .qw-clearance-eyebrow {
+  margin: 0 0 clamp(10px, .8vw, 15px);
+  color: var(--qw-green, #198b32);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-green-prepare-heading h2 {
+  margin: 0;
+  color: #17482e;
+  font: 400 clamp(36px, 3.8vw, 64px)/1.05 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+}
+
+.qw-green-prepare-intro {
+  margin: clamp(13px, 1.3vw, 22px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.6;
+}
+
+.qw-green-prepare-list {
+  list-style: none;
+  margin: clamp(20px, 2vw, 32px) 0 0;
+  padding: 0;
+}
+
+.qw-green-prepare-list li {
+  display: grid;
+  grid-template-columns: clamp(32px, 3vw, 48px) minmax(0, 1fr);
+  gap: clamp(12px, 1.2vw, 20px);
+  align-items: start;
+  padding-block: clamp(15px, 1.4vw, 23px);
+  border-top: 1px solid var(--qw-line, #dce2de);
+}
+
+.qw-green-prepare-list li:last-child {
+  border-bottom: 1px solid var(--qw-line, #dce2de);
+}
+
+.qw-green-prepare-list svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-green-prepare-list h3 {
+  margin-bottom: 7px;
+  color: #17482e;
+}
+
+@media (max-width: 1100px) {
+  .qw-green-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .qw-green-prepare-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .qw-green-prepare-heading h2 {
+    font-size: clamp(32px, 5vw, 44px);
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-green-benefits-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-green-benefit {
+    padding: 18px;
+  }
+}
