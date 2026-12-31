@@ -842,6 +842,20 @@ func TestParts(t *testing.T) {
 	}
 }
 
+// The availability bar's include is in the header part once, straight after the header's skip link, so every page
+// and blog page has it and the skip link stays the header's first link.
+func TestAvailabilityBarInclude(t *testing.T) {
+	header := part(t, "header.html")
+	if n := bytes.Count(header, []byte(cleanup.AvailabilityInclude)); n != 1 {
+		t.Fatalf("parts/header.html has the availability bar's include %d times, want once", n)
+	}
+	skip := []byte(`<a class="qw-skip" href="#qw-main">Skip to main content</a>`)
+	i := bytes.Index(header, skip)
+	if i < 0 || !bytes.HasPrefix(bytes.TrimLeft(header[i+len(skip):], " \t\r\n"), []byte(cleanup.AvailabilityInclude)) {
+		t.Error("the availability bar's include should come straight after the header's skip link")
+	}
+}
+
 // The cookie banner is the first thing in the header part, so every page and blog page has it, and keyboards and
 // screen readers reach it before the skip link. It's hidden until qw-consent.js shows it, carries the switch nginx
 // fills in and an ID for each tag, and gives "Accept all" and "Reject all" the same look. The script is loaded with

@@ -33,6 +33,10 @@ func TestSiteConf(t *testing.T) {
 	s := start(t)
 	// In development nothing sets $qw_tags, so the cookie banner's switch says off and the tracking tags stay off.
 	header := strings.Replace(read(t, "site/parts/header.html"), cleanup.TagsSwitch, "off", 1)
+	// The stand-in has an availability bar up, which nginx writes in the place of its include.
+	const bar = `<div class="qw-availability"><p class="qw-availability-text">Next slot: today 2pm to 4pm</p></div>`
+	bare := strings.Replace(header, cleanup.AvailabilityInclude, "", 1) // the header with no bar
+	header = strings.Replace(header, cleanup.AvailabilityInclude, bar, 1)
 	footer := read(t, "site/parts/footer.html")
 
 	// whole checks that nginx filled in the shared parts.
@@ -57,6 +61,22 @@ func TestSiteConf(t *testing.T) {
 			whole(t, path, r)
 			if schema := read(t, "site/parts/schema.html"); !strings.Contains(r.body, schema) {
 				t.Errorf("%s: the schema part is missing", path)
+			}
+		}
+	})
+
+	t.Run("the availability bar, from the CMS or nothing", func(t *testing.T) {
+		for _, path := range []string{"/", "/house-clearance/", "/blog/"} {
+			if r := s.get(t, path, nil); r.status != http.StatusOK || strings.Count(r.body, bar) != 1 {
+				t.Errorf("%s = %d: the bar isn't there once", path, r.status)
+			}
+			// No bar, the CMS failing, a CMS that doesn't know the address yet, or none answering: the page as it was.
+			for _, how := range []string{"none", "fail", "unknown", "down"} {
+				r := s.get(t, path, http.Header{"X-Bar": {how}})
+				if r.status != http.StatusOK || !strings.Contains(r.body, bare) || strings.Contains(r.body, "qw-availability") ||
+					strings.Contains(r.body, "Page not found") || strings.Contains(r.body, "Internal Server Error") || strings.Contains(r.body, "<!--#") {
+					t.Errorf("%s with %s = %d: want the page with nothing in the bar's place", path, how, r.status)
+				}
 			}
 		}
 	})
@@ -177,6 +197,7 @@ func TestSiteConf(t *testing.T) {
 		for path, want := range map[string]int{
 			"/parts/header.html":         http.StatusNotFound,
 			"/parts/schema.html":         http.StatusNotFound,
+			"/parts/availability.html":   http.StatusNotFound, // the CMS's, through nginx only
 			"/errors/unavailable.html":   http.StatusNotFound,
 			"/.git/config":               http.StatusForbidden,
 			"/.env":                      http.StatusForbidden,

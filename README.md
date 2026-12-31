@@ -90,6 +90,22 @@ parts name, and the tests check that `head.html` loads only stylesheets and scri
 the blog's own). A new stylesheet for the pages needs adding to `head.html` as well, if the header, footer or blog
 uses it.
 
+## The availability bar
+The header part has one more include, straight after its skip link:
+
+```html
+<!--# block name="qw-no-bar" --><!--# endblock --><!--# include virtual="/parts/availability.html" stub="qw-no-bar" -->
+```
+
+It's the availability bar: a line such as "Next slot: today 2pm to 4pm" above the header's card, which the office puts
+up in the CMS's admin until a time they choose. nginx asks the CMS for `/parts/availability.html` with each page
+(`nginx/site.conf`). The CMS answers the line while the bar is up and nothing otherwise, so the bar goes by itself at
+its end. When the CMS has no bar, fails, doesn't know the address yet or doesn't answer within a second, nginx answers
+nothing and the include writes its empty stub: the page is as it was, never with an error page in its header. Like
+the other parts, the address can't be opened on its own. Its look is `.qw-availability` in `qw-parts.css`: as wide as
+the card, white on the dark green (5.4:1). On the home page, where the header floats over the hero, the bar moves the
+card down by its height, and the hero's heading keeps its place.
+
 ## The clean-up script
 The pages come from the static export of the old WordPress site. The script cuts the theme's header and footer out
 of each page and puts the include lines in (the page's own styles from the top of its body and the theme's scripts
@@ -286,7 +302,7 @@ live addresses and en-GB, and has no ratings, products or WordPress author pages
 answers the page shows, word for word (punctuation aside). And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
 spelling mistake, that no image tag lacks an address or an alt attribute, that the privacy page's menu links reach their sections,
-that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the cookie banner comes first in the
+that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the availability bar's include comes straight after the header's skip link. And that the cookie banner comes first in the
 header, hidden, with its switch and an ID for each tag, and "Accept all" and "Reject all" looking the same; that the
 footer has Cookie Settings; and that the consent script names nothing on other sites but the tags. And that the quote form says and checks the CMS's
 and nginx's limits: 25 MB a file, and 10 files and 30 MB a form.
@@ -294,6 +310,8 @@ and nginx's limits: 25 MB a file, and 10 files and 30 MB a form.
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
 - that the pages and the CMS's pages get the shared parts;
+- the availability bar from the CMS, and nothing in its place when the CMS has none, fails, doesn't know the address
+  or doesn't answer;
 - that redirects and the CMS's own answers pass through as they are;
 - WordPress's old addresses: the ones by ID reach the CMS, and the sign-in addresses and missing files in its
   folders are 404s from nginx;

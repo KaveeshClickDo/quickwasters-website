@@ -160,6 +160,24 @@
 	padding-bottom: 0;
 	background: none;
 }
+/* The availability bar: a line such as "Next slot: today 2pm to 4pm" above the header's card, as wide as the card,
+   while the office has one up in the CMS (nginx writes nothing otherwise: README, "The availability bar"). White on
+   the dark green is 5.4:1. */
+.qw-availability {
+	width: calc(100% - 2 * var(--qw-gutter));
+	max-width: 1456px;
+	margin: 0 auto 10px;
+	padding: 8px 16px;
+	border-radius: var(--qw-radius-sm);
+	background: var(--qw-green-dark);
+	color: #fff;
+	text-align: center;
+}
+.qw-availability-text {
+	margin: 0;
+	font: 600 15px/1.35 var(--qw-font);
+	overflow-wrap: anywhere;
+}
 .qw-header-card {
 	position: relative;
 	width: calc(100% - 2 * var(--qw-gutter));
