@@ -78,7 +78,8 @@ clean-up script doesn't write this part: edit it by hand.
 The pages the CMS draws (the blog, the gallery, its 404 page and its form replies) are in the new design (its blog pages). They
 include the same three parts, and four more written for them, since they have no head of their own:
 - `head.html`, in their `<head>`: the new design's fonts and styles at the same addresses as the pages', so a
-  browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles (ported from the
+  browser that has seen a page has them already, the text font's file preloaded as the home page does (without it the
+  cookie banner grew a line when the font arrived, and the page moved), `assets/css/blog.css`, the blog's own styles (ported from the
   design's blog pages, with WordPress's image placement classes and the quote box) and the gallery's (`.qw-gallery-*`:
   each job a card with its before and after photos side by side in one 4:3 frame), and `assets/js/qw-blog.js`,
   which shows a post's "copy link" button and the back-to-top button;
@@ -130,6 +131,14 @@ links to its sections (which all stay shown); image tags with no address go; the
 (`altTexts` in `internal/cleanup/alttext.go`: a few plain words for what each shows, and alt="" for an icon beside
 words that say the same, which screen readers then pass over); and two spelling mistakes are fixed ("Get a Quate" on
 the phone postcode button, and "Rubish"). The pages rebuilt by hand carry their pictures' words themselves.
+
+And it mends markup the export got wrong, which browsers mend in their own way (`markup` in
+`internal/cleanup/markup.go`), so a page says what a browser builds from it: end tags that close nothing go (five, such
+as a stray `</b>` on four area pages and a `</title>` closing a paragraph on the privacy page); empty `id`, `colspan`
+and `rowspan` attributes go (the old table widget wrote thousands, and none is valid); the FAQ accordions' links name
+their panels as the panels' IDs are written (with a capital C, as their `data-target` was); the one link to nowhere
+(`href=""` round an icon) stops being a link; and a field named only by its placeholder gets the placeholder as its
+`aria-label`, which screen readers announce (the area pages' postcode boxes, the privacy page's request form).
 
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling and the description of the one page that had none:
@@ -310,7 +319,11 @@ live addresses and en-GB, and has no ratings, products or WordPress author pages
 answers the page shows, word for word (punctuation aside). And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
 spelling mistake, that no image tag lacks an address or an alt attribute, that the privacy page's menu links reach their sections,
-that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the availability bar's include comes straight after the header's skip link. And that the cookie banner comes first in the
+that the sitemaps match the pages, and that `llms.txt` lists the pages. And that every page and part is well-formed (`cleanup.MarkupErrors`: no end tag that closes nothing or crosses an
+element left open, no element left open, no block inside a paragraph, no link or button inside another, no attribute
+written twice), and that each page with its header and footer gives each ID to one element and has every ID it
+names (a label's `for`, `aria-labelledby`, `aria-controls`, a link to `#id`), with frames titled; the old area
+pages' two postcode boxes keep their shared IDs, which the old theme's stylesheet and script use. And that the availability bar's include comes straight after the header's skip link. And that the cookie banner comes first in the
 header, hidden, with its switch and an ID for each tag, and "Accept all" and "Reject all" looking the same; that the
 footer has Cookie Settings; and that the consent script names nothing on other sites but the tags. And that the quote form says and checks the CMS's
 and nginx's limits: 25 MB a file, and 10 files and 30 MB a form.

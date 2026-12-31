@@ -1211,10 +1211,11 @@ a.qw-mega-title[aria-current="page"] {
 	text-transform: uppercase;
 	color: #0d2416;
 }
+/* The design's #777, a shade darker for 4.5:1 on white (WCAG AA): 4.74:1. */
 .qw-contact-description {
 	margin: clamp(12px, 1vw, 20px) 0 0;
 	max-width: 60ch;
-	color: #777;
+	color: #737373;
 	font-size: clamp(15px, 1.35vw, 19px);
 	line-height: 1.45;
 }

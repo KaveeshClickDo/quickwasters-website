@@ -794,7 +794,9 @@ func shown(t *testing.T) map[string][]byte {
 // The parts are the ones in cleanup.OwnParts, all written by hand, which the clean-up reads for the files they name;
 // a part it doesn't know of would go unchecked. The head of the pages the CMS draws loads only stylesheets and
 // scripts, the same files at the same addresses as the page files (so a browser has them already), plus the blog's
-// own stylesheet; the CMS writes each page's title, description and structured data itself.
+// own stylesheet, and the text font's file the home page preloads too, so the text is drawn in it from the start and
+// nothing moves when it arrives (the cookie banner grew a line); the CMS writes each page's title, description and
+// structured data itself.
 func TestParts(t *testing.T) {
 	known := map[string]bool{}
 	for _, p := range cleanup.OwnParts {
@@ -820,6 +822,17 @@ func TestParts(t *testing.T) {
 			}
 		}
 	}
+	preloaded := map[string]bool{} // the fonts a page file preloads
+	for _, b := range pages(t) {
+		for _, tok := range htmlscan.Scan(b) {
+			if rel, _ := tok.Attr("rel"); tok.Kind == htmlscan.StartTag && tok.Name == "link" && rel == "preload" {
+				if as, _ := tok.Attr("as"); as == "font" {
+					href, _ := tok.Attr("href")
+					preloaded[href] = true
+				}
+			}
+		}
+	}
 	for _, name := range []string{"head.html"} {
 		b := part(t, name)
 		toks := htmlscan.Scan(b)
@@ -827,6 +840,13 @@ func TestParts(t *testing.T) {
 			switch {
 			case tok.Kind == htmlscan.Text && strings.TrimSpace(string(b[tok.Start:tok.End])) == "":
 			case tok.Kind == htmlscan.EndTag && tok.Name == "script":
+			case tok.Kind == htmlscan.StartTag && tok.Name == "link" && func() bool {
+				rel, _ := tok.Attr("rel")
+				as, _ := tok.Attr("as")
+				href, _ := tok.Attr("href")
+				_, cors := tok.Attr("crossorigin")
+				return rel == "preload" && as == "font" && cors && preloaded[href]
+			}():
 			case tok.Kind == htmlscan.StartTag && loads(tok) != "":
 				addr := loads(tok)
 				if path, _, _ := strings.Cut(addr, "?"); !loaded[addr] && path != "/assets/css/blog.css" && path != "/assets/js/qw-blog.js" {
@@ -836,7 +856,7 @@ func TestParts(t *testing.T) {
 					t.Errorf("parts/%s: the script %s has content", name, addr)
 				}
 			default:
-				t.Errorf("parts/%s should hold only stylesheets and scripts, not %q", name, b[tok.Start:min(tok.End, tok.Start+60)])
+				t.Errorf("parts/%s should hold only stylesheets, scripts and a font the pages preload, not %q", name, b[tok.Start:min(tok.End, tok.Start+60)])
 			}
 		}
 	}

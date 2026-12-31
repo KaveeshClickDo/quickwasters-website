@@ -178,6 +178,7 @@ func cleanFragment(src []byte, base *url.URL, log *Log) []byte {
 	src = spelling(src, log)
 	src = emptyImages(src, log)
 	src = altText(src, log)
+	src = markup(src, log)
 	src = privacyMenu(src, log)
 	return src
 }
