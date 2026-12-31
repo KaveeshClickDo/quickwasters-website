@@ -1006,6 +1006,53 @@ func loads(tok htmlscan.Token) string {
 // Files that a stylesheet names and the live site doesn't have either.
 var missingOnLive = map[string]string{}
 
+// The covers' copies for the blog's cards come in pairs, both WebP files, next to a file the blog posts use, and each
+// is smaller than its cover (a cover that's smaller than its copies would be has none); a copy of anything else is one
+// no page or post uses.
+func TestCoverCopies(t *testing.T) {
+	blog := map[string]bool{}
+	for _, f := range cleanup.BlogFiles {
+		blog[f] = true
+	}
+	pairs := 0
+	err := filepath.WalkDir(site, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".w640.webp") && !strings.HasSuffix(p, ".w1080.webp") {
+			return err
+		}
+		rel, _ := filepath.Rel(site, p)
+		rel = "/" + filepath.ToSlash(rel)
+		cover := strings.TrimSuffix(strings.TrimSuffix(rel, ".w640.webp"), ".w1080.webp")
+		if !blog[cover] {
+			return nil // TestFilesAreThereAndUsed reports it as unused
+		}
+		for _, c := range cleanup.CoverCopies(cover) {
+			if _, err := os.Stat(filepath.Join(site, filepath.FromSlash(c))); err != nil {
+				t.Errorf("%s has no %s: a cover's copies come in pairs", rel, c)
+			}
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		if len(b) < 12 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WEBP" {
+			t.Errorf("%s isn't a WebP file", rel)
+		}
+		if st, err := os.Stat(filepath.Join(site, filepath.FromSlash(cover))); err == nil && int64(len(b)) >= st.Size() {
+			t.Errorf("%s is no smaller than its cover", rel)
+		}
+		if strings.HasSuffix(rel, ".w640.webp") {
+			pairs++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pairs == 0 {
+		t.Error("no cover has its copies")
+	}
+}
+
 // Every file a page or part names is in site/, and so is every file those files make a browser ask for (a
 // stylesheet's fonts and images, the scripts Elementor loads by name), and every file the blog posts use, which the
 // CMS draws. And every file in site/ is used that way, or is asked for by browsers (/favicon.ico), search engines
@@ -1020,6 +1067,12 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 	}
 	for _, f := range cleanup.BlogFiles {
 		todo = append(todo, named{f, "the blog posts (internal/cleanup/blog-files.txt)"})
+		// A cover's copies for the blog's cards, when it has them (TestCoverCopies checks they come in pairs).
+		for _, c := range cleanup.CoverCopies(f) {
+			if _, err := os.Stat(filepath.Join(site, filepath.FromSlash(c))); err == nil {
+				todo = append(todo, named{c, "the blog's cards (a copy of " + f + ")"})
+			}
+		}
 	}
 	todo = append(todo, named{"/favicon.ico", "browsers"},
 		named{"/sitemap.xml", "search engines"}, named{"/sitemap-pages.xml", "/sitemap.xml"},

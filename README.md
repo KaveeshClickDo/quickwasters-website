@@ -170,6 +170,13 @@ pages' own files. `internal/cleanup/blog-files.txt` lists them (made from the sa
 import), and the script copies them from the source folders with the pages' files. Images added to posts in the
 CMS are stored by the CMS, not here.
 
+Most covers also have two smaller copies next to them, `<cover>.w640.webp` and `<cover>.w1080.webp`, which the
+blog's cards and sidebar load instead of the cover in full (a post's own page keeps the cover). They were made once by
+the CMS (`go run ./tools/cover-copies -site ../quickwasters-website/site`, with its own WebP encoder, named as it names
+the variants of what it stores), which offers them while both are there. A cover that's smaller than its copies would
+be (a small JPEG already) has none. The checks count the copies as used, and check that they come in pairs, as WebP
+files smaller than their cover.
+
 ## Files from other sites
 The pages used to load their fonts from Google Fonts and Bunny Fonts, animate.css from cdnjs, and one icon from
 Flaticon. The site now has its own copies under `site/assets/vendor/`, and the clean-up points the pages, and the
