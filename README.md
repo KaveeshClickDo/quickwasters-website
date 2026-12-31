@@ -109,8 +109,10 @@ theme script loses a call to a library no page loads (AOS), and two set the old 
 when it's there (it went with the theme's header).
 
 It also fixes faults the pages have on the live site: the privacy page's side menu, tabs whose scripts are missing,
-links to its sections (which all stay shown); image tags with no address go; and two spelling mistakes are fixed
-("Get a Quate" on the phone postcode button, and "Rubish").
+links to its sections (which all stay shown); image tags with no address go; the pictures that had no words get them
+(`altTexts` in `internal/cleanup/alttext.go`: a few plain words for what each shows, and alt="" for an icon beside
+words that say the same, which screen readers then pass over); and two spelling mistakes are fixed ("Get a Quate" on
+the phone postcode button, and "Rubish"). The pages rebuilt by hand carry their pictures' words themselves.
 
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling and the description of the one page that had none:
@@ -283,7 +285,7 @@ business or website node of its own (only the part has them), points only to nod
 live addresses and en-GB, and has no ratings, products or WordPress author pages; FAQ markup with the questions and
 answers the page shows, word for word (punctuation aside). And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
-spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
+spelling mistake, that no image tag lacks an address or an alt attribute, that the privacy page's menu links reach their sections,
 that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the cookie banner comes first in the
 header, hidden, with its switch and an ID for each tag, and "Accept all" and "Reject all" looking the same; that the
 footer has Cookie Settings; and that the consent script names nothing on other sites but the tags. And that the quote form says and checks the CMS's

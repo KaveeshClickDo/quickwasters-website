@@ -62,6 +62,26 @@ func part(t *testing.T, name string) []byte {
 	return b
 }
 
+// Every picture on every page and part has an alt attribute: words that say what it shows, or alt="" for
+// decoration, which screen readers pass over. Without one they read out the file's name.
+func TestEveryPictureHasAlt(t *testing.T) {
+	files := pages(t)
+	for _, p := range cleanup.OwnParts {
+		files["parts/"+p] = part(t, p)
+	}
+	for name, b := range files {
+		for _, tok := range htmlscan.Scan(b) {
+			if tok.Kind != htmlscan.StartTag || tok.Name != "img" {
+				continue
+			}
+			if _, has := tok.Attr("alt"); !has {
+				src, _ := tok.Attr("src")
+				t.Errorf("%s: %s has no alt", name, src)
+			}
+		}
+	}
+}
+
 // Every page calls the header and the footer once, around one <main id="qw-main"> (the header's "Skip to main
 // content" link goes to it), and has no menu or footer of its own.
 func TestEveryPageCallsTheSharedParts(t *testing.T) {
