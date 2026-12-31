@@ -75,11 +75,12 @@ A third line in each page's `<head>` includes `parts/schema.html`: the business 
 offers) points to them by their ids, `https://www.quickwasters.co.uk/#organization` and `…/#website`. The
 clean-up script doesn't write this part: edit it by hand.
 
-The pages the CMS draws (the blog, its 404 page and its form replies) are in the new design (its blog pages). They
+The pages the CMS draws (the blog, the gallery, its 404 page and its form replies) are in the new design (its blog pages). They
 include the same three parts, and four more written for them, since they have no head of their own:
 - `head.html`, in their `<head>`: the new design's fonts and styles at the same addresses as the pages', so a
   browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles (ported from the
-  design's blog pages, with WordPress's image placement classes and the quote box), and `assets/js/qw-blog.js`,
+  design's blog pages, with WordPress's image placement classes and the quote box) and the gallery's (`.qw-gallery-*`:
+  each job a card with its before and after photos side by side in one 4:3 frame), and `assets/js/qw-blog.js`,
   which shows a post's "copy link" button and the back-to-top button;
 - `blog-banner.html`: the banner's photo, at three widths (`assets/img/blog/`);
 - `blog-quote.html`: the quote box under every post (same-day rubbish clearance from £60), which links to `/quote-price/`;
