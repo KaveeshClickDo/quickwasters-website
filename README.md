@@ -75,11 +75,13 @@ A third line in each page's `<head>` includes `parts/schema.html`: the business 
 offers) points to them by their ids, `https://www.quickwasters.co.uk/#organization` and `…/#website`. The
 clean-up script doesn't write this part: edit it by hand.
 
-The pages the CMS draws (the blog, its 404 page and its form replies) are in the new design (its blog pages). They
+The pages the CMS draws (the blog, the gallery, its 404 page and its form replies) are in the new design (its blog pages). They
 include the same three parts, and four more written for them, since they have no head of their own:
 - `head.html`, in their `<head>`: the new design's fonts and styles at the same addresses as the pages', so a
-  browser that has seen a page has them already, `assets/css/blog.css`, the blog's own styles (ported from the
-  design's blog pages, with WordPress's image placement classes and the quote box), and `assets/js/qw-blog.js`,
+  browser that has seen a page has them already, the text font's file preloaded as the home page does (without it the
+  cookie banner grew a line when the font arrived, and the page moved), `assets/css/blog.css`, the blog's own styles (ported from the
+  design's blog pages, with WordPress's image placement classes and the quote box) and the gallery's (`.qw-gallery-*`:
+  each job a card with its before and after photos side by side in one 4:3 frame), and `assets/js/qw-blog.js`,
   which shows a post's "copy link" button and the back-to-top button;
 - `blog-banner.html`: the banner's photo, at three widths (`assets/img/blog/`);
 - `blog-quote.html`: the quote box under every post (same-day rubbish clearance from £60), which links to `/quote-price/`;
@@ -89,6 +91,22 @@ The CMS writes each page's title, description and structured data itself. The cl
 parts name, and the tests check that `head.html` loads only stylesheets and scripts the page files load too (but
 the blog's own). A new stylesheet for the pages needs adding to `head.html` as well, if the header, footer or blog
 uses it.
+
+## The availability bar
+The header part has one more include, straight after its skip link:
+
+```html
+<!--# block name="qw-no-bar" --><!--# endblock --><!--# include virtual="/parts/availability.html" stub="qw-no-bar" -->
+```
+
+It's the availability bar: a line such as "Next slot: today 2pm to 4pm" above the header's card, which the office puts
+up in the CMS's admin until a time they choose. nginx asks the CMS for `/parts/availability.html` with each page
+(`nginx/site.conf`). The CMS answers the line while the bar is up and nothing otherwise, so the bar goes by itself at
+its end. When the CMS has no bar, fails, doesn't know the address yet or doesn't answer within a second, nginx answers
+nothing and the include writes its empty stub: the page is as it was, never with an error page in its header. Like
+the other parts, the address can't be opened on its own. Its look is `.qw-availability` in `qw-parts.css`: as wide as
+the card, white on the dark green (5.4:1). On the home page, where the header floats over the hero, the bar moves the
+card down by its height, and the hero's heading keeps its place.
 
 ## The clean-up script
 The pages come from the static export of the old WordPress site. The script cuts the theme's header and footer out
@@ -109,8 +127,18 @@ theme script loses a call to a library no page loads (AOS), and two set the old 
 when it's there (it went with the theme's header).
 
 It also fixes faults the pages have on the live site: the privacy page's side menu, tabs whose scripts are missing,
-links to its sections (which all stay shown); image tags with no address go; and two spelling mistakes are fixed
-("Get a Quate" on the phone postcode button, and "Rubish").
+links to its sections (which all stay shown); image tags with no address go; the pictures that had no words get them
+(`altTexts` in `internal/cleanup/alttext.go`: a few plain words for what each shows, and alt="" for an icon beside
+words that say the same, which screen readers then pass over); and two spelling mistakes are fixed ("Get a Quate" on
+the phone postcode button, and "Rubish"). The pages rebuilt by hand carry their pictures' words themselves.
+
+And it mends markup the export got wrong, which browsers mend in their own way (`markup` in
+`internal/cleanup/markup.go`), so a page says what a browser builds from it: end tags that close nothing go (five, such
+as a stray `</b>` on four area pages and a `</title>` closing a paragraph on the privacy page); empty `id`, `colspan`
+and `rowspan` attributes go (the old table widget wrote thousands, and none is valid); the FAQ accordions' links name
+their panels as the panels' IDs are written (with a capital C, as their `data-target` was); the one link to nowhere
+(`href=""` round an icon) stops being a link; and a field named only by its placeholder gets the placeholder as its
+`aria-label`, which screen readers announce (the area pages' postcode boxes, the privacy page's request form).
 
 It also fixes what search engines and share previews read wrong. Titles, descriptions and text stay as they are,
 apart from the brand's spelling and the description of the one page that had none:
@@ -150,6 +178,13 @@ their text links to keep their old addresses (`/wp-content/uploads/…`). nginx 
 pages' own files. `internal/cleanup/blog-files.txt` lists them (made from the same export of the blog as the CMS
 import), and the script copies them from the source folders with the pages' files. Images added to posts in the
 CMS are stored by the CMS, not here.
+
+Most covers also have two smaller copies next to them, `<cover>.w640.webp` and `<cover>.w1080.webp`, which the
+blog's cards and sidebar load instead of the cover in full (a post's own page keeps the cover). They were made once by
+the CMS (`go run ./tools/cover-copies -site ../quickwasters-website/site`, with its own WebP encoder, named as it names
+the variants of what it stores), which offers them while both are there. A cover that's smaller than its copies would
+be (a small JPEG already) has none. The checks count the copies as used, and check that they come in pairs, as WebP
+files smaller than their cover.
 
 ## Files from other sites
 The pages used to load their fonts from Google Fonts and Bunny Fonts, animate.css from cdnjs, and one icon from
@@ -283,8 +318,12 @@ business or website node of its own (only the part has them), points only to nod
 live addresses and en-GB, and has no ratings, products or WordPress author pages; FAQ markup with the questions and
 answers the page shows, word for word (punctuation aside). And it checks that every page,
 part and error page, and `llms.txt`, writes the phone numbers and spells the brand one way and shows no known
-spelling mistake, that no image tag lacks an address, that the privacy page's menu links reach their sections,
-that the sitemaps match the pages, and that `llms.txt` lists the pages. And that the cookie banner comes first in the
+spelling mistake, that no image tag lacks an address or an alt attribute, that the privacy page's menu links reach their sections,
+that the sitemaps match the pages, and that `llms.txt` lists the pages. And that every page and part is well-formed (`cleanup.MarkupErrors`: no end tag that closes nothing or crosses an
+element left open, no element left open, no block inside a paragraph, no link or button inside another, no attribute
+written twice), and that each page with its header and footer gives each ID to one element and has every ID it
+names (a label's `for`, `aria-labelledby`, `aria-controls`, a link to `#id`), with frames titled; the old area
+pages' two postcode boxes keep their shared IDs, which the old theme's stylesheet and script use. And that the availability bar's include comes straight after the header's skip link. And that the cookie banner comes first in the
 header, hidden, with its switch and an ID for each tag, and "Accept all" and "Reject all" looking the same; that the
 footer has Cookie Settings; and that the consent script names nothing on other sites but the tags. And that the quote form says and checks the CMS's
 and nginx's limits: 25 MB a file, and 10 files and 30 MB a form.
@@ -292,6 +331,8 @@ and nginx's limits: 25 MB a file, and 10 files and 30 MB a form.
 With `-tags=nginx`, the tests also run `nginx/site.conf` in Docker, with the nginx image named in `compose.yaml`, in
 front of a stand-in for the CMS (`internal/nginxtest/testdata/cms-stand-in.conf`). They check:
 - that the pages and the CMS's pages get the shared parts;
+- the availability bar from the CMS, and nothing in its place when the CMS has none, fails, doesn't know the address
+  or doesn't answer;
 - that redirects and the CMS's own answers pass through as they are;
 - WordPress's old addresses: the ones by ID reach the CMS, and the sign-in addresses and missing files in its
   folders are 404s from nginx;

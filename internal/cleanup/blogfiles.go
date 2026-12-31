@@ -23,3 +23,10 @@ func readList(s string) []string {
 	}
 	return out
 }
+
+// CoverCopies are the smaller copies of a post's cover for the blog's cards and sidebar, next to the cover in the
+// site folder: <cover>.w640.webp and <cover>.w1080.webp, made once by the CMS (its tools/cover-copies, with its own
+// WebP encoder) and named as it names the variants of what it stores. The CMS offers them while both are there.
+func CoverCopies(cover string) []string {
+	return []string{cover + ".w640.webp", cover + ".w1080.webp"}
+}

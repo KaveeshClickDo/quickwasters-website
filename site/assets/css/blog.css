@@ -1255,3 +1255,78 @@
     transform: none;
   }
 }
+
+/* The gallery (/gallery/, drawn by the CMS from the jobs its admin publishes): the jobs in a grid, each a card with
+   its before and after photos side by side, labelled, and its words under them. Every job's photos fill the same 4:3
+   frame: its after photo alone, or the two halves of a pair, so the cards line up. */
+.qw-gallery-body {
+	background: #fff;
+	padding-block: clamp(24px, 3vw, 68px) clamp(40px, 3.8vw, 76px);
+}
+.qw-gallery-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+	gap: clamp(18px, 2.2vw, 32px);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.qw-gallery-job figure {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	border: 1px solid var(--blog-line);
+	border-radius: var(--blog-radius);
+	background: #fff;
+	box-shadow: 0 12px 30px rgba(16, 24, 18, .08);
+}
+.qw-gallery-photos {
+	display: grid;
+	aspect-ratio: 4 / 3;
+}
+.qw-gallery-pair {
+	grid-template-columns: 1fr 1fr;
+	gap: 3px;
+}
+.qw-gallery-photo {
+	position: relative;
+	min-height: 0;
+}
+.qw-gallery-photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	background: var(--blog-soft);
+}
+.qw-gallery-label {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: rgba(5, 33, 18, .82);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+.qw-gallery-job figcaption {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 14px 18px 18px;
+	color: var(--blog-ink);
+}
+.qw-gallery-job figcaption strong {
+	font-size: 17px;
+	line-height: 1.35;
+}
+.qw-gallery-job figcaption span {
+	color: var(--qw-ink-soft);
+	font-size: 14px;
+}
+.qw-gallery-body .qw-blog-pagination {
+	margin-top: clamp(24px, 2.6vw, 40px);
+}

@@ -62,6 +62,26 @@ func part(t *testing.T, name string) []byte {
 	return b
 }
 
+// Every picture on every page and part has an alt attribute: words that say what it shows, or alt="" for
+// decoration, which screen readers pass over. Without one they read out the file's name.
+func TestEveryPictureHasAlt(t *testing.T) {
+	files := pages(t)
+	for _, p := range cleanup.OwnParts {
+		files["parts/"+p] = part(t, p)
+	}
+	for name, b := range files {
+		for _, tok := range htmlscan.Scan(b) {
+			if tok.Kind != htmlscan.StartTag || tok.Name != "img" {
+				continue
+			}
+			if _, has := tok.Attr("alt"); !has {
+				src, _ := tok.Attr("src")
+				t.Errorf("%s: %s has no alt", name, src)
+			}
+		}
+	}
+}
+
 // Every page calls the header and the footer once, around one <main id="qw-main"> (the header's "Skip to main
 // content" link goes to it), and has no menu or footer of its own.
 func TestEveryPageCallsTheSharedParts(t *testing.T) {
@@ -774,7 +794,9 @@ func shown(t *testing.T) map[string][]byte {
 // The parts are the ones in cleanup.OwnParts, all written by hand, which the clean-up reads for the files they name;
 // a part it doesn't know of would go unchecked. The head of the pages the CMS draws loads only stylesheets and
 // scripts, the same files at the same addresses as the page files (so a browser has them already), plus the blog's
-// own stylesheet; the CMS writes each page's title, description and structured data itself.
+// own stylesheet, and the text font's file the home page preloads too, so the text is drawn in it from the start and
+// nothing moves when it arrives (the cookie banner grew a line); the CMS writes each page's title, description and
+// structured data itself.
 func TestParts(t *testing.T) {
 	known := map[string]bool{}
 	for _, p := range cleanup.OwnParts {
@@ -800,6 +822,17 @@ func TestParts(t *testing.T) {
 			}
 		}
 	}
+	preloaded := map[string]bool{} // the fonts a page file preloads
+	for _, b := range pages(t) {
+		for _, tok := range htmlscan.Scan(b) {
+			if rel, _ := tok.Attr("rel"); tok.Kind == htmlscan.StartTag && tok.Name == "link" && rel == "preload" {
+				if as, _ := tok.Attr("as"); as == "font" {
+					href, _ := tok.Attr("href")
+					preloaded[href] = true
+				}
+			}
+		}
+	}
 	for _, name := range []string{"head.html"} {
 		b := part(t, name)
 		toks := htmlscan.Scan(b)
@@ -807,6 +840,13 @@ func TestParts(t *testing.T) {
 			switch {
 			case tok.Kind == htmlscan.Text && strings.TrimSpace(string(b[tok.Start:tok.End])) == "":
 			case tok.Kind == htmlscan.EndTag && tok.Name == "script":
+			case tok.Kind == htmlscan.StartTag && tok.Name == "link" && func() bool {
+				rel, _ := tok.Attr("rel")
+				as, _ := tok.Attr("as")
+				href, _ := tok.Attr("href")
+				_, cors := tok.Attr("crossorigin")
+				return rel == "preload" && as == "font" && cors && preloaded[href]
+			}():
 			case tok.Kind == htmlscan.StartTag && loads(tok) != "":
 				addr := loads(tok)
 				if path, _, _ := strings.Cut(addr, "?"); !loaded[addr] && path != "/assets/css/blog.css" && path != "/assets/js/qw-blog.js" {
@@ -816,9 +856,23 @@ func TestParts(t *testing.T) {
 					t.Errorf("parts/%s: the script %s has content", name, addr)
 				}
 			default:
-				t.Errorf("parts/%s should hold only stylesheets and scripts, not %q", name, b[tok.Start:min(tok.End, tok.Start+60)])
+				t.Errorf("parts/%s should hold only stylesheets, scripts and a font the pages preload, not %q", name, b[tok.Start:min(tok.End, tok.Start+60)])
 			}
 		}
+	}
+}
+
+// The availability bar's include is in the header part once, straight after the header's skip link, so every page
+// and blog page has it and the skip link stays the header's first link.
+func TestAvailabilityBarInclude(t *testing.T) {
+	header := part(t, "header.html")
+	if n := bytes.Count(header, []byte(cleanup.AvailabilityInclude)); n != 1 {
+		t.Fatalf("parts/header.html has the availability bar's include %d times, want once", n)
+	}
+	skip := []byte(`<a class="qw-skip" href="#qw-main">Skip to main content</a>`)
+	i := bytes.Index(header, skip)
+	if i < 0 || !bytes.HasPrefix(bytes.TrimLeft(header[i+len(skip):], " \t\r\n"), []byte(cleanup.AvailabilityInclude)) {
+		t.Error("the availability bar's include should come straight after the header's skip link")
 	}
 }
 
@@ -972,6 +1026,53 @@ func loads(tok htmlscan.Token) string {
 // Files that a stylesheet names and the live site doesn't have either.
 var missingOnLive = map[string]string{}
 
+// The covers' copies for the blog's cards come in pairs, both WebP files, next to a file the blog posts use, and each
+// is smaller than its cover (a cover that's smaller than its copies would be has none); a copy of anything else is one
+// no page or post uses.
+func TestCoverCopies(t *testing.T) {
+	blog := map[string]bool{}
+	for _, f := range cleanup.BlogFiles {
+		blog[f] = true
+	}
+	pairs := 0
+	err := filepath.WalkDir(site, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".w640.webp") && !strings.HasSuffix(p, ".w1080.webp") {
+			return err
+		}
+		rel, _ := filepath.Rel(site, p)
+		rel = "/" + filepath.ToSlash(rel)
+		cover := strings.TrimSuffix(strings.TrimSuffix(rel, ".w640.webp"), ".w1080.webp")
+		if !blog[cover] {
+			return nil // TestFilesAreThereAndUsed reports it as unused
+		}
+		for _, c := range cleanup.CoverCopies(cover) {
+			if _, err := os.Stat(filepath.Join(site, filepath.FromSlash(c))); err != nil {
+				t.Errorf("%s has no %s: a cover's copies come in pairs", rel, c)
+			}
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		if len(b) < 12 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WEBP" {
+			t.Errorf("%s isn't a WebP file", rel)
+		}
+		if st, err := os.Stat(filepath.Join(site, filepath.FromSlash(cover))); err == nil && int64(len(b)) >= st.Size() {
+			t.Errorf("%s is no smaller than its cover", rel)
+		}
+		if strings.HasSuffix(rel, ".w640.webp") {
+			pairs++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pairs == 0 {
+		t.Error("no cover has its copies")
+	}
+}
+
 // Every file a page or part names is in site/, and so is every file those files make a browser ask for (a
 // stylesheet's fonts and images, the scripts Elementor loads by name), and every file the blog posts use, which the
 // CMS draws. And every file in site/ is used that way, or is asked for by browsers (/favicon.ico), search engines
@@ -986,6 +1087,12 @@ func TestFilesAreThereAndUsed(t *testing.T) {
 	}
 	for _, f := range cleanup.BlogFiles {
 		todo = append(todo, named{f, "the blog posts (internal/cleanup/blog-files.txt)"})
+		// A cover's copies for the blog's cards, when it has them (TestCoverCopies checks they come in pairs).
+		for _, c := range cleanup.CoverCopies(f) {
+			if _, err := os.Stat(filepath.Join(site, filepath.FromSlash(c))); err == nil {
+				todo = append(todo, named{c, "the blog's cards (a copy of " + f + ")"})
+			}
+		}
 	}
 	todo = append(todo, named{"/favicon.ico", "browsers"},
 		named{"/sitemap.xml", "search engines"}, named{"/sitemap-pages.xml", "/sitemap.xml"},

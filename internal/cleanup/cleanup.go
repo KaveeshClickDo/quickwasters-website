@@ -35,6 +35,10 @@ const (
 	// the server's config sets $qw_tags, and "off" everywhere else: assets/js/qw-consent.js loads the tracking tags only
 	// where it says "on" (README, "Cookie choices and tracking").
 	TagsSwitch = `<!--# echo var="qw_tags" default="off" -->`
+	// AvailabilityInclude is the availability bar, in the header part above its card: a line such as "Next slot: today
+	// 2pm to 4pm" that the office puts up in the CMS. nginx asks the CMS for it (/parts/availability.html) and writes
+	// nothing in its place when the CMS has no bar or doesn't answer (README, "The availability bar").
+	AvailabilityInclude = `<!--# block name="qw-no-bar" --><!--# endblock --><!--# include virtual="/parts/availability.html" stub="qw-no-bar" -->`
 )
 
 // OwnParts are the parts in site/parts, all written by hand. header.html and footer.html are the new design's header
@@ -173,6 +177,8 @@ func cleanFragment(src []byte, base *url.URL, log *Log) []byte {
 	src = oldFiles(src, log)
 	src = spelling(src, log)
 	src = emptyImages(src, log)
+	src = altText(src, log)
+	src = markup(src, log)
 	src = privacyMenu(src, log)
 	return src
 }
