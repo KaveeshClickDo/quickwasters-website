@@ -1,0 +1,751 @@
+/* Man and Van Rubbish Removal — rebuilt by hand in the new design: hero cloned from Contact Us's
+   hero (same background photo treatment, same layout, page-specific photo and copy), then a run
+   of sections matching the homepage's established patterns (service intro, why-us accordion,
+   affordability panel, process steps, FAQ accordion, final CTA) plus bespoke sections in the same
+   visual language (what we collect, areas we cover). The shared header, footer and search bar come
+   from qw-parts.css; the page-wide reset, .qw-container and buttons come from qw-base.css; the
+   why-us, pricing, process, FAQ and contact components build on the homepage styles. */
+
+/* =========================================
+   HERO — cloned 1:1 from Contact Us's .qw-reach-hero
+========================================= */
+.qw-manvan-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(400px, 35vw, 770px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 8.5vw, 142px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-manvan-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-manvan-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-manvan-hero-inner {
+  width: 100%;
+}
+
+.qw-manvan-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill, 999px);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-manvan-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.qw-manvan-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-manvan-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-manvan-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 850px);
+  color: #fff;
+  font-size: clamp(50px, 3.9vw, 68px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-manvan-hero-lede {
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
+  max-width: clamp(420px, 36vw, 650px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+.qw-manvan-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-manvan-hero-cta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.qw-manvan-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-manvan-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-manvan-wave-white {
+  fill: #fff;
+}
+
+/* Preserve the supplied fixed, floating header behaviour on this page. */
+.qw-man-and-van-rubbish-removal .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 850px) {
+  .qw-manvan-hero h1 {
+    font-size: clamp(36px, 7.8vw, 50px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-manvan-hero h1 {
+    font-size: clamp(34px, 9vw, 42px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-manvan-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-manvan-hero {
+    min-height: 220px;
+  }
+
+  .qw-manvan-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-manvan-hero-image {
+    object-position: 68% center;
+  }
+}
+
+/* Below the hero: page-only layout. Shared component rules and animations are
+   loaded directly from qw-home.css and qw-home.js. */
+.qw-man-and-van-rubbish-removal #qw-main {
+  --qw-manvan-section-pad: clamp(46px, 5vw, 85px);
+  --qw-manvan-gap: clamp(25px, 4vw, 72px);
+}
+
+/* =========================================
+   SERVICE INTRODUCTION
+========================================= */
+.qw-manvan-intro {
+  background: #fff;
+  padding-block: var(--qw-manvan-section-pad);
+}
+
+.qw-manvan-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--qw-manvan-gap);
+}
+
+.qw-manvan-intro-copy {
+  min-width: 0;
+}
+
+.qw-manvan-intro-copy .qw-clearance-eyebrow {
+  margin: 0 0 clamp(10px, .8vw, 15px);
+  color: var(--qw-green, #198b32);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-manvan-intro-copy h2 {
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(34px, 3.6vw, 60px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0;
+}
+
+.qw-manvan-intro-copy p:not(.qw-clearance-eyebrow) {
+  margin: clamp(13px, 1.3vw, 22px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.6;
+}
+
+/* Reuse the process component's frame and corner accents. */
+.qw-manvan-intro-photo {
+  --qw-process-dark: #194c30;
+  min-width: 0;
+  margin: 12px 4%;
+}
+
+.qw-manvan-intro-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 740;
+  object-fit: cover;
+  border-radius: clamp(12px, 1.4vw, 22px);
+}
+
+/* =========================================
+   WHAT WE COLLECT
+========================================= */
+.qw-manvan-scope {
+  background: #f0f6f1;
+  padding-block: var(--qw-manvan-section-pad);
+}
+
+.qw-manvan-scope .qw-clearance-heading {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.qw-manvan-scope-intro {
+  margin: clamp(10px, 1vw, 16px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.55;
+}
+
+.qw-manvan-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 24px);
+  margin: clamp(28px, 3vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-manvan-scope-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 20px);
+  min-width: 0;
+  padding: clamp(20px, 2vw, 30px);
+  background: #fff;
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: clamp(10px, 1vw, 16px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-manvan-scope-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.8vw, 64px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-manvan-scope-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.qw-manvan-scope-copy {
+  min-width: 0;
+}
+
+.qw-manvan-scope-card h3 {
+  margin: 0 0 7px;
+  color: #0d1f12;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(16px, 1.25vw, 21px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.qw-manvan-scope-card p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-manvan-scope-card:hover {
+    border-color: var(--qw-green, #1f9637);
+    box-shadow: 0 8px 24px rgba(13, 36, 22, .08);
+    transform: translateY(-3px);
+  }
+}
+
+/* =========================================
+   WHY US — exact copy of the homepage's component; only the photo frame variable
+   and left-aligned heading are page-only tweaks.
+========================================= */
+.qw-man-and-van-rubbish-removal .qw-why-heading {
+  text-align: left;
+}
+
+/* =========================================
+   AFFORDABLE MAN & VAN RUBBISH REMOVAL
+   Shared green pricing treatment, with a copy / benefits layout.
+========================================= */
+.qw-man-and-van-rubbish-removal .qw-manvan-affordability {
+  padding-block: var(--qw-manvan-section-pad);
+}
+
+.qw-manvan-affordability-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--qw-manvan-gap);
+}
+
+.qw-manvan-affordability-copy {
+  min-width: 0;
+}
+
+.qw-manvan-affordability-copy .qw-pricing-heading {
+  text-align: left;
+  margin-bottom: clamp(18px, 1.6vw, 28px);
+}
+
+.qw-manvan-affordability-copy .qw-pricing-heading h2 {
+  font-size: clamp(34px, 3.6vw, 60px);
+  color: #fff;
+}
+
+.qw-manvan-affordability-copy > p {
+  color: #edf4ed;
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.6;
+  margin: 0 0 clamp(12px, 1.2vw, 20px);
+}
+
+.qw-manvan-affordability-copy .qw-pricing-cta {
+  margin-top: clamp(5px, .8vw, 12px);
+}
+
+.qw-manvan-price-benefits {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: clamp(16px, 2.4vw, 38px);
+  border-radius: clamp(10px, 1.4vw, 20px);
+  background: #fff;
+  color: var(--qw-ink-soft, #303d33);
+  box-shadow: 0 5px 18px #00000012;
+}
+
+.qw-manvan-price-benefits li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 1.4vw, 22px);
+  padding-block: clamp(14px, 1.4vw, 23px);
+}
+
+.qw-manvan-price-benefits li + li {
+  border-top: 1px solid var(--qw-line, #dce2de);
+}
+
+.qw-manvan-price-benefits li:first-child {
+  padding-top: 0;
+}
+
+.qw-manvan-price-benefits li:last-child {
+  padding-bottom: 0;
+}
+
+.qw-manvan-price-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 3.6vw, 58px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-manvan-price-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.qw-manvan-price-benefits h3 {
+  margin: 0 0 5px;
+  color: #0d1f12;
+  font: 400 clamp(18px, 1.4vw, 24px)/1.2 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+}
+
+.qw-manvan-price-benefits p {
+  margin: 0;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+}
+
+/* =========================================
+   PROCESS — exact copy of the homepage's component; no overrides needed.
+========================================= */
+
+/* =========================================
+   QUICK COLLECTION & LICENSED MAN WITH A VAN
+   Reuse the existing cards and framed introduction components.
+========================================= */
+.qw-manvan-quick {
+  background: #f0f6f1;
+  padding-block: var(--qw-manvan-section-pad);
+}
+
+.qw-manvan-quick-heading {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.qw-manvan-quick-heading h2 {
+  font-size: clamp(34px, 3.6vw, 60px);
+}
+
+.qw-manvan-licensed .qw-manvan-intro-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.qw-manvan-licensed-benefits {
+  display: grid;
+  gap: clamp(10px, 1vw, 16px);
+  margin: clamp(20px, 2vw, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-manvan-licensed-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.45;
+  font-weight: 600;
+  color: #194c30;
+}
+
+.qw-manvan-licensed-benefits svg {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  color: var(--qw-green-dark, #087c24);
+}
+
+@media (max-width: 850px) {
+  .qw-manvan-affordability-grid,
+  .qw-manvan-licensed .qw-manvan-intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .qw-manvan-licensed .qw-manvan-intro-copy {
+    order: -1;
+  }
+
+  .qw-manvan-affordability-copy .qw-pricing-heading h2,
+  .qw-manvan-quick-heading h2 {
+    font-size: clamp(32px, 6vw, 44px);
+  }
+}
+
+/* =========================================
+   ECO-FRIENDLY WASTE CLEARANCE — three-card "bigger picture" grid, matching the
+   Construction Debris Removal / Builders Waste Removal "matters" convention.
+========================================= */
+.qw-manvan-matters {
+  background: #fff;
+  padding-block: var(--qw-manvan-section-pad);
+}
+
+.qw-manvan-matters-heading {
+  text-align: center;
+}
+
+.qw-manvan-matters-heading h2 {
+  color: #092616;
+}
+
+.qw-manvan-matters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+  margin-top: clamp(28px, 3vw, 48px);
+}
+
+.qw-manvan-matter {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding: clamp(20px, 2vw, 32px);
+  border: 1px solid var(--qw-line, #dce2de);
+  background: #fff;
+  border-radius: var(--qw-radius-md, 12px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-manvan-matter-icon {
+  flex: 0 0 clamp(34px, 3vw, 48px);
+  width: clamp(34px, 3vw, 48px);
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-manvan-matter h3 {
+  font: 400 clamp(18px, 1.4vw, 24px)/1.15 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0 0 7px;
+}
+
+.qw-manvan-matter p {
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+  margin: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-manvan-matter:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+
+/* =========================================
+   SERVICE AREAS WE COVER — cloned from Builders Waste Removal's "Areas We
+   Cover" component (same pin-icon card, same grid and hover treatment).
+========================================= */
+.qw-manvan-coverage {
+  background: #fff;
+  padding-block: var(--qw-manvan-section-pad);
+}
+
+.qw-manvan-coverage-heading {
+  position: relative;
+  text-align: left;
+  max-width: none;
+}
+
+.qw-manvan-coverage-heading h2 {
+  color: var(--qw-green-darker, #0b7b27);
+}
+
+.qw-manvan-coverage-intro {
+  max-width: 85ch;
+  margin: clamp(10px, 1vw, 16px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.55;
+}
+
+.qw-manvan-coverage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--qw-green-dark, #0b7b27);
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qw-manvan-coverage-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--qw-green-darker);
+}
+
+.qw-manvan-coverage-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-manvan-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 24px);
+  margin: clamp(28px, 3vw, 48px) 0 0;
+}
+
+.qw-manvan-coverage-card {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1vw, 14px);
+  text-align: left;
+  padding: clamp(14px, 1.4vw, 20px) clamp(16px, 1.6vw, 22px);
+  border: 1px solid #dce9de;
+  border-radius: var(--qw-radius-md, 12px);
+  background: #f0f7f1;
+  transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+
+.qw-manvan-coverage-icon {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-manvan-coverage-card h3 {
+  margin: 0;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(15px, 1.1vw, 18px);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #194c30;
+}
+
+.qw-manvan-coverage-footer {
+  max-width: 820px;
+  margin: clamp(26px, 2.8vw, 42px) auto 0;
+  text-align: center;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.55;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-manvan-coverage-card:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+
+/* Customer reviews — the homepage's .qw-testimonials/.qw-review-card component
+   verbatim: same markup, same CSS, no overrides. */
+
+/* =========================================
+   FAQ and FINAL CTA — exact copies of the homepage's: same markup, same CSS.
+========================================= */
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+@media (max-width: 1050px) {
+  .qw-manvan-scope-grid,
+  .qw-manvan-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qw-manvan-matters-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-manvan-matter {
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 850px) {
+  .qw-manvan-intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .qw-manvan-intro-copy h2,
+  .qw-manvan-matters-heading h2 {
+    font-size: clamp(32px, 6vw, 44px);
+  }
+
+  .qw-manvan-intro-copy br {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-manvan-scope-grid,
+  .qw-manvan-coverage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-manvan-scope-card {
+    padding: 20px;
+  }
+
+  .qw-manvan-matter {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-manvan-scope-card,
+  .qw-manvan-matter,
+  .qw-manvan-coverage-card {
+    transition: none;
+  }
+
+  .qw-manvan-scope-card:hover,
+  .qw-manvan-matter:hover,
+  .qw-manvan-coverage-card:hover {
+    transform: none;
+  }
+}
+
+
+@media (min-width: 701px) and (max-width: 1050px) {
+  .qw-manvan-quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .qw-manvan-quick-grid .qw-manvan-scope-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .qw-manvan-quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
