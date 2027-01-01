@@ -1,0 +1,658 @@
+/* Junk Metal Pick Up — rebuilt by hand in the new design: hero cloned from Contact Us's
+   hero (same background photo treatment, same layout, page-specific photo and copy), then a run
+   of sections matching the homepage's established patterns (service intro, why-us accordion,
+   pricing table, process steps, FAQ accordion, final CTA) plus two bespoke sections in the same
+   visual language (what we collect, areas we cover). The shared header, footer and search bar come
+   from qw-parts.css; the page-wide reset, .qw-container and buttons come from qw-base.css; the
+   why-us, pricing, process, FAQ and contact components are the homepage's own, reused verbatim. */
+
+/* =========================================
+   HERO — cloned 1:1 from Contact Us's .qw-reach-hero
+========================================= */
+.qw-junkmetal-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(400px, 35vw, 770px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 8.5vw, 142px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-junkmetal-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-junkmetal-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-junkmetal-hero-inner {
+  width: 100%;
+}
+
+.qw-junkmetal-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill, 999px);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-junkmetal-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.qw-junkmetal-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-junkmetal-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-junkmetal-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 850px);
+  color: #fff;
+  font-size: clamp(58px, 4.2vw, 75px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-junkmetal-hero-lede {
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
+  max-width: clamp(420px, 36vw, 650px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+.qw-junkmetal-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-junkmetal-hero-cta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.qw-junkmetal-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-junkmetal-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-junkmetal-wave-white {
+  fill: #fff;
+}
+
+/* Preserve the supplied fixed, floating header behaviour on this page. */
+.qw-junk-metal-pick-up .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 850px) {
+  .qw-junkmetal-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-junkmetal-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-junkmetal-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-junkmetal-hero {
+    min-height: 220px;
+  }
+
+  .qw-junkmetal-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-junkmetal-hero-image {
+    object-position: 68% center;
+  }
+}
+
+/* Below the hero: page-only layout. Shared component rules and animations are
+   loaded directly from qw-home.css and qw-home.js. */
+.qw-junk-metal-pick-up #qw-main {
+  --qw-junkmetal-section-pad: clamp(46px, 5vw, 85px);
+  --qw-junkmetal-gap: clamp(25px, 4vw, 72px);
+}
+
+/* =========================================
+   SERVICE INTRODUCTION
+========================================= */
+.qw-junkmetal-intro {
+  background: #fff;
+  padding-block: var(--qw-junkmetal-section-pad);
+}
+
+.qw-junkmetal-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--qw-junkmetal-gap);
+}
+
+.qw-junkmetal-intro-copy {
+  min-width: 0;
+}
+
+.qw-junkmetal-intro-copy .qw-clearance-eyebrow {
+  margin: 0 0 clamp(10px, .8vw, 15px);
+  color: var(--qw-green, #198b32);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-junkmetal-intro-copy h2 {
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(34px, 3.4vw, 58px);
+  font-weight: 400;
+  line-height: 1.08;
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0;
+}
+
+.qw-junkmetal-intro-copy p:not(.qw-clearance-eyebrow) {
+  margin: clamp(13px, 1.3vw, 22px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.6;
+}
+
+/* Reuse the process component's frame and corner accents. */
+.qw-junkmetal-intro-photo {
+  --qw-process-dark: #194c30;
+  min-width: 0;
+  margin: 12px 4%;
+}
+
+.qw-junkmetal-intro-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 740;
+  object-fit: cover;
+  border-radius: clamp(12px, 1.4vw, 22px);
+}
+
+/* =========================================
+   WHAT WE COLLECT
+========================================= */
+.qw-junkmetal-scope {
+  background: #f0f6f1;
+  padding-block: var(--qw-junkmetal-section-pad);
+}
+
+.qw-junkmetal-scope .qw-clearance-heading {
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.qw-junkmetal-scope-intro {
+  margin: clamp(10px, 1vw, 16px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.55;
+}
+
+.qw-junkmetal-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 24px);
+  margin: clamp(28px, 3vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-junkmetal-scope-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 20px);
+  min-width: 0;
+  padding: clamp(20px, 2vw, 30px);
+  background: #fff;
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: clamp(10px, 1vw, 16px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-junkmetal-scope-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.8vw, 64px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-junkmetal-scope-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.qw-junkmetal-scope-copy {
+  min-width: 0;
+}
+
+.qw-junkmetal-scope-card h3 {
+  margin: 0 0 7px;
+  color: #0d1f12;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(16px, 1.25vw, 21px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.qw-junkmetal-scope-card p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-junkmetal-scope-card:hover {
+    border-color: var(--qw-green, #1f9637);
+    box-shadow: 0 8px 24px rgba(13, 36, 22, .08);
+    transform: translateY(-3px);
+  }
+}
+
+/* =========================================
+   WHY US — exact copy of the homepage's component; only the left-aligned heading
+   is a page-only tweak.
+========================================= */
+.qw-junk-metal-pick-up .qw-why-heading {
+  text-align: left;
+}
+
+/* =========================================
+   JUNK METAL PICK UP COSTS — the homepage pricing component verbatim,
+   "Additional Information" aside included (same markup, same CSS): a 2-column
+   metal/service-type table, so the shared table's default price styling on the
+   last column is kept as-is (the "Call Us for a Quote" cell reads like a price).
+========================================= */
+.qw-junk-metal-pick-up .qw-pricing-section {
+  padding-block: clamp(50px, 7vw, 90px) clamp(40px, 5vw, 55px);
+}
+
+.qw-junk-metal-pick-up .qw-pricing-table td {
+  font-size: clamp(12px, 1vw, 16px);
+}
+
+/* =========================================
+   PROCESS — exact copy of the homepage's component; no overrides needed.
+========================================= */
+
+/* =========================================
+   SERVICES WE OFFER — reuses the eco-friendly-disposal card-grid layout below,
+   under its own class, for the legacy page's "What Junk Metal Pickup Services
+   Do We Offer in London?" content.
+========================================= */
+.qw-junkmetal-services {
+  background: #f0f6f1;
+  padding-block: var(--qw-junkmetal-section-pad);
+}
+
+.qw-junkmetal-services-heading {
+  text-align: center;
+}
+
+.qw-junkmetal-services-heading h2 {
+  color: #092616;
+}
+
+.qw-junkmetal-services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+  margin-top: clamp(28px, 3vw, 48px);
+}
+
+.qw-junkmetal-service {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding: clamp(20px, 2vw, 32px);
+  border: 1px solid var(--qw-line, #dce2de);
+  background: #fff;
+  border-radius: var(--qw-radius-md, 12px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-junkmetal-service-icon {
+  flex: 0 0 clamp(34px, 3vw, 48px);
+  width: clamp(34px, 3vw, 48px);
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-junkmetal-service h3 {
+  font: 400 clamp(18px, 1.4vw, 24px)/1.15 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0 0 7px;
+}
+
+.qw-junkmetal-service p {
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+  margin: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-junkmetal-service:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+
+/* =========================================
+   ECO-FRIENDLY DISPOSAL — three-card "bigger picture" grid, matching the
+   Construction Debris Removal / Rubble Removal "matters" convention.
+========================================= */
+.qw-junkmetal-matters {
+  background: #fff;
+  padding-block: var(--qw-junkmetal-section-pad);
+}
+
+.qw-junkmetal-matters-heading {
+  text-align: center;
+}
+
+.qw-junkmetal-matters-heading h2 {
+  color: #092616;
+}
+
+.qw-junkmetal-matters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 26px);
+  margin-top: clamp(28px, 3vw, 48px);
+}
+
+.qw-junkmetal-matter {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding: clamp(20px, 2vw, 32px);
+  border: 1px solid var(--qw-line, #dce2de);
+  background: #fff;
+  border-radius: var(--qw-radius-md, 12px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-junkmetal-matter-icon {
+  flex: 0 0 clamp(34px, 3vw, 48px);
+  width: clamp(34px, 3vw, 48px);
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-junkmetal-matter h3 {
+  font: 400 clamp(18px, 1.4vw, 24px)/1.15 var(--qw-font-heading, Anton, sans-serif);
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0 0 7px;
+}
+
+.qw-junkmetal-matter p {
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+  margin: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-junkmetal-matter:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+
+/* =========================================
+   SERVICE AREAS WE COVER — compact horizontal "icon + name in one row" pin
+   cards, matching the Man and Van Rubbish Removal "Areas We Cover" convention.
+========================================= */
+.qw-junkmetal-coverage {
+  background: #fff;
+  padding-block: var(--qw-junkmetal-section-pad);
+}
+
+.qw-junkmetal-coverage-heading {
+  position: relative;
+  text-align: left;
+  max-width: none;
+}
+
+.qw-junkmetal-coverage-heading h2 {
+  color: var(--qw-green-darker, #0b7b27);
+}
+
+.qw-junkmetal-coverage-intro {
+  max-width: 85ch;
+  margin: clamp(10px, 1vw, 16px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.55;
+}
+
+.qw-junkmetal-coverage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--qw-green-dark, #0b7b27);
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qw-junkmetal-coverage-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--qw-green-darker);
+}
+
+.qw-junkmetal-coverage-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-junkmetal-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 24px);
+  margin: clamp(28px, 3vw, 48px) 0 0;
+}
+
+.qw-junkmetal-coverage-card {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1vw, 14px);
+  text-align: left;
+  padding: clamp(14px, 1.4vw, 20px) clamp(16px, 1.6vw, 22px);
+  border: 1px solid #dce9de;
+  border-radius: var(--qw-radius-md, 12px);
+  background: #f0f7f1;
+  transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+
+.qw-junkmetal-coverage-icon {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-junkmetal-coverage-card h3 {
+  margin: 0;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(15px, 1.1vw, 18px);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #194c30;
+}
+
+.qw-junkmetal-coverage-footer {
+  max-width: 820px;
+  margin: clamp(26px, 2.8vw, 42px) auto 0;
+  text-align: center;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.55;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-junkmetal-coverage-card:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+
+/* Customer reviews — the homepage's .qw-testimonials/.qw-review-card component
+   verbatim: same markup, same CSS, no overrides. */
+
+/* =========================================
+   FAQ and FINAL CTA — exact copies of the homepage's: same markup, same CSS.
+========================================= */
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+@media (max-width: 1050px) {
+  .qw-junkmetal-scope-grid,
+  .qw-junkmetal-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qw-junkmetal-matters-grid,
+  .qw-junkmetal-services-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-junkmetal-matter,
+  .qw-junkmetal-service {
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 850px) {
+  .qw-junkmetal-intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .qw-junkmetal-intro-copy h2,
+  .qw-junkmetal-matters-heading h2 {
+    font-size: clamp(32px, 6vw, 44px);
+  }
+
+  .qw-junkmetal-intro-copy br {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-junkmetal-scope-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-junkmetal-scope-card {
+    padding: 20px;
+  }
+
+  .qw-junkmetal-matter {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-junkmetal-coverage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-junkmetal-scope-card,
+  .qw-junkmetal-matter,
+  .qw-junkmetal-coverage-card {
+    transition: none;
+  }
+
+  .qw-junkmetal-scope-card:hover,
+  .qw-junkmetal-matter:hover,
+  .qw-junkmetal-coverage-card:hover {
+    transform: none;
+  }
+}
