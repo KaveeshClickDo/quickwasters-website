@@ -28,7 +28,7 @@
 		link.setAttribute("aria-label", `Play video: ${title}`);
 
 		// YouTube always returns 200 for maxresdefault.jpg, even lacking one, serving a
-		// 120x90 placeholder instead of a real error — so quality falls back on that size.
+		// 120x90 placeholder instead of a real error, so quality falls back on that size.
 		const image = document.createElement("img");
 		image.alt = "";
 		image.loading = "lazy";
