@@ -67,6 +67,7 @@ var HandBuilt = []string{
 	"garden-waste-removal/index.html",
 	"green-waste-removal/index.html",
 	"construction-debris-removal/index.html",
+	"house-clearance/index.html",
 	"man-and-van-rubbish-removal/index.html",
 	"junk-metal-pick-up/index.html",
 	"car-battery-disposal/index.html",

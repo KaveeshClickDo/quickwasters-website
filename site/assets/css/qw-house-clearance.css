@@ -1,0 +1,789 @@
+/* House Clearance — rebuilt by hand in the new design: hero cloned from Contact Us's
+   hero (same background photo treatment, same layout, page-specific photo and copy), then a run
+   of sections matching the homepage's established patterns (service intro, why-us accordion,
+   pricing table, process steps, FAQ accordion, final CTA) plus two bespoke sections in the same
+   visual language (what we clear, custom solutions). The shared header, footer and search bar come
+   from qw-parts.css; the page-wide reset, .qw-container and buttons come from qw-base.css; the
+   why-us, pricing, process, FAQ and contact components are the homepage's own, reused verbatim. */
+
+/* =========================================
+   HERO — cloned 1:1 from Contact Us's .qw-reach-hero
+========================================= */
+.qw-house-hero {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(400px, 35vw, 770px);
+  padding-top: clamp(170px, 17.1vw, 320px);
+  padding-bottom: clamp(105px, 8.5vw, 142px);
+  background: #102d1b;
+  color: #fff;
+}
+
+.qw-house-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.qw-house-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 33, 18, .86), rgba(5, 33, 18, .67) 34%, rgba(5, 33, 18, .26) 70%, rgba(5, 33, 18, .1));
+}
+
+.qw-house-hero-inner {
+  width: 100%;
+}
+
+.qw-house-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: var(--qw-radius-pill, 999px);
+  background: rgba(255, 255, 255, .15);
+  color: #ede9e9;
+  font-size: clamp(10px, .85vw, 14px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 1.2vw, 22px);
+}
+
+.qw-house-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.qw-house-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qw-house-crumbs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-house-hero h1 {
+  margin: 0 0 clamp(12px, 1vw, 20px);
+  max-width: min(100%, 850px);
+  color: #fff;
+  font-size: clamp(58px, 4.2vw, 75px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+}
+
+.qw-house-hero-lede {
+  margin: 0 0 clamp(24px, 2.08vw, 38px);
+  max-width: clamp(420px, 36vw, 650px);
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(14px, 1.15vw, 22px);
+  line-height: 1.45;
+}
+
+.qw-house-hero-cta.qw-button {
+  padding: clamp(9px, .85vw, 15px) clamp(15px, 1.4vw, 24px);
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.qw-house-hero-cta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.qw-house-hero-wave {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: clamp(28px, 4.2vw, 72px);
+  pointer-events: none;
+}
+
+.qw-house-wave-green {
+  fill: var(--qw-green);
+}
+
+.qw-house-wave-white {
+  fill: #fff;
+}
+
+/* Preserve the supplied fixed, floating header behaviour on this page. */
+.qw-house-clearance .qw-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 850px) {
+  .qw-house-hero h1 {
+    font-size: clamp(40px, 8.4vw, 55px);
+    max-width: min(100%, 620px);
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-house-hero h1 {
+    font-size: clamp(38px, 9.8vw, 45px);
+    max-width: min(100%, 420px);
+  }
+
+  .qw-house-hero-lede {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qw-house-hero {
+    min-height: 220px;
+  }
+
+  .qw-house-hero::before {
+    background: linear-gradient(90deg, #052112ed, #05211280);
+  }
+
+  .qw-house-hero-image {
+    object-position: 66% center;
+  }
+}
+
+/* Below the hero: page-only layout. Shared component rules and animations are
+   loaded directly from qw-home.css and qw-home.js. */
+.qw-house-clearance #qw-main {
+  --qw-house-section-pad: clamp(46px, 5vw, 85px);
+  --qw-house-gap: clamp(25px, 3vw, 42px);
+}
+
+/* =========================================
+   SERVICE INTRODUCTION
+========================================= */
+.qw-house-intro {
+  background: #fff;
+  padding-block: var(--qw-house-section-pad);
+}
+
+.qw-house-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--qw-house-gap);
+}
+
+.qw-house-intro-copy {
+  min-width: 0;
+}
+
+.qw-house-intro-copy .qw-clearance-eyebrow {
+  margin: 0 0 clamp(10px, .8vw, 15px);
+  color: var(--qw-green, #198b32);
+  font-size: clamp(11px, 1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.qw-house-intro-copy h2 {
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(36px, 3.8vw, 64px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #0d1f12;
+  margin: 0;
+}
+
+.qw-house-intro-copy p:not(.qw-clearance-eyebrow) {
+  margin: clamp(13px, 1.3vw, 22px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.6;
+}
+
+/* Reuse the process component's frame and corner accents. */
+.qw-house-intro-photo {
+  --qw-process-dark: #194c30;
+  min-width: 0;
+  margin: 12px 4%;
+}
+
+.qw-house-intro-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 940;
+  object-fit: cover;
+  border-radius: clamp(12px, 1.4vw, 22px);
+}
+
+/* =========================================
+   REUSABLE VIDEO PREVIEW — click-to-play YouTube card, paired with
+   qw-video-preview.js. Generic enough to reuse on any page.
+========================================= */
+.qw-video-frame {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: clamp(12px, 1.4vw, 22px);
+  background: #19382a;
+}
+
+.qw-video-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-decoration: none;
+}
+
+.qw-video-poster {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 65% 40%, #486653, #162c20 75%);
+  transition: transform .45s ease;
+}
+
+.qw-video-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qw-video-preview::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 68% 0 0;
+  /* background: linear-gradient(transparent, rgba(0, 0, 0, .7)); */
+  pointer-events: none;
+}
+
+.qw-video-play-icon {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 4.8vw, 60px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  color: #202522;
+  transition: transform .2s ease;
+}
+
+.qw-video-play-icon svg {
+  width: 48%;
+  height: 48%;
+  margin-left: 3%;
+}
+
+.qw-video-title {
+  position: absolute;
+  z-index: 1;
+  inset: auto clamp(14px, 1.5vw, 26px) clamp(14px, 1.5vw, 26px);
+  color: #fff;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(13px, 1.2vw, 21px);
+  letter-spacing: .035em;
+  line-height: 1.28;
+  font-weight: 300;
+}
+
+.qw-video-duration {
+  position: absolute;
+  z-index: 1;
+  inset: auto clamp(14px, 1.5vw, 26px) auto auto;
+  /* inset: auto clamp(10px, 1vw, 16px) auto auto; */
+  bottom: clamp(10px, 1.5vw, 20px);
+  padding: .25em .55em;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, .75);
+  color: #fff;
+  font-family: var(--qw-font, "Open Sans", sans-serif);
+  font-size: clamp(11px, .85vw, 13px);
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.4;
+}
+
+.qw-video-preview:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -5px;
+}
+
+.qw-video-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-video-preview:hover .qw-video-poster {
+    transform: scale(1.035);
+  }
+
+  .qw-video-preview:hover .qw-video-play-icon {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, .4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-video-poster,
+  .qw-video-play-icon {
+    transition: none;
+  }
+
+  .qw-video-preview:hover .qw-video-poster,
+  .qw-video-preview:hover .qw-video-play-icon {
+    transform: none;
+  }
+}
+
+/* =========================================
+   ORIGINAL HOUSE CLEARANCE VIDEOS — shared preview component, two-column grid
+========================================= */
+.qw-house-video-section {
+  background: #fff;
+  padding-block: var(--qw-house-section-pad);
+}
+
+.qw-house-video-section .qw-clearance-heading,
+.qw-house-importance .qw-clearance-heading,
+.qw-house-collect .qw-clearance-heading {
+  max-width: 900px;
+  margin-inline: auto;
+}
+
+.qw-house-video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 24px);
+  margin-top: clamp(28px, 3vw, 48px);
+}
+
+.qw-house-video-media {
+  min-width: 0;
+  margin: 0;
+}
+
+.qw-house-video-media figcaption {
+  margin-top: 12px;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+/* =========================================
+   WHAT OUR HOUSE CLEARANCE SERVICES INCLUDE
+========================================= */
+.qw-house-scope {
+  background: #f0f6f1;
+  padding-block: var(--qw-house-section-pad);
+}
+
+.qw-house-scope .qw-clearance-heading {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.qw-house-scope-intro {
+  margin: clamp(10px, 1vw, 16px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.55;
+}
+
+.qw-house-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 24px);
+  margin: clamp(28px, 3vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-house-scope-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 20px);
+  min-width: 0;
+  padding: clamp(20px, 2vw, 30px);
+  background: #fff;
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: clamp(10px, 1vw, 16px);
+  box-shadow: 0 4px 12px #0d241608;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.qw-house-scope-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.8vw, 64px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--qw-green-light, #e9f7ec);
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-house-scope-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.qw-house-scope-copy {
+  min-width: 0;
+}
+
+.qw-house-scope-card h3 {
+  margin: 0 0 7px;
+  color: #0d1f12;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(16px, 1.25vw, 21px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.qw-house-scope-card p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-house-scope-card:hover {
+    border-color: var(--qw-green, #1f9637);
+    box-shadow: 0 8px 24px rgba(13, 36, 22, .08);
+    transform: translateY(-3px);
+  }
+}
+
+/* =========================================
+   WHY US — exact copy of the homepage's component; only the photo frame variable
+   and left-aligned heading are page-only tweaks.
+========================================= */
+.qw-house-clearance .qw-why-heading {
+  text-align: left;
+}
+
+/* =========================================
+   HOUSE CLEARANCE COSTS — the homepage pricing component verbatim.
+========================================= */
+.qw-house-clearance .qw-pricing-section {
+  padding-block: clamp(50px, 7vw, 90px) clamp(40px, 5vw, 55px);
+}
+
+.qw-house-clearance .qw-pricing-table td {
+  font-size: clamp(12px, 1vw, 16px);
+}
+
+/* =========================================
+   PROCESS — exact copy of the homepage's component; no overrides needed.
+========================================= */
+
+/* =========================================
+   IMPORTANCE OF HOUSE CLEARANCE — reuse service cards
+========================================= */
+.qw-house-importance {
+  background: #fff;
+  padding-block: clamp(36px, 4vw, 65px) var(--qw-house-section-pad);
+}
+
+/* =========================================
+   WHAT WE COLLECT — compact checklist using the shared green icon language
+========================================= */
+.qw-house-collect {
+  background: #f0f6f1;
+  padding-block: var(--qw-house-section-pad);
+}
+
+.qw-house-collect-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: clamp(28px, 3vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--qw-line, #dce2de);
+  border-radius: var(--qw-radius-md, 12px);
+  overflow: hidden;
+  background: #fff;
+}
+
+.qw-house-collect-grid li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: clamp(10px, 1.2vw, 20px);
+  padding: clamp(16px, 1.6vw, 24px);
+  color: #194c30;
+  font-size: clamp(14px, 1.1vw, 18px);
+  font-weight: 600;
+  border-right: 1px solid var(--qw-line, #dce2de);
+  border-bottom: 1px solid var(--qw-line, #dce2de);
+}
+
+.qw-house-collect-grid li:nth-child(3n) { border-right: 0; }
+.qw-house-collect-grid li:nth-last-child(-n+3) { border-bottom: 0; }
+
+.qw-house-collect-grid svg {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-house-collect-note {
+  margin: clamp(16px, 1.5vw, 24px) auto 0;
+  text-align: center;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.55;
+}
+
+/* =========================================
+   CUSTOM SOLUTIONS — reuse service intro grid and prior fleet benefit checklist
+========================================= */
+.qw-house-custom {
+  background: #f0f6f1;
+}
+
+.qw-house-custom-benefits {
+  display: grid;
+  gap: clamp(14px, 1.5vw, 22px);
+  margin: clamp(22px, 2vw, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qw-house-custom-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #194c30;
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.45;
+}
+
+.qw-house-custom-benefits svg {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  color: var(--qw-green-dark, #087c24);
+}
+
+.qw-house-custom-benefits h3 {
+  margin: 0 0 5px;
+  color: #0d1f12;
+  font-size: clamp(14px, 1.1vw, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.qw-house-custom-benefits li p:not(.qw-clearance-eyebrow) {
+  margin: 0;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.55;
+}
+
+.qw-house-custom-photo { margin: 0 4%; }
+
+/* =========================================
+   SERVICE AREAS WE COVER — cloned from Construction Debris Removal's "Areas
+   We Cover" component (same pin-icon card, same grid and hover treatment).
+========================================= */
+.qw-house-coverage {
+  background: #f0f6f1;
+  padding-block: var(--qw-house-section-pad);
+}
+
+.qw-house-coverage-heading {
+  position: relative;
+  text-align: left;
+  max-width: none;
+}
+
+.qw-house-coverage-heading h2 {
+  color: var(--qw-green-darker, #0b7b27);
+}
+
+.qw-house-coverage-intro {
+  max-width: 85ch;
+  margin: clamp(10px, 1vw, 16px) 0 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.55;
+}
+
+.qw-house-coverage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--qw-green-dark, #0b7b27);
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qw-house-coverage-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--qw-green-darker);
+}
+
+.qw-house-coverage-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qw-house-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 24px);
+  margin: clamp(28px, 3vw, 48px) 0 0;
+}
+
+.qw-house-coverage-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  padding: clamp(18px, 2vw, 28px) 12px;
+  border: 1px solid #dce9de;
+  border-radius: var(--qw-radius-md, 12px);
+  background: #fff;
+  transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+
+.qw-house-coverage-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 12px;
+  color: var(--qw-green-dark, #0b7b27);
+}
+
+.qw-house-coverage-card h3 {
+  margin: 0 0 7px;
+  font-family: var(--qw-font-heading, Anton, sans-serif);
+  font-size: clamp(17px, 1.3vw, 22px);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #194c30;
+}
+
+.qw-house-coverage-card p {
+  margin: 0;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.5;
+}
+
+.qw-house-coverage-footer {
+  max-width: 820px;
+  margin: clamp(26px, 2.8vw, 42px) auto 0;
+  text-align: center;
+  color: var(--qw-ink-soft, #303d33);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.55;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qw-house-coverage-card:hover {
+    border-color: var(--qw-green);
+    box-shadow: 0 6px 20px #102a1b12;
+    transform: translateY(-3px);
+  }
+}
+
+/* Customer reviews — the homepage's .qw-testimonials/.qw-review-card component
+   verbatim: same markup, same CSS, no overrides. */
+
+/* =========================================
+   FAQ and FINAL CTA — exact copies of the homepage's: same markup, same CSS.
+========================================= */
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+@media (max-width: 1050px) {
+  .qw-house-scope-grid,
+  .qw-house-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .qw-house-intro-grid,
+  .qw-house-video-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .qw-house-intro-copy h2 {
+    font-size: clamp(32px, 6vw, 44px);
+  }
+
+  .qw-house-intro-copy br {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .qw-house-scope-grid,
+  .qw-house-coverage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qw-house-scope-card {
+    padding: 20px;
+  }
+
+  .qw-house-collect-grid { grid-template-columns: minmax(0, 1fr); }
+  .qw-house-collect-grid li { border-right: 0; border-bottom: 1px solid var(--qw-line, #dce2de); }
+  .qw-house-collect-grid li:nth-last-child(-n+3) { border-bottom: 1px solid var(--qw-line, #dce2de); }
+  .qw-house-collect-grid li:last-child { border-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-house-scope-card,
+  .qw-house-coverage-card {
+    transition: none;
+  }
+
+  .qw-house-scope-card:hover,
+  .qw-house-coverage-card:hover {
+    transform: none;
+  }
+}
